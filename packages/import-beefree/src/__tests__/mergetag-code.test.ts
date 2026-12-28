@@ -5,14 +5,14 @@ import {
   unwrapMergeTagCode,
 } from "../merge-tokens";
 import { convertBeeFreeTemplate } from "../converter";
-import type { BeeFreeeModule, BeeFreeTemplate } from "../types";
+import type { BeeFreeModule, BeeFreeTemplate } from "../types";
 import { expectLinear } from "./expectLinear";
 import fixture from "./fixtures/mergetag-code.json";
 
 function moduleOf(
   type: string,
-  descriptor: BeeFreeeModule["descriptor"],
-): BeeFreeeModule {
+  descriptor: BeeFreeModule["descriptor"],
+): BeeFreeModule {
   return { type, descriptor };
 }
 

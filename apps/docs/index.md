@@ -12,7 +12,14 @@ hero:
     - theme: alt
       text: Try Playground
       link: https://play.templatical.com
+    - theme: alt
+      text: Migrate from 0.x
+      link: /guide/migrating-to-1
 features:
+  - title: Stable API under semver
+    details: From 1.0, only a major release breaks the public API — package exports, init() options, stored template JSON, the operations and AI wires, CLI JSON output, theme tokens and lint rule ids. Every package shares one version number.
+    link: /guide/versioning
+    linkText: Read the versioning policy
   - title: An Agent Skill for the whole job
     details: One open skill for Claude Code, Cursor or any AI agent — design an email from a prompt, import one from another builder, preview it in the real editor, export MJML/HTML, and mount or debug the editor in your own app.
     link: /guide/agent-skill

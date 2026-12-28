@@ -52,7 +52,7 @@ export function aiErrorMessage(
       return strings.turnRunning;
     case "content_too_large":
       return strings.contentTooLarge;
-    case "ai_output_invalid":
+    case "invalid_ai_output":
       return strings.outputInvalid;
     case "ai_provider_error":
       return error.message === AI_MISSING_PROVIDER_MESSAGE
@@ -62,8 +62,8 @@ export function aiErrorMessage(
       return context === "undo" || context === "redo"
         ? strings.messageGone
         : error.message || strings.generic;
-    case "lock_held":
-    case "locked_by_others":
+    case "block_locked":
+    case "template_locked":
       return strings.blockLocked;
   }
   if (typeof error.code === "string" && CHANGED.has(error.code)) {

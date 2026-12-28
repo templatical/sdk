@@ -1,7 +1,7 @@
 import type { Cheerio } from "cheerio";
 import type { Element } from "domhandler";
 import { convertHtmlTemplate } from "@templatical/import-html";
-import type { ImportReportEntry } from "@templatical/import-html";
+import type { ImportReportEntry } from "@templatical/types";
 import type { Block, SectionBlock } from "@templatical/types";
 import {
   imageFromPaint,
@@ -78,7 +78,7 @@ export function blocksFromHtml(
 ): Block[] {
   const result = convertHtmlTemplate(fragmentDocument(inner, ctx.css, room));
   for (const entry of result.report.entries) {
-    if (entry.templaticalBlockType === "section") continue;
+    if (entry.blockType === "section") continue;
     ctx.entries.push(entry);
   }
   ctx.warnings.push(
@@ -93,14 +93,14 @@ export function blocksFromHtml(
 
 export function pushEntry(
   ctx: ConvertCtx,
-  sourceTag: string,
-  templaticalBlockType: string | null,
+  sourceType: string,
+  blockType: string | null,
   status: ImportReportEntry["status"],
   note?: string,
 ): ImportReportEntry {
   const entry: ImportReportEntry = {
-    sourceTag,
-    templaticalBlockType,
+    sourceType,
+    blockType,
     status,
     ...(note ? { note } : {}),
   };

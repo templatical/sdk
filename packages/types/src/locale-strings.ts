@@ -4,6 +4,7 @@ import { decodeHtmlEntities, findOpenTagEnd } from "./html-scan";
 import {
   defaultLocaleOf,
   localeCoverage,
+  matchesPathPattern,
   readPath,
   SETTINGS_TRANSLATABLE_FIELDS,
   sourceHash,
@@ -19,13 +20,30 @@ import {
 import type { Operation } from "./operations";
 import type { TemplateContent } from "./template";
 
-/** Only these translatable fields contain rich-text HTML. */
+/**
+ * Only these translatable fields contain rich-text HTML, as path patterns
+ * (`*` stands for an element id, as in `TRANSLATABLE_FIELDS`).
+ */
 export const TRANSLATABLE_HTML_FIELDS: Readonly<
   Record<string, readonly string[]>
 > = {
   title: ["content"],
   paragraph: ["content"],
+  table: ["rows.*.cells.*.content"],
 };
+
+/**
+ * Is `path` one of the block type's rich-text HTML fields? Match through this,
+ * never `includes`: a table cell's path carries its row and cell ids.
+ */
+export function isTranslatableHtmlPath(
+  blockType: string,
+  path: string,
+): boolean {
+  return (TRANSLATABLE_HTML_FIELDS[blockType] ?? []).some((pattern) =>
+    matchesPathPattern(pattern, path),
+  );
+}
 
 type Format = "html" | "text";
 type Range = {
@@ -290,7 +308,7 @@ function maskedText(text: string, ranges: Range[], ids: number[]): string {
 export function maskTags(
   text: string,
   syntax: SyntaxPreset,
-  format: Format,
+  format: "html" | "text",
   options?: { doNotTranslate?: readonly string[] },
 ): { text: string; tokens: string[] } {
   const ranges = maskingRanges(text, syntax, format, options);
@@ -444,10 +462,7 @@ function eligibleFields(
         target: fieldTarget,
         path,
         source,
-        format:
-          type && TRANSLATABLE_HTML_FIELDS[type]?.includes(path)
-            ? "html"
-            : "text",
+        format: type && isTranslatableHtmlPath(type, path) ? "html" : "text",
         text: layer?.text?.[path],
       });
     }

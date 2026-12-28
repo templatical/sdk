@@ -137,12 +137,12 @@ it("EN and DE operation examples are identical and each intermediate template va
     }),
     createSectionBlock({ id: "s1", columns: "1", children: [[]] }),
   ];
-  expect(validateTemplate(content)).toEqual({ valid: true, errors: [] });
+  expect(validateTemplate(content)).toEqual({ valid: true, issues: [] });
   for (const op of en) {
     content = applyOperations(content, [op]);
     expect
       .soft(validateTemplate(content), op.op)
-      .toEqual({ valid: true, errors: [] });
+      .toEqual({ valid: true, issues: [] });
     switch (op.op) {
       case "addBlock":
         expect(content.blocks.map((b) => b.id)).toEqual(["b1", "b2", "s1"]);
@@ -165,7 +165,9 @@ it("EN and DE operation examples are identical and each intermediate template va
         expect.soft(content.settings).not.toHaveProperty("preheaderText");
         break;
       case "setContent":
+        // The example's content names no schemaVersion, so the document keeps its own.
         expect(content).toEqual({
+          schemaVersion: 1,
           blocks: [],
           settings: {
             width: 600,
@@ -208,7 +210,7 @@ it("EN and DE locale examples are identical, validate, and remove every layer", 
     content = applyOperations(content, [op]);
     expect
       .soft(validateTemplate(content), op.op)
-      .toEqual({ valid: true, errors: [] });
+      .toEqual({ valid: true, issues: [] });
     if (op.op === "addLocale") expect(content.settings.locales).toEqual(["de"]);
     if (op.op === "updateBlockLocale")
       expect(content.blocks[0].l10n).toEqual({
@@ -263,7 +265,7 @@ it("EN and DE null/unset examples clear properties then restore default fallback
     content = applyOperations(content, [op]);
     expect(validateTemplate(content), op.op).toEqual({
       valid: true,
-      errors: [],
+      issues: [],
     });
     if (index === 0)
       expect(content.blocks[0].l10n?.de.set).toEqual({

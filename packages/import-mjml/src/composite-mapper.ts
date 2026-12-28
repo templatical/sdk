@@ -2,20 +2,24 @@ import type { Cheerio } from "cheerio";
 import {
   canonicalFontStack,
   createMenuBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createTableBlock,
   generateId,
+} from "@templatical/types";
+import {
+  toTableCellHtml,
+  parseHtmlSpan,
   SOCIAL_ICON_TONES,
   SOCIAL_ICON_STYLES,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 import type {
-  MenuItemData,
+  MenuItem,
   SocialIcon,
   SocialIconTone,
   SocialIconSize,
   SocialIconStyle,
   BuiltInSocialPlatform,
-  TableRowData,
+  TableRow,
 } from "@templatical/types";
 import type { Element } from "domhandler";
 import { parseAlignment, parseColor, parsePxValue } from "./attribute-parser";
@@ -30,10 +34,11 @@ import {
 import {
   baseFields,
   navbarHref,
+  spansRows,
+  tableCellNotes,
   type ConvertContext,
   type Converted,
 } from "./block-base";
-import { CELL_MARKUP_DROPPED_NOTE, tableCellText } from "./table-cell";
 
 /**
  * Exhaustive over `BuiltInSocialPlatform` on purpose: adding a member to that union
@@ -262,7 +267,7 @@ export function convertSocial(
     }
   }
 
-  const block = createSocialIconsBlock({
+  const block = createSocialBlock({
     icons,
     align: parseAlignment(attrs.align, "center"),
     ...(iconSize ? { iconSize } : {}),
@@ -275,8 +280,8 @@ export function convertSocial(
   return {
     block,
     entry: {
-      sourceTag: "mj-social",
-      templaticalBlockType: "social",
+      sourceType: "mj-social",
+      blockType: "social",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
@@ -293,7 +298,7 @@ export function convertNavbar(
   );
   if (links.length === 0) return null;
 
-  const items: MenuItemData[] = links.map(($link) => {
+  const items: MenuItem[] = links.map(($link) => {
     const linkAttrs = resolveAttributes($link, ctx.cascade);
     // ownAttr, not linkAttrs directly — same cascade-vs-own distinction as
     // the block-level font-family read below: a hand-written document's own
@@ -334,8 +339,8 @@ export function convertNavbar(
   return {
     block,
     entry: {
-      sourceTag: "mj-navbar",
-      templaticalBlockType: "menu",
+      sourceType: "mj-navbar",
+      blockType: "menu",
       status: "converted",
     },
   };
@@ -350,24 +355,35 @@ export function convertNativeTable(
   // .find("tr") is a descendant search, so a <table> nested inside a cell
   // would otherwise contribute its own rows here too, interleaved with
   // $el's own. Keep only rows with no "table" ancestor between themselves
-  // and $el — a nested table's rows stay inside their cell, read as part of
-  // that cell's text below.
+  // and $el — a nested table's rows stay untouched inside their cell's
+  // content, read verbatim by the .html() call below.
   const rowEls = $el
     .find("tr")
     .toArray()
     .filter((tr) => $(tr).parentsUntil($el, "table").length === 0);
   if (rowEls.length === 0) return null;
 
-  let markupDropped = false;
-  const rows: TableRowData[] = rowEls.map((rowEl) => ({
+  // A cell holds inline HTML; markup it can't hold is flattened. A column
+  // span is kept; a row span is dropped.
+  let flattened = false;
+  let rowSpanDropped = false;
+  const rows: TableRow[] = rowEls.map((rowEl) => ({
     id: generateId(),
     cells: $(rowEl)
       .children()
       .toArray()
       .map((cellEl) => {
-        const cell = tableCellText($, cellEl);
-        markupDropped ||= cell.markupDropped;
-        return { id: generateId(), content: cell.text };
+        const cell = toTableCellHtml($(cellEl).html() ?? "");
+        if (cell.flattened) flattened = true;
+        if (spansRows($(cellEl).attr("rowspan"))) {
+          rowSpanDropped = true;
+        }
+        const colSpan = parseHtmlSpan($(cellEl).attr("colspan"));
+        return {
+          id: generateId(),
+          content: cell.html,
+          ...(colSpan > 1 ? { colSpan } : {}),
+        };
       }),
   }));
 
@@ -386,6 +402,7 @@ export function convertNativeTable(
     ownAttr(attrs, "font-family", "mj-table", ctx.cascade),
   );
 
+  const notes = tableCellNotes(flattened, rowSpanDropped);
   const block = createTableBlock({
     rows,
     hasHeaderRow,
@@ -399,11 +416,11 @@ export function convertNativeTable(
   return {
     block,
     entry: {
-      sourceTag: "mj-table",
-      templaticalBlockType: "table",
-      ...(markupDropped
-        ? { status: "approximated", note: CELL_MARKUP_DROPPED_NOTE }
-        : { status: "converted" }),
+      sourceType: "mj-table",
+      blockType: "table",
+      ...(notes.length > 0
+        ? { status: "approximated" as const, note: notes.join(" ") }
+        : { status: "converted" as const }),
     },
   };
 }

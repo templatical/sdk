@@ -1,7 +1,15 @@
 import { elementIdIssues } from "./element-ids";
+import { SdkError } from "./config";
 import type { Block } from "./blocks";
 import type { CustomBlockDefinition } from "./custom-blocks";
 import { safeClone } from "./clone";
+import {
+  CURRENT_SCHEMA_VERSION,
+  migrateBlocks,
+  migrateTemplate,
+  readSchemaVersion,
+} from "./schema-version";
+import { MIGRATION_STEPS, type MigrationStep } from "./migrations";
 import { deepEqual } from "./deep-equal";
 import {
   defaultLocaleOf,
@@ -100,12 +108,16 @@ export interface UpdateSettingsOperation {
 }
 
 /**
- * Replace `blocks` and `settings` wholesale. The engine checks only that
- * `blocks` is an array, `settings` an object, and element ids contain no "." or "/".
+ * Replace `blocks` and `settings` wholesale. An explicit older
+ * `schemaVersion` is migrated; the resulting document is always current.
+ * The engine checks only that `blocks` is an array,
+ * `settings` an object, element ids contain no "." or "/", and a
+ * `schemaVersion` is an integer from 0 to `CURRENT_SCHEMA_VERSION`.
  */
 export interface SetContentOperation {
   op: "setContent";
-  content: TemplateContent;
+  /** Without `schemaVersion`, payload migration starts at the batch version. */
+  content: Omit<TemplateContent, "schemaVersion"> & { schemaVersion?: number };
 }
 
 export interface AddLocaleOperation {
@@ -223,19 +235,21 @@ export type OperationErrorCode =
   | "block_missing"
   | "anchor_missing"
   | "precondition_failed"
-  | "lock_held"
-  | "locked_by_others"
-  | "invalid_operation";
+  | "block_locked"
+  | "template_locked"
+  | "invalid_operation"
+  | "schema_version_unsupported";
 
 /**
  * A refused batch. `opIndex` is the 0-based index of the operation that
  * failed; nothing in the batch was applied. `blockId`, when set, is the block
- * the refusal is about: the locked block for `lock_held` and
- * `locked_by_others`, the clashing id for `block_exists`, the missing block or
- * section for `block_missing`, the missing anchor for `anchor_missing`.
+ * the refusal is about: the locked block for `block_locked` and
+ * `template_locked`, the clashing id for `block_exists`, the missing block or
+ * section for `block_missing`, the missing anchor for `anchor_missing`. It is
+ * an `SdkError`, so `instanceof SdkError` catches engine refusals too.
  */
-export class OperationError extends Error {
-  readonly code: OperationErrorCode;
+export class OperationError extends SdkError {
+  declare readonly code: OperationErrorCode;
   readonly opIndex: number;
   readonly blockId?: string;
 
@@ -245,9 +259,8 @@ export class OperationError extends Error {
     message: string,
     blockId?: string,
   ) {
-    super(message);
+    super(message, { code });
     this.name = "OperationError";
-    this.code = code;
     this.opIndex = opIndex;
     if (blockId !== undefined) this.blockId = blockId;
   }
@@ -266,6 +279,8 @@ export interface OperationLock {
  * locks at all, which is how an editor applies a batch the server accepted.
  */
 export interface OperationContext {
+  /** Schema version in which this batch's payloads were written. */
+  schemaVersion?: number;
   /** Unexpired locks only. */
   locks?: readonly OperationLock[];
   /** The acting session; `null` (headless) treats every lock as another's. */
@@ -295,12 +310,18 @@ export function getColumnCount(layout: unknown): number {
  * language locks; the membership and settings-layer operations ignore locks.
  * `setDefaultLocale` promotes a version to the base and checks every lock.
  *
+ * Pass the writer's `schemaVersion` in `context` when applying a received
+ * batch. Newer batches are refused. Older whole-block and whole-content
+ * payloads migrate; partial patches to fields a migration step changed are
+ * refused. Without the option, payloads are treated as current.
+ * An older document is migrated on the returned copy before the batch runs.
+ *
  * Each operation is checked in a fixed order, and the first failing check
  * decides the error:
  *
  * 1. its shape (`invalid_operation`), a section's `columns` in `unset` included;
  * 2. the blocks it names (`block_missing`, `block_exists`);
- * 3. locks (`lock_held`, `locked_by_others`);
+ * 3. locks (`block_locked`, `template_locked`);
  * 4. preconditions (`precondition_failed`);
  * 5. placement (`invalid_operation`): an illegal section or wrapper parent,
  *    a descendant cycle, or a block after itself;
@@ -313,22 +334,90 @@ export function applyOperations(
   ops: readonly Operation[],
   context: OperationContext = {},
 ): TemplateContent {
+  const schemaVersion = batchSchemaVersion(context);
+  const current = prepareOperationsContent(content);
+  applyPreparedOperationsInPlace(current, ops, context, schemaVersion);
+  return current;
+}
+
+/** Copy a document into the shape operations run against. */
+export function prepareOperationsContent(
+  content: TemplateContent,
+): TemplateContent {
   const draft = safeClone(content);
-  applyOperationsInPlace(draft, ops, context);
-  return draft;
+  return readSchemaVersion(draft.schemaVersion) < CURRENT_SCHEMA_VERSION
+    ? migrateTemplate(draft).content
+    : draft;
 }
 
 /**
- * {@link applyOperations} without the copy: `content` itself changes. When an
- * operation throws, the ones before it have already applied, so use this only
- * on a draft you can throw away, or with operations known to apply.
+ * {@link applyOperations} without the copy: `content` itself changes, and an
+ * older document is migrated and stamped current first. When an operation
+ * throws, the ones before it have already applied, so use this only on a
+ * draft you can throw away, or with operations known to apply.
  */
 export function applyOperationsInPlace(
   content: TemplateContent,
   ops: readonly Operation[],
   context: OperationContext = {},
 ): void {
+  const schemaVersion = batchSchemaVersion(context);
+  if (readSchemaVersion(content.schemaVersion) < CURRENT_SCHEMA_VERSION) {
+    reconcilePreparedValue(content, prepareOperationsContent(content));
+  }
+  applyPreparedOperationsInPlace(content, ops, context, schemaVersion);
+}
+
+/** Copy migration changes into the supplied tree, retaining unchanged references. */
+function reconcilePreparedValue(current: unknown, prepared: unknown): unknown {
+  if (Array.isArray(current) && Array.isArray(prepared)) {
+    for (let index = 0; index < prepared.length; index++) {
+      const value = reconcilePreparedValue(current[index], prepared[index]);
+      if (value !== current[index]) current[index] = value;
+    }
+    if (current.length !== prepared.length) current.length = prepared.length;
+    return current;
+  }
+  if (isRecord(current) && isRecord(prepared)) {
+    for (const key of Object.keys(current)) {
+      if (!Object.hasOwn(prepared, key)) delete current[key];
+    }
+    for (const [key, next] of Object.entries(prepared)) {
+      const value = reconcilePreparedValue(current[key], next);
+      if (value !== current[key]) current[key] = value;
+    }
+    return current;
+  }
+  return prepared;
+}
+
+function batchSchemaVersion(context: OperationContext): number {
+  const schemaVersion =
+    context.schemaVersion === undefined
+      ? CURRENT_SCHEMA_VERSION
+      : context.schemaVersion;
+  if (
+    !Number.isInteger(schemaVersion) ||
+    schemaVersion < 0 ||
+    schemaVersion > CURRENT_SCHEMA_VERSION
+  ) {
+    fail(
+      "schema_version_unsupported",
+      0,
+      `Batch schemaVersion ${schemaVersion} is unsupported; this SDK reads up to ${CURRENT_SCHEMA_VERSION}.`,
+    );
+  }
+  return schemaVersion;
+}
+
+function applyPreparedOperationsInPlace(
+  content: TemplateContent,
+  ops: readonly Operation[],
+  context: OperationContext,
+  schemaVersion: number,
+): void {
   const engine: EngineContext = {
+    schemaVersion,
     locks: context.locks ?? [],
     session: context.session ?? null,
   };
@@ -340,6 +429,7 @@ export function applyOperationsInPlace(
 // ---------------------------------------------------------------------------
 
 interface EngineContext {
+  schemaVersion: number;
   locks: readonly OperationLock[];
   session: string | null;
 }
@@ -648,7 +738,7 @@ function assertUnlocked(
   );
   if (held) {
     fail(
-      "lock_held",
+      "block_locked",
       index,
       `Block "${held.blockId}" is being edited in another session.`,
       held.blockId,
@@ -670,7 +760,7 @@ function assertUnlockedLocale(
   );
   if (held) {
     fail(
-      "lock_held",
+      "block_locked",
       index,
       `Block "${blockId}" is being edited in another session.`,
       blockId,
@@ -916,6 +1006,52 @@ function assertElementIds(content: TemplateContent, index: number): void {
 
 // --- The operations ----------------------------------------------------------
 
+/**
+ * Whether a later migration step refuses an older batch's patch of `block`,
+ * judging each of `paths` (top-level keys or language paths) by its first
+ * segment. A step that names a type's changed fields (`blockFields`) refuses
+ * a path that starts at one of them; a step that names a type alone refuses
+ * the patch when `wholeType` holds. When `languagePaths` holds, a wrapper's
+ * path through `children` names a field of a child, which a language layer
+ * can replace, so it is refused whenever a step changes any type's stored
+ * fields. An ordinary `updateBlock` key `children` is the wrapper's own field
+ * and goes through the usual comparison.
+ */
+function olderPatchRefused(
+  steps: readonly MigrationStep[],
+  block: Json,
+  wholeType: boolean,
+  languagePaths: boolean,
+  paths: readonly string[],
+): boolean {
+  const type = String(block.type);
+  const fields = paths.map((path) => path.split(".")[0]);
+  const throughChildren =
+    languagePaths &&
+    type === "wrapper" &&
+    fields.some((field) => field === "children");
+  return steps.some((step) => {
+    if (throughChildren && step.blockTypes.length > 0) return true;
+    if (!step.blockTypes.includes(type)) return false;
+    const changed =
+      step.blockFields && Object.hasOwn(step.blockFields, type)
+        ? step.blockFields[type]
+        : null;
+    if (changed === null) return wholeType;
+    return fields.some((field) => changed.includes(field));
+  });
+}
+
+function keysOf(value: unknown): string[] {
+  return isRecord(value) ? Object.keys(value) : [];
+}
+
+function stringsOf(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
 function applyOne(
   content: TemplateContent,
   raw: Operation,
@@ -930,9 +1066,90 @@ function applyOne(
       'Each operation must be an object with an "op".',
     );
   }
+  const steps = MIGRATION_STEPS.slice(engine.schemaVersion);
+  if (steps.length) {
+    if (op.op === "updateBlock" || op.op === "updateBlockLocale") {
+      const location =
+        typeof op.blockId === "string" ? locate(content, op.blockId) : null;
+      if (
+        location &&
+        olderPatchRefused(
+          steps,
+          location.block as unknown as Json,
+          op.op === "updateBlockLocale" || op.set !== undefined,
+          op.op === "updateBlockLocale",
+          op.op === "updateBlock"
+            ? [...keysOf(op.set), ...stringsOf(op.unset), ...keysOf(op.expect)]
+            : [
+                ...keysOf(op.text),
+                ...keysOf(op.set),
+                ...stringsOf(op.unset),
+                ...(isRecord(op.expect)
+                  ? [...keysOf(op.expect.text), ...keysOf(op.expect.set)]
+                  : []),
+              ],
+        )
+      ) {
+        fail(
+          "schema_version_unsupported",
+          index,
+          `An older batch cannot patch ${String(location.block.type)} block ${op.blockId}.`,
+          op.blockId as string,
+        );
+      }
+    }
+    if (
+      op.op === "removeLocale" &&
+      isRecord(op.expect) &&
+      isRecord(op.expect.blocks)
+    ) {
+      for (const blockId of Object.keys(op.expect.blocks)) {
+        const location = locate(content, blockId);
+        const layer = op.expect.blocks[blockId];
+        if (
+          location &&
+          olderPatchRefused(
+            steps,
+            location.block as unknown as Json,
+            true,
+            true,
+            isRecord(layer)
+              ? [...keysOf(layer.text), ...keysOf(layer.set)]
+              : [],
+          )
+        ) {
+          fail(
+            "schema_version_unsupported",
+            index,
+            `An older batch cannot compare the locale guard for ${String(location.block.type)} block ${blockId}. Rebuild the guard from current content.`,
+            blockId,
+          );
+        }
+      }
+    }
+    if (
+      (op.op === "updateSettings" || op.op === "updateSettingsLocale") &&
+      steps.some((step) => step.settings)
+    ) {
+      fail(
+        "schema_version_unsupported",
+        index,
+        "An older batch cannot patch settings.",
+      );
+    }
+  }
   switch (op.op) {
     case "addBlock":
-      return addBlock(content, op, index);
+      return addBlock(
+        content,
+        engine.schemaVersion === CURRENT_SCHEMA_VERSION
+          ? op
+          : {
+              ...op,
+              block: migrateBlocks([op.block], engine.schemaVersion)[0],
+            },
+        index,
+      );
     case "moveBlock":
       return moveBlock(content, op, index, engine);
     case "deleteBlock":
@@ -942,7 +1159,41 @@ function applyOne(
     case "updateSettings":
       return updateSettings(content, op, index);
     case "setContent":
-      return setContent(content, op, index, engine);
+      if (!isRecord(op.content) || !Array.isArray(op.content.blocks))
+        return setContent(content, op, index, engine);
+      {
+        const explicit = op.content.schemaVersion !== undefined;
+        const from = explicit ? op.content.schemaVersion : engine.schemaVersion;
+        if (
+          typeof from !== "number" ||
+          !Number.isInteger(from) ||
+          from < 0 ||
+          from > CURRENT_SCHEMA_VERSION
+        ) {
+          if (engine.schemaVersion === CURRENT_SCHEMA_VERSION)
+            return setContent(content, op, index, engine);
+          fail(
+            "schema_version_unsupported",
+            index,
+            `Content schemaVersion ${String(from)} is unsupported.`,
+          );
+        }
+        const replacement =
+          from < CURRENT_SCHEMA_VERSION
+            ? ({
+                ...migrateTemplate({ ...op.content, schemaVersion: from })
+                  .content,
+              } as Record<string, unknown>)
+            : op.content;
+        if (!explicit && from < CURRENT_SCHEMA_VERSION)
+          delete replacement.schemaVersion;
+        return setContent(
+          content,
+          { ...op, content: replacement },
+          index,
+          engine,
+        );
+      }
     case "setDefaultLocale":
       return setDefaultLocale(content, op, index, engine);
     case "addLocale":
@@ -968,7 +1219,11 @@ function addBlock(content: TemplateContent, op: Json, index: number): void {
     parent === null ? "root" : "wrapperId" in parent ? "wrapper" : "column",
   );
   assertElementIds(
-    { blocks: [block as unknown as Block], settings: content.settings },
+    {
+      schemaVersion: content.schemaVersion,
+      blocks: [block as unknown as Block],
+      settings: content.settings,
+    },
     index,
   );
 
@@ -1117,7 +1372,13 @@ function deleteBlock(
     );
   }
   assertUnlocked(engine, blockIdsOf(location.block), index);
-  if (expect && !deepEqual(location.block, expect.block ?? null)) {
+  const expectedBlock =
+    expect &&
+    expect.block !== undefined &&
+    engine.schemaVersion < CURRENT_SCHEMA_VERSION
+      ? migrateBlocks([expect.block], engine.schemaVersion)[0]
+      : expect?.block;
+  if (expect && !deepEqual(location.block, expectedBlock ?? null)) {
     fail(
       "precondition_failed",
       index,
@@ -1179,7 +1440,11 @@ function updateBlock(
     fail("invalid_operation", index, SECTION_WRAPPER_IN_WRAPPER);
   }
   assertElementIds(
-    { blocks: [next as unknown as Block], settings: content.settings },
+    {
+      schemaVersion: content.schemaVersion,
+      blocks: [next as unknown as Block],
+      settings: content.settings,
+    },
     index,
   );
   if (section && Object.hasOwn(set, "columns")) {
@@ -1683,15 +1948,31 @@ function setContent(
     );
   }
   assertElementIds(next as unknown as TemplateContent, index);
+  const schemaVersion = next.schemaVersion;
+  if (
+    schemaVersion !== undefined &&
+    (typeof schemaVersion !== "number" ||
+      !Number.isInteger(schemaVersion) ||
+      schemaVersion < 0 ||
+      schemaVersion > CURRENT_SCHEMA_VERSION)
+  ) {
+    return fail(
+      "invalid_operation",
+      index,
+      `setContent needs a schemaVersion from 0 to ${CURRENT_SCHEMA_VERSION}.`,
+    );
+  }
   const held = engine.locks.find((lock) => heldByOthers(engine, lock));
   if (held) {
     fail(
-      "locked_by_others",
+      "template_locked",
       index,
       "Other sessions hold locks on this template.",
       held.blockId,
     );
   }
+  // A versionless content keeps the document's now-current stamp.
+  if (schemaVersion !== undefined) content.schemaVersion = schemaVersion;
   content.blocks = safeClone(next.blocks) as Block[];
   content.settings = safeClone(next.settings) as unknown as TemplateSettings;
 }
@@ -1722,7 +2003,7 @@ function setDefaultLocale(
   const held = engine.locks.find((lock) => heldByOthers(engine, lock));
   if (held)
     fail(
-      "locked_by_others",
+      "template_locked",
       index,
       "Other sessions hold locks on this template.",
       held.blockId,

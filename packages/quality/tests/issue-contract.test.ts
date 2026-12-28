@@ -7,7 +7,7 @@ import {
   LINK_RULES,
   DELIVERABILITY_RULES,
   COMPATIBILITY_RULES,
-} from "../src";
+} from "../src/internal";
 import a11yEn from "../src/accessibility/messages/en";
 import a11yDe from "../src/accessibility/messages/de";
 import structureEn from "../src/structure/messages/en";

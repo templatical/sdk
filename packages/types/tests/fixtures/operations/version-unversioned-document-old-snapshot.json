@@ -1,0 +1,77 @@
+{
+  "name": "unversioned document and old versionless snapshot migrate once",
+  "content": {
+    "blocks": [],
+    "settings": {}
+  },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "setContent",
+      "content": {
+        "blocks": [
+          {
+            "id": "tb1",
+            "type": "table",
+            "rows": [
+              {
+                "id": "r1",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "A & B"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "settings": {}
+      }
+    }
+  ],
+  "result": {
+    "content": {
+      "schemaVersion": 1,
+      "blocks": [
+        {
+          "id": "tb1",
+          "type": "table",
+          "rows": [
+            {
+              "id": "r1",
+              "cells": [
+                {
+                  "id": "c1",
+                  "content": "A &amp; B"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "settings": {}
+    }
+  },
+  "reloadResult": {
+    "schemaVersion": 1,
+    "blocks": [
+      {
+        "id": "tb1",
+        "type": "table",
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "A &amp; B"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {}
+  }
+}

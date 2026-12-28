@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   applyLayout,
-  assertNoSlotInContent,
-  assertNoWrapperInContent,
   createDefaultTemplateContent,
   createParagraphBlock,
   createSectionBlock,
@@ -20,6 +18,10 @@ import {
   type TitleBlock,
   type WrapperBlock,
 } from "../src";
+import {
+  assertNoSlotInContent,
+  assertNoWrapperInContent,
+} from "../src/internal";
 
 const EXACTLY_ONE_SLOT =
   "[Templatical] layout: must contain exactly one slot block";

@@ -1,0 +1,39 @@
+{
+  "name": "setContent without a schemaVersion keeps the document's own",
+  "content": {
+    "schemaVersion": 1,
+    "blocks": [
+      {
+        "id": "p1",
+        "type": "paragraph",
+        "content": "<p>Hi</p>"
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en"
+    }
+  },
+  "ops": [
+    {
+      "op": "setContent",
+      "content": {
+        "blocks": [],
+        "settings": {
+          "width": 600,
+          "locale": "en"
+        }
+      }
+    }
+  ],
+  "result": {
+    "content": {
+      "schemaVersion": 1,
+      "blocks": [],
+      "settings": {
+        "width": 600,
+        "locale": "en"
+      }
+    }
+  }
+}

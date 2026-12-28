@@ -17,7 +17,7 @@ async function observingServer() {
   const reference = createReferenceHandler();
   const server = await serve(async (request) => {
     const read = await readAiRequest(request.clone()).catch(() => null);
-    if (read?.route === "generate")
+    if (read?.route === "chat")
       snapshots.push({
         multipart:
           request.headers

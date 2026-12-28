@@ -1,5 +1,5 @@
 import type { CustomFont, FontsConfig } from "@templatical/types";
-import { resolveFontStack } from "@templatical/types";
+import { resolveFontStack } from "@templatical/types/internal";
 import {
   computed,
   getCurrentScope,

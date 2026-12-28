@@ -1,6 +1,7 @@
 {
   "name": "locale-default-custom-rendered",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "c1",
@@ -39,6 +40,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "c1",

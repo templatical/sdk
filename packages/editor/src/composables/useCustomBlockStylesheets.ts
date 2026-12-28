@@ -1,6 +1,6 @@
 import { computed, type ComputedRef, type Ref } from "vue";
 import type { Block, TemplateContent } from "@templatical/types";
-import { isCustomBlock, isWrapper } from "@templatical/types";
+import { isCustom, isWrapper } from "@templatical/types";
 import type { UseBlockRegistryReturn } from "./useBlockRegistry";
 
 /**
@@ -60,7 +60,7 @@ function collectUniqueCustomTypes(blocks: Block[]): Set<string> {
 
 function walk(blocks: Block[], out: Set<string>): void {
   for (const block of blocks) {
-    if (isCustomBlock(block)) {
+    if (isCustom(block)) {
       out.add(block.customType);
       continue;
     }

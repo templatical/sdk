@@ -25,12 +25,20 @@
   template. Do not edit the CLI, the live harness, or the docs to make a
   preview render the shell. Live mode's page calls `init()` with the working
   template only, so say plainly that this live preview will not show it.
+- **Every template starts with `"schemaVersion": 1`**, next to `blocks` and
+  `settings`, as in the examples. A template without it is read as one saved
+  before 1.0 and migrated in memory; `validate` then names `templatical
+  migrate`. Never write a higher number than the examples use.
 - **Every block needs** `id` (unique, e.g. `"title_1"`), `type`, and
   `styles.padding` (`{ top, right, bottom, left }` in px). Element ids inside
   blocks (menu `items[].id`, social `icons[].id`, table `rows[].id` and
   `rows[].cells[].id`) are path segments in language versions, so
   these ids must not contain `.` or `/`: validation refuses them, and operations
   refuse adding one. Use ids like `nav-shop`.
+- **Write colours in canonical form.** Use lowercase `#rrggbb` for an opaque
+  colour or `rgba(r, g, b, a)` for partial alpha (integer channels, at most
+  three decimals). Use `"transparent"` only to override an inherited colour;
+  omit an optional colour field to leave it unset; store `""` for a required colour. A stored `""` reads as unset.
 - **Structure content in sections.** A `section` has `children`: an array of
   columns, each column an array of blocks. `columns` is `"1"`, `"2"`, `"3"`,
   `"4"`, `"2-1"`, `"1-2"`, `"3-1"`, `"1-3"`, or `"1-2-1"`, and the column count
@@ -40,9 +48,12 @@
   drops it on export.
 - **Rich text** (`title.content`, `paragraph.content`) is HTML — use inline tags
   (`<b>`, `<i>`, `<a href>`, `<br>`, `<ul>`). Use blocks, not HTML, for layout.
-  **Table cell `content` is the exception — plain text, no inline HTML** (tags
-  render literally); for emphasis use `hasHeaderRow`, or a 2-column `section` of
-  `paragraph` blocks for a label/value layout.
+  **Table cell `content` is inline HTML too, with no paragraphs** — `<b>`,
+  `<i>`, `<a href>`, `<br>` and merge tags, but no `<p>`, lists or headings.
+  Escape `&`, `<` and `>` in cell text (`a &amp; b`).
+  A cell spans columns with `colSpan` (integer 2–1000). Leave out the cells it
+  covers, so every row's spans add up to the same column count; a short row
+  is `structure.table-row-span-mismatch`. There is no row span.
 - **Merge tags** for personalization default to Liquid
   `{{contact.field_name}}` (e.g. `{{contact.first_name}}`). If the brief or an
   existing template uses another dialect the SDK ships — Handlebars
@@ -51,7 +62,7 @@
   substituted when the email is sent.
 - **No extra fields** — the schema rejects unknown properties. If unsure a field
   exists, check `reference/schema.json`.
-- **Colors** are hex strings (`"#4CBB17"`). **Images**: use a real URL when
+- **Colors** are hex strings (`"#4cbb17"`). **Images**: use a real URL when
   given, else a placeholder like `https://placehold.co/600x300`, and always write
   meaningful `alt` text.
 - **Use destination URLs, not shortened links.** `deliverability.url-shortener`
@@ -80,7 +91,8 @@
   brief asks for something smaller, tighter or centred on phones, set
   `block.mobile` (`padding`, `fontSize` in px, `textAlign`) instead of
   duplicating the block with `visibility`. It applies at 480px and below only. Each
-  block type takes the fields in `MOBILE_OVERRIDE_FIELDS` (spacer none, image
+  block type takes the fields in `MOBILE_OVERRIDE_FIELDS` from
+  `@templatical/types/internal` (not covered by semver; spacer none, image
   no `fontSize`); others are ignored and reported as
   `structure.mobile-override-ignored`. Leave `mobile` out when phones should
   match desktop: columns already stack.
@@ -97,6 +109,6 @@ Check a template language with `validate <file> --locale <tag>` and render it wi
 
 - `localization.untranslated` warns per missing text field; rendering falls back to the default language, and this warning alone exits 0.
 - `localization.stale` warns per translation whose `sourceHash` no longer matches the default text; this warning alone exits 0.
-- `localization.merge-tags-differ` warns when a translation's merge-tag multiset differs from the default text; `validate` exits 1 even though the issue is a warning.
+- `localization.merge-tags-differ` is severity `error` when a translation's merge-tag multiset differs from the default text; `validate` exits 1 and `data.valid` is false.
 
 In a template with `settings.locales`, `settings.locale` changes only through the `setDefaultLocale` operation ([edit.md](edit.md)); `updateSettings` refuses it. Write a version's text with locale operations or `strings import` ([localize.md](localize.md)).

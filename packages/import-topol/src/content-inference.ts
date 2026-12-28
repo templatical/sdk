@@ -1,4 +1,4 @@
-import { findOpenTagEnd } from "@templatical/types";
+import { findOpenTagEnd } from "@templatical/types/internal";
 import type { HeadingLevel } from "@templatical/types";
 
 export type InferredText =

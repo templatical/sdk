@@ -1,4 +1,4 @@
-import { findOpenTagEnd } from "@templatical/types";
+import { findOpenTagEnd } from "@templatical/types/internal";
 
 /**
  * Strip a single outer `<p>` wrapper from a TipTap-stored HTML string so the

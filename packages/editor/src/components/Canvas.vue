@@ -46,7 +46,7 @@ import ButtonBlock from "./blocks/ButtonBlock.vue";
 import DividerBlock from "./blocks/DividerBlock.vue";
 import SpacerBlock from "./blocks/SpacerBlock.vue";
 import HtmlBlock from "./blocks/HtmlBlock.vue";
-import SocialIconsBlock from "./blocks/SocialIconsBlock.vue";
+import SocialBlock from "./blocks/SocialBlock.vue";
 import MenuBlock from "./blocks/MenuBlock.vue";
 import TableBlock from "./blocks/TableBlock.vue";
 import CustomBlock from "./blocks/CustomBlock.vue";
@@ -69,7 +69,7 @@ const blockComponentMap: Record<string, Component> = {
   divider: DividerBlock,
   spacer: SpacerBlock,
   html: HtmlBlock,
-  social: SocialIconsBlock,
+  social: SocialBlock,
   menu: MenuBlock,
   table: TableBlock,
   video: VideoBlock,
@@ -205,7 +205,7 @@ const canvasStyle = computed(() =>
 // The email's own language, for the browser's spellchecker and hyphenation.
 // Without it the canvas inherits the HOST page's `lang`, so German copy is
 // spellchecked by English rules — every word underlined. `settings.locale`,
-// never `config.locale`: the chrome's language says nothing about the content's,
+// never `config.uiLocale`: the chrome's language says nothing about the content's,
 // and an author writing English in a German editor must not have their copy
 // declared German. Undefined rather than `""`, which would explicitly declare
 // "unknown language" and suppress spellcheck outright.
@@ -430,7 +430,7 @@ function handleFetchData(
               ? 'tpl-canvas-empty tpl:m-6 tpl:flex tpl:min-h-[400px] tpl:flex-col tpl:items-center tpl:justify-center tpl:rounded-xl tpl:border-2 tpl:border-dashed tpl:px-10 tpl:py-12 tpl:text-center tpl:bg-[var(--tpl-bg-elevated)] tpl:font-[var(--tpl-font-family)] tpl:transition-colors'
               : '',
             isEmptyCanvas && isDragOverEmpty
-              ? 'tpl-canvas-empty--drag-over tpl:border-[var(--tpl-primary-hover)] tpl:bg-[var(--tpl-primary-light)]'
+              ? 'tpl-canvas-empty--drag-over tpl:border-[var(--tpl-primary-hover)] tpl:bg-[var(--tpl-primary-subtle)]'
               : '',
             isEmptyCanvas && !isDragOverEmpty
               ? 'tpl:border-[var(--tpl-primary)]'
@@ -475,7 +475,7 @@ function handleFetchData(
               <button
                 type="button"
                 data-testid="canvas-ai-chat"
-                class="tpl:inline-flex tpl:shrink-0 tpl:cursor-pointer tpl:items-center tpl:gap-1 tpl:whitespace-nowrap tpl:rounded-[var(--tpl-radius-sm)] tpl:border-none tpl:px-2 tpl:py-0.5 tpl:text-sm tpl:font-semibold tpl:transition-colors tpl:bg-[var(--tpl-primary-light)] tpl:text-[var(--tpl-primary-hover)]"
+                class="tpl:inline-flex tpl:shrink-0 tpl:cursor-pointer tpl:items-center tpl:gap-1 tpl:whitespace-nowrap tpl:rounded-[var(--tpl-radius-sm)] tpl:border-none tpl:px-2 tpl:py-0.5 tpl:text-sm tpl:font-semibold tpl:transition-colors tpl:bg-[var(--tpl-primary-subtle)] tpl:text-[var(--tpl-primary-hover)]"
                 @click="caps.ai?.open('chat')"
               >
                 <Sparkles :size="14" :stroke-width="2" aria-hidden="true" />
@@ -491,7 +491,7 @@ function handleFetchData(
               <button
                 type="button"
                 data-testid="canvas-ai-import"
-                class="tpl:inline-flex tpl:shrink-0 tpl:cursor-pointer tpl:items-center tpl:gap-1 tpl:whitespace-nowrap tpl:rounded-[var(--tpl-radius-sm)] tpl:border-none tpl:px-2 tpl:py-0.5 tpl:text-sm tpl:font-semibold tpl:transition-colors tpl:bg-[var(--tpl-primary-light)] tpl:text-[var(--tpl-primary-hover)]"
+                class="tpl:inline-flex tpl:shrink-0 tpl:cursor-pointer tpl:items-center tpl:gap-1 tpl:whitespace-nowrap tpl:rounded-[var(--tpl-radius-sm)] tpl:border-none tpl:px-2 tpl:py-0.5 tpl:text-sm tpl:font-semibold tpl:transition-colors tpl:bg-[var(--tpl-primary-subtle)] tpl:text-[var(--tpl-primary-hover)]"
                 @click="pickImport"
               >
                 <ImageUp :size="14" :stroke-width="2" aria-hidden="true" />

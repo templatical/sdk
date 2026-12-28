@@ -52,10 +52,10 @@ export async function handle(request: Request): Promise<Response> {
     return aiErrorResponse(error);
   }
   if (!read) return aiJsonResponse({ message: 'Not found.', code: 'not_found' }, 404);
-  // Authorize read.template and any message id for this user on every AI route.
+  // Authorize read.templateId and any message id for this user on every AI route.
 
   switch (read.route) {
-    case 'generate':
+    case 'chat':
     case 'fixFinding': {
       const turn = read;
       return aiEventStream(async (stream) => {
@@ -65,12 +65,12 @@ export async function handle(request: Request): Promise<Response> {
             revision: turn.body.revision,
             mergeTags: turn.body.mergeTags,
             sessionId: turn.sessionId,
-            selectedBlockId: turn.route === 'generate' ? turn.body.selectedBlockId : null,
+            selectedBlockId: turn.route === 'chat' ? turn.body.selectedBlockId : null,
             request:
-              turn.route === 'generate'
+              turn.route === 'chat'
                 ? buildChatRequest(turn.body.message, { hasAttachments: turn.body.attachments.length > 0 })
                 : buildFixRequest(turn.body.finding),
-            attachments: turn.route === 'generate'
+            attachments: turn.route === 'chat'
               ? turn.body.attachments.map(({ kind, file }) => ({ kind, mediaType: file.type, data: file }))
               : [],
           },
@@ -78,14 +78,14 @@ export async function handle(request: Request): Promise<Response> {
           write: stream.send,
           signal: stream.signal,
         });
-        stream.send({ type: 'done', messageId: null });
+        stream.send({ type: 'done', kind: 'turn', messageId: null });
       });
     }
     case 'altText': {
       const body = read.body;
       // Authorize the template and block as on every route. The model provider
       // fetches the image URL; resolve private or signed media in your backend.
-      const built = buildAltTextRequest({ ...body, templateId: read.template, sessionId: read.sessionId ?? '' });
+      const built = buildAltTextRequest({ ...body, templateId: read.templateId, sessionId: read.sessionId ?? '' });
       return aiEventStream(async (stream) => {
         let answer = '';
         for await (const part of model.stream({ ...built, tools: [], signal: stream.signal })) {
@@ -99,10 +99,10 @@ export async function handle(request: Request): Promise<Response> {
             if (part.type === 'text') answer += part.text;
           }
         }
-        stream.send({ type: 'done', alt: checkAltText(answer, { maxLength: body.maxLength }) });
+        stream.send({ type: 'done', kind: 'alt', alt: checkAltText(answer, { maxLength: body.maxLength }) });
       });
     }
-    case 'rewriteText': {
+    case 'rewrite': {
       const body = read.body;
       const prompt = buildRewritePrompt(body);
       return aiEventStream(async (stream) => {
@@ -110,8 +110,8 @@ export async function handle(request: Request): Promise<Response> {
         if (!check.ok) {
           check = checkRewrite(await complete(rewriteInstructions, buildRewriteRepairPrompt(prompt, check.reason), stream.signal), body.html, body.mergeTags);
         }
-        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.ai_output_invalid, 422, 'ai_output_invalid');
-        stream.send({ type: 'done', html: check.html });
+        if (!check.ok) throw new SdkError(AI_ERROR_MESSAGES.invalid_ai_output, { statusCode: 422, code: 'invalid_ai_output' });
+        stream.send({ type: 'done', kind: 'rewrite', html: check.html });
       });
     }
     default:
@@ -123,7 +123,7 @@ export async function handle(request: Request): Promise<Response> {
 
 Schalten Sie im Editor passend dazu den gespeicherten Verlauf aus: `createHttpAiProvider({ baseUrl: '/api/ai', features: { conversation: false } })`. Um den Verlauf zu speichern, bewahren Sie die Nachrichten jedes Durchlaufs und `result.batches[].inverse` auf (letzter Batch zuerst) und implementieren Sie die Gesprächsrouten einschließlich `settleReplay`, wie unter [Verlauf](/de/backend/ai#verlauf) beschrieben. Prüfen Sie bei jeder KI-Route, auch bei Gesprächsrouten, ob die angemeldete Person auf die Template-ID und Nachrichten-IDs zugreifen darf.
 
-Die Generate-Route akzeptiert JSON ohne Anhänge und Multipart mit Anhängen. Setzen Sie im Framework ein Limit für den gesamten Request-Body über 10 MB zuzüglich 200.000 Byte Template-Inhalt und Multipart-Overhead; ohne Chat-Anhänge genügen etwa 300 kB. Das Kit prüft Inhalt und Dateigröße nach dem Einlesen; das Framework-Limit begrenzt das Puffern.
+Die Chat-Route akzeptiert JSON ohne Anhänge und Multipart mit Anhängen. Setzen Sie im Framework ein Limit für den gesamten Request-Body über 10 MB zuzüglich 200.000 Byte Template-Inhalt und Multipart-Overhead; ohne Chat-Anhänge genügen etwa 300 kB. Das Kit prüft Inhalt und Dateigröße nach dem Einlesen; das Framework-Limit begrenzt das Puffern.
 
 ```ts
 import { createHttpAiProvider } from '@templatical/ai-kit/client';
@@ -177,7 +177,7 @@ Alle drei Adapter unterstützen Chat, Fix, Umformulieren und Alt-Text. Sie akzep
 - **Fehler:**
   - Ein 429 des Providers führt zu `ThrottledError`; dessen `retryAfterMs` stammt aus `retry-after`.
   - Eine Ablehnung oder ein Inhaltsfilter führt zu `ai_provider_error`.
-  - Eine am Tokenlimit abgeschnittene Ausgabe während eines Tool-Aufrufs führt zu `ai_output_invalid`.
+  - Eine am Tokenlimit abgeschnittene Ausgabe während eines Tool-Aufrufs führt zu `invalid_ai_output`.
   - Jeder andere Provider-Fehler wird unverändert weitergegeben, damit Ihre Logs ihn behalten. Das Protokoll meldet ihn als `ai_provider_error`.
 
 ### Grenzen der Adapter

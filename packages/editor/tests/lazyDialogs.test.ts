@@ -41,7 +41,12 @@ vi.mock("../src/lazyChunks", async () => {
   chunks.media = fakeChunk(
     defineComponent({
       name: "MediaLibraryModalStub",
-      props: { visible: Boolean, skipEntrance: Boolean },
+      props: {
+        visible: Boolean,
+        skipEntrance: Boolean,
+        uiLocale: String,
+        uiTheme: String,
+      },
       emits: ["close", "ready", "select"],
       setup: () => () => h("div", { "data-testid": "media-library-modal" }),
     }),
@@ -270,7 +275,7 @@ describe("the media library's loading frame (MediaPanels)", () => {
     vi.useRealTimers();
   });
 
-  function setup() {
+  function setup(extraProps: Record<string, unknown> = {}) {
     const root = popoverRoot();
     const isModalOpen = ref(false);
     const feature = {
@@ -284,7 +289,7 @@ describe("the media library's loading frame (MediaPanels)", () => {
     };
     wrapper = mountEditor(MediaPanels, {
       attachTo: document.body,
-      props: { feature, provider: {}, popoverTarget: root },
+      props: { feature, provider: {}, popoverTarget: root, ...extraProps },
       provides: { [POPOVER_ROOT_KEY]: ref(root) },
     } as never);
     return { root, isModalOpen };
@@ -317,6 +322,18 @@ describe("the media library's loading frame (MediaPanels)", () => {
     vi.advanceTimersByTime(500);
     await flushPromises();
     expect(shellVisible(root)).toBe(false);
+  });
+
+  it("forwards uiLocale and uiTheme to the modal", async () => {
+    const { isModalOpen } = setup({ uiLocale: "de", uiTheme: "dark" });
+    isModalOpen.value = true;
+    await nextTick();
+    await chunks.media.finish();
+    await flushPromises();
+
+    const modal = wrapper!.findComponent({ name: "MediaLibraryModalStub" });
+    expect(modal.props("uiLocale")).toBe("de");
+    expect(modal.props("uiTheme")).toBe("dark");
   });
 
   it("returns focus to the opener when the modal that replaced the frame closes", async () => {

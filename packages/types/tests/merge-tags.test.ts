@@ -1,23 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
-    isMergeTagValue,
-    getMergeTagLabel,
-    getMergeTagSample,
-    hasMergeTagSamples,
-    substituteHtmlMergeTagSamples,
-    substituteTextMergeTagSamples,
-    unwrapHtmlResolvedMergeTags,
-    containsMergeTag,
-    isLogicMergeTagValue,
-    getLogicMergeTagKeyword,
-    resolveHtmlMergeTagLabels,
-    resolveHtmlLogicMergeTagLabels,
-    resolveSyntax,
-    SYNTAX_PRESETS,
-    getSyntaxTriggerChar,
-    getSyntaxClosingChar,
-    type MergeTag,
+  isMergeTagValue,
+  getMergeTagLabel,
+  containsMergeTag,
+  isLogicMergeTagValue,
+  getLogicMergeTagKeyword,
+  SYNTAX_PRESETS,
+  getSyntaxTriggerChar,
+  getSyntaxClosingChar,
+  type MergeTag,
 } from '../src';
+import {
+  getMergeTagSample,
+  hasMergeTagSamples,
+  substituteHtmlMergeTagSamples,
+  substituteTextMergeTagSamples,
+  unwrapHtmlResolvedMergeTags,
+  resolveHtmlMergeTagLabels,
+  resolveHtmlLogicMergeTagLabels,
+  resolveSyntax,
+} from "../src/internal";
 import { expectLinear } from './helpers/expectLinear';
 
 const liquidSyntax = SYNTAX_PRESETS.liquid;

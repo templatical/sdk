@@ -1,6 +1,7 @@
 {
   "name": "addBlock with after null inserts first in a column",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "t1",
@@ -55,6 +56,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "t1",

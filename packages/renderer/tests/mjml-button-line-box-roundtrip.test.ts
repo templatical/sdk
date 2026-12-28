@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest";
 import mjml2html from "mjml";
 import { createButtonBlock } from "@templatical/types";
-import { renderBlock, RenderContext } from "../src";
+import { renderBlock } from "../src";
+import { RenderContext } from "../src/render-context";
 
 /**
  * `mj-button` paints the label at `line-height`, and that percentage applies
  * to every line of a wrapped label. An omitted `lineHeight` stays `120%`.
  */
 
-const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 
 async function compile(mjml: string): Promise<string> {
   const result = await mjml2html(mjml);

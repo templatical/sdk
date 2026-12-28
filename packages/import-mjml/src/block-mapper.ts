@@ -16,6 +16,7 @@ import {
   parseAlignment,
   parseBorderStyle,
   parseColor,
+  isTransparentColor,
   parsePaddingShorthand,
   parsePxValue,
 } from "./attribute-parser";
@@ -123,8 +124,8 @@ function convertImage(
       ...base,
     }),
     entry: {
-      sourceTag: "mj-image",
-      templaticalBlockType: "image",
+      sourceType: "mj-image",
+      blockType: "image",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
@@ -259,15 +260,17 @@ function convertButton(
         ...baseFields(attrs),
       }),
       entry: {
-        sourceTag: "mj-button",
-        templaticalBlockType: "html",
+        sourceType: "mj-button",
+        blockType: "html",
         status: "approximated",
         note: "Button HTML and link were kept; MJML button styling was not retained.",
       },
     };
   }
 
-  const backgroundColor = parseColor(attrs["background-color"]);
+  const backgroundColor = isTransparentColor(attrs["background-color"])
+    ? "transparent"
+    : parseColor(attrs["background-color"]);
   const textColor = parseColor(attrs.color);
   const parsedFontSize = parsePxValue(attrs["font-size"]);
   // The defaults type marks every field optional. `fontSize` is 15, and
@@ -310,8 +313,8 @@ function convertButton(
       ...base,
     }),
     entry: {
-      sourceTag: "mj-button",
-      templaticalBlockType: "button",
+      sourceType: "mj-button",
+      blockType: "button",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
@@ -347,8 +350,8 @@ function convertCarousel(
       ...baseFields(attrs),
     }),
     entry: {
-      sourceTag: "mj-carousel",
-      templaticalBlockType: "html",
+      sourceType: "mj-carousel",
+      blockType: "html",
       status: "approximated",
       note,
     },
@@ -363,9 +366,46 @@ function convertCarousel(
  * note.
  */
 function convertDivider(attrs: Attrs, ctx: ConvertContext): Converted {
+  const transparent = isTransparentColor(attrs["border-color"]);
   const color = parseColor(attrs["border-color"]);
   const thickness = parsePxValue(attrs["border-width"]);
   const base = baseFields(attrs);
+  const borderStyle = attrs["border-style"]?.trim().toLowerCase();
+  if (
+    transparent ||
+    (attrs["border-width"] !== undefined && thickness === 0) ||
+    borderStyle === "none" ||
+    borderStyle === "hidden"
+  ) {
+    const { top, bottom } = base.styles.padding;
+    const height =
+      Math.max(0, top) +
+      Math.max(0, bottom) +
+      (transparent && borderStyle !== "none" && borderStyle !== "hidden"
+        ? Math.max(0, attrs["border-width"] === undefined ? 1 : thickness)
+        : 0);
+    return {
+      block:
+        height > 0
+          ? createSpacerBlock({
+              height,
+              ...base,
+              styles: {
+                ...base.styles,
+                padding: { top: 0, right: 0, bottom: 0, left: 0 },
+              },
+            })
+          : null,
+      entry: {
+        sourceType: "mj-divider",
+        blockType: height > 0 ? "spacer" : null,
+        status: height > 0 ? "converted" : "skipped",
+        ...(height > 0
+          ? { note: `Undrawn divider imported as a ${height}px spacer.` }
+          : {}),
+      },
+    };
+  }
   const { left, right } = base.styles.padding;
 
   const notes: string[] = [];
@@ -391,8 +431,8 @@ function convertDivider(attrs: Attrs, ctx: ConvertContext): Converted {
       ...base,
     }),
     entry: {
-      sourceTag: "mj-divider",
-      templaticalBlockType: "divider",
+      sourceType: "mj-divider",
+      blockType: "divider",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
@@ -442,8 +482,8 @@ export function convertElement(
     return {
       block: null,
       entry: {
-        sourceTag: tag,
-        templaticalBlockType: null,
+        sourceType: tag,
+        blockType: null,
         status: "skipped",
         note: `Cannot resolve <mj-include path="${path}"> — the importer reads a single string and has no filesystem access. Inline the include before importing.`,
       },
@@ -483,8 +523,8 @@ export function convertElement(
     return {
       block: convertSpacer(attrs),
       entry: {
-        sourceTag: tag,
-        templaticalBlockType: "spacer",
+        sourceType: tag,
+        blockType: "spacer",
         status: "converted",
       },
     };
@@ -497,8 +537,8 @@ export function convertElement(
         ...baseFields(attrs),
       }),
       entry: {
-        sourceTag: tag,
-        templaticalBlockType: "html",
+        sourceType: tag,
+        blockType: "html",
         status: "converted",
       },
     };
@@ -512,8 +552,8 @@ export function convertElement(
     return {
       block: convertHtmlFallback($el, ctx, attrs),
       entry: {
-        sourceTag: tag,
-        templaticalBlockType: "html",
+        sourceType: tag,
+        blockType: "html",
         status: "html-fallback",
         note: `<${tag}> has no Templatical block equivalent; flattened ${fallbackTagList($el)} into HTML.`,
       },
@@ -526,8 +566,8 @@ export function convertElement(
   return {
     block: convertHtmlFallback($el, ctx, attrs),
     entry: {
-      sourceTag: tag,
-      templaticalBlockType: "html",
+      sourceType: tag,
+      blockType: "html",
       status: "html-fallback",
       note: flattened
         ? `<${tag}> is not a known MJML element (a custom component?); flattened ${flattened} into HTML.`

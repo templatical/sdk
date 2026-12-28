@@ -110,7 +110,7 @@ onChange((fileList) => {
     :aria-describedby="isUploading ? undefined : 'tpl-media-upload-hint'"
     :aria-busy="isUploading"
     style="
-      border-color: var(--tpl-border-light);
+      border-color: var(--tpl-border-subtle);
       background-color: var(--tpl-bg);
     "
     @click="openFilePicker()"

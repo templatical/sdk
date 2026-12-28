@@ -98,7 +98,7 @@ export function transformCaniemail(raw, slugs) {
   return [
     "/*! caniemail data © Rémi Parmentier, MIT — https://github.com/hteumeuleu/caniemail */",
     `export const CANIEMAIL_SOURCE = ${JSON.stringify(source)} as const;`,
-    `export const CANIEMAIL_DATA_DATE = ${JSON.stringify(date)};`,
+    `export const CANIEMAIL_DATA_DATE: string = ${JSON.stringify(date)};`,
     "// prettier-ignore",
     `export const CANIEMAIL_NICENAMES = ${JSON.stringify({ family: api.nicenames.family, platform: api.nicenames.platform }, null, 2)} as const;`,
     "// prettier-ignore",

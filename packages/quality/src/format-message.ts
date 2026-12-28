@@ -1,4 +1,6 @@
-import { isPluralString, plural, type PluralString } from "@templatical/types";
+import type { PluralString } from "@templatical/types";
+import { isPluralString } from "@templatical/types/internal";
+import { plural } from "@templatical/types";
 
 export interface FormattedMessage {
   message: string;

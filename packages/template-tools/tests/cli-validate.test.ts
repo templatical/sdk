@@ -66,16 +66,18 @@ describe("validate command", () => {
     });
     setJsonMode(true);
     expect(await runValidate(parseArgs(["validate", f, "--json"]))).toBe(1);
-    const out = JSON.parse(stdout.join(""));
+    const out = JSON.parse(stdout.join("")).data;
     expect(out.valid).toBe(false);
-    expect(out.errors.join(" ")).toContain("blocks[0] (button)");
+    expect(out.issues.map((issue: { message: string }) => issue.message).join(" ")).toContain(
+      "blocks[0] (button)",
+    );
   });
 
   it("emits only parseable JSON on stdout under --json", async () => {
     const f = fixture("ok.json", VALID);
     setJsonMode(true);
     await runValidate(parseArgs(["validate", f, "--json"]));
-    const out = JSON.parse(stdout.join(""));
+    const out = JSON.parse(stdout.join("")).data;
     expect(out).toMatchObject({ valid: true });
     expect(Array.isArray(out.issues)).toBe(true);
   });
@@ -113,7 +115,7 @@ describe("validate command", () => {
     });
     setJsonMode(true);
     expect(await runValidate(parseArgs(["validate", f, "--json"]))).toBe(0);
-    const out = JSON.parse(stdout.join(""));
+    const out = JSON.parse(stdout.join("")).data;
     expect(out.valid).toBe(true);
     // Not just "some issue exists": a11y.missing-preheader (severity "info")
     // fires on every minimal template regardless of the button under test, so
@@ -139,7 +141,7 @@ describe("validate command", () => {
     });
     const result = spawnSync(process.execPath, [resolve(import.meta.dirname, "../dist/bin.js"), "validate", f, "--json"], { encoding: "utf8" });
     expect(result.status).toBe(0);
-    const out = JSON.parse(result.stdout);
+    const out = JSON.parse(result.stdout).data;
     expect(out.valid).toBe(true);
     expect(out.issues).toContainEqual(expect.objectContaining({
       ruleId: "deliverability.url-shortener", severity: "warning",

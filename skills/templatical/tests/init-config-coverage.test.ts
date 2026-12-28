@@ -40,7 +40,6 @@ const MUST_BE_MAPPED = [
   "layout",
   "sectionWrapper",
   "resolvePreview",
-  "onRequestMedia",
   "resolveImageUrl",
   "mergeTags",
   "logicTags",

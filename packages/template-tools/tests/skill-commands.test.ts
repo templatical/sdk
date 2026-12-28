@@ -38,7 +38,10 @@ const CUSTOM_BLOCK_TS = resolve(
  */
 function skillMarkdownFiles(): { label: string; path: string }[] {
   const files = [
-    { label: "skills/templatical/SKILL.md", path: resolve(SKILL_DIR, "SKILL.md") },
+    {
+      label: "skills/templatical/SKILL.md",
+      path: resolve(SKILL_DIR, "SKILL.md"),
+    },
   ];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -186,7 +189,19 @@ describe("documented commands across the skill", () => {
     // (e.g. bin.ts's switch changes shape), every check below would pass
     // vacuously rather than catching the drift.
     expect([...commands].sort()).toEqual(
-      ["custom-block", "edit", "help", "import", "list", "live", "render", "schema", "strings", "validate"].sort(),
+      [
+        "custom-block",
+        "edit",
+        "help",
+        "import",
+        "list",
+        "live",
+        "migrate",
+        "render",
+        "schema",
+        "strings",
+        "validate",
+      ].sort(),
     );
     expect([...liveSubcommands].sort()).toEqual(["reload", "stop"]);
     expect([...customBlockSubcommands].sort()).toEqual([
@@ -206,7 +221,13 @@ describe("documented commands across the skill", () => {
     expect(invocations.length).toBeGreaterThan(0);
 
     const invalid = invocations.filter(
-      (invocation) => !isValidInvocation(invocation, commands, liveSubcommands, customBlockSubcommands),
+      (invocation) =>
+        !isValidInvocation(
+          invocation,
+          commands,
+          liveSubcommands,
+          customBlockSubcommands,
+        ),
     );
     expect(
       // Name the file with each offending line — a tree-wide scan that only
@@ -221,45 +242,113 @@ describe("documented commands across the skill", () => {
     // current content: `live` alone is a valid top-level command, but that
     // must not be enough to wave through anything typed after it.
     expect(
-      isValidInvocation({ command: "live", next: "frobnicate" }, commands, liveSubcommands, customBlockSubcommands),
+      isValidInvocation(
+        { command: "live", next: "frobnicate" },
+        commands,
+        liveSubcommands,
+        customBlockSubcommands,
+      ),
     ).toBe(false);
     expect(
-      isValidInvocation({ command: "live", next: "reload" }, commands, liveSubcommands, customBlockSubcommands),
+      isValidInvocation(
+        { command: "live", next: "reload" },
+        commands,
+        liveSubcommands,
+        customBlockSubcommands,
+      ),
     ).toBe(true);
     expect(
-      isValidInvocation({ command: "live", next: "stop" }, commands, liveSubcommands, customBlockSubcommands),
+      isValidInvocation(
+        { command: "live", next: "stop" },
+        commands,
+        liveSubcommands,
+        customBlockSubcommands,
+      ),
     ).toBe(true);
     // A flag right after `live` (e.g. `live --file x.json`) is a bare `live`
     // invocation, not a subcommand attempt — parseInvocations already turns
     // this into `next: undefined`, so this checks isValidInvocation directly
     // for the case where it doesn't.
     expect(
-      isValidInvocation({ command: "live", next: undefined }, commands, liveSubcommands, customBlockSubcommands),
+      isValidInvocation(
+        { command: "live", next: undefined },
+        commands,
+        liveSubcommands,
+        customBlockSubcommands,
+      ),
     ).toBe(true);
   });
 
   it("rejects a bad or missing `custom-block` subcommand", () => {
     expect(
-      isValidInvocation({ command: "custom-block", next: "frobnicate" }, commands, liveSubcommands, customBlockSubcommands),
+      isValidInvocation(
+        { command: "custom-block", next: "frobnicate" },
+        commands,
+        liveSubcommands,
+        customBlockSubcommands,
+      ),
     ).toBe(false);
     expect(
-      isValidInvocation({ command: "custom-block" }, commands, liveSubcommands, customBlockSubcommands),
+      isValidInvocation(
+        { command: "custom-block" },
+        commands,
+        liveSubcommands,
+        customBlockSubcommands,
+      ),
     ).toBe(false);
     expect(
-      isValidInvocation({ command: "custom-block", next: "validate" }, commands, liveSubcommands, customBlockSubcommands),
+      isValidInvocation(
+        { command: "custom-block", next: "validate" },
+        commands,
+        liveSubcommands,
+        customBlockSubcommands,
+      ),
     ).toBe(true);
   });
 
   it("rejects an unknown top-level command", () => {
     expect(
-      isValidInvocation({ command: "frobnicate" }, commands, liveSubcommands, customBlockSubcommands),
+      isValidInvocation(
+        { command: "frobnicate" },
+        commands,
+        liveSubcommands,
+        customBlockSubcommands,
+      ),
     ).toBe(false);
   });
 
   it("rejects a bad or missing strings subcommand", () => {
-    expect(isValidInvocation({ command: "strings", next: "frobnicate" }, commands, liveSubcommands, customBlockSubcommands)).toBe(false);
-    expect(isValidInvocation({ command: "strings" }, commands, liveSubcommands, customBlockSubcommands)).toBe(false);
-    expect(isValidInvocation({ command: "strings", next: "export" }, commands, liveSubcommands, customBlockSubcommands)).toBe(true);
-    expect(isValidInvocation({ command: "strings", next: "import" }, commands, liveSubcommands, customBlockSubcommands)).toBe(true);
+    expect(
+      isValidInvocation(
+        { command: "strings", next: "frobnicate" },
+        commands,
+        liveSubcommands,
+        customBlockSubcommands,
+      ),
+    ).toBe(false);
+    expect(
+      isValidInvocation(
+        { command: "strings" },
+        commands,
+        liveSubcommands,
+        customBlockSubcommands,
+      ),
+    ).toBe(false);
+    expect(
+      isValidInvocation(
+        { command: "strings", next: "export" },
+        commands,
+        liveSubcommands,
+        customBlockSubcommands,
+      ),
+    ).toBe(true);
+    expect(
+      isValidInvocation(
+        { command: "strings", next: "import" },
+        commands,
+        liveSubcommands,
+        customBlockSubcommands,
+      ),
+    ).toBe(true);
   });
 });

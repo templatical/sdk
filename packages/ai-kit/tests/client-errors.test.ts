@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CollaborationConflict, SdkError, ThrottledError } from "../src";
+import {
+  CollaborationConflict,
+  SdkError,
+  ThrottledError,
+  type AiErrorEvent,
+} from "../src";
 import {
   errorFromEvent,
   errorFromResponse,
@@ -25,6 +30,17 @@ describe("parseRetryAfter", () => {
 });
 
 describe("client error responses", () => {
+  it("keeps a codeless server refusal's own message", async () => {
+    const error = await errorFromResponse(
+      jsonResponse({ message: "Service under maintenance." }, 503),
+    );
+    expect(error).toMatchObject({
+      statusCode: 503,
+      message: "Service under maintenance.",
+      code: undefined,
+    });
+  });
+
   it("prefers the first validation message and keeps the remaining details", async () => {
     const error = await errorFromResponse(
       jsonResponse(
@@ -134,7 +150,7 @@ describe("client error responses", () => {
       jsonResponse(
         {
           message: "Alice is editing this block.",
-          code: "lock_held",
+          code: "block_locked",
           opIndex: 2,
           holder,
           holders: [holder],
@@ -147,7 +163,7 @@ describe("client error responses", () => {
       name: "CollaborationConflict",
       message: "Alice is editing this block.",
       statusCode: 423,
-      code: "lock_held",
+      code: "block_locked",
       opIndex: 2,
       holder,
       holders: [holder],
@@ -205,7 +221,7 @@ describe("client error responses", () => {
       code: "backend_busy",
       message: "Try later.",
       requestId: "r-1",
-    });
+    } as AiErrorEvent);
     expect({
       name: error.name,
       message: error.message,

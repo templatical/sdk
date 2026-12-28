@@ -1,46 +1,46 @@
 import type {
+  AiConversationListParams,
   AiFixFinding,
   AiChatAttachment,
   AiMergeTags,
-  AiRewritePreset,
   TemplateContent,
   TranslationRequest,
+  AiRewritePreset,
 } from "@templatical/types";
 import { isLocaleTag, SdkError } from "@templatical/types";
 import {
-  AI_GENERATE_FIELDS,
+  AI_CHAT_FIELDS,
   AI_ERROR_MESSAGES,
   AI_LIMITS,
   AI_SESSION_HEADER,
   matchAiRoute,
   type AiFixFindingBody,
   type AiAltTextBody,
-  type AiGenerateBody,
+  type AiChatBody,
   type AiRewriteBody,
 } from "../wire";
+import { requestRefusals } from "./request-refusals";
 
-interface Base {
-  template: string;
-  /** `X-Templatical-Session`, when sent. */
+export type AiWireRequest = {
+  templateId: string;
+  /** `Templatical-Session`, when sent. */
   sessionId: string | null;
-}
-
-export type AiWireRequest = Base &
-  (
-    | { route: "translate"; body: TranslationRequest }
-    | { route: "generate"; body: AiGenerateBody }
-    | { route: "fixFinding"; body: AiFixFindingBody }
-    | { route: "rewriteText"; body: AiRewriteBody }
-    | { route: "altText"; body: AiAltTextBody }
-    | { route: "conversationMessages" | "clearConversation" }
-    | { route: "undoMessage" | "redoMessage"; message: string }
-    | {
-        route: "settleReplay";
-        message: string;
-        replayId: string;
-        body: { direction: "undo" | "redo"; applied: boolean };
-      }
-  );
+} & (
+  | { route: "translate"; body: TranslationRequest }
+  | { route: "chat"; body: AiChatBody }
+  | { route: "fixFinding"; body: AiFixFindingBody }
+  | { route: "rewrite"; body: AiRewriteBody }
+  | { route: "altText"; body: AiAltTextBody }
+  | { route: "conversationMessages"; params: AiConversationListParams }
+  | { route: "clearConversation" }
+  | { route: "undoMessage" | "redoMessage"; messageId: string }
+  | {
+      route: "settleReplay";
+      messageId: string;
+      replayId: string;
+      body: { direction: "undo" | "redo"; applied: boolean };
+    }
+);
 
 const PRESETS: readonly AiRewritePreset[] = [
   "shorten",
@@ -60,7 +60,12 @@ const MERGE_TAG_SYNTAXES = [
 ];
 
 function invalid(message: string): never {
-  throw new SdkError(message, 422);
+  const error = new SdkError(message, {
+    statusCode: 422,
+    code: "invalid_request",
+  });
+  requestRefusals.add(error);
+  throw error;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -81,11 +86,10 @@ function content(value: unknown): TemplateContent {
     new TextEncoder().encode(JSON.stringify(value)).length >
     AI_LIMITS.contentMaxBytes
   )
-    throw new SdkError(
-      AI_ERROR_MESSAGES.content_too_large,
-      413,
-      "content_too_large",
-    );
+    throw new SdkError(AI_ERROR_MESSAGES.content_too_large, {
+      statusCode: 413,
+      code: "content_too_large",
+    });
   return value as unknown as TemplateContent;
 }
 
@@ -177,18 +181,40 @@ function finding(value: unknown): AiFixFinding {
   return value as unknown as AiFixFinding;
 }
 
+/** `?limit=` (a positive integer) and `?cursor=` (opaque, at most 1,000 code points). */
+function conversationListParams(
+  search: URLSearchParams,
+): AiConversationListParams {
+  const params: AiConversationListParams = {};
+  const limit = search.get("limit");
+  if (limit !== null) {
+    if (!/^[1-9]\d{0,8}$/.test(limit))
+      invalid("limit must be a positive integer.");
+    params.limit = Number(limit);
+  }
+  const cursor = search.get("cursor");
+  if (cursor !== null) {
+    if (!isBoundedText(cursor, 1000))
+      invalid("cursor must be at most 1,000 code points.");
+    params.cursor = cursor;
+  }
+  return params;
+}
+
 /**
  * The wire's request, parsed and checked against `AI_LIMITS`; `null` when the
- * request is no route of the wire. Field validation throws `SdkError(message, 422)`;
+ * request is no route of the wire. Field validation throws
+ * `SdkError(message, { statusCode: 422, code: "invalid_request" })`;
  * oversized content throws `content_too_large` (413).
  */
 export async function readAiRequest(
   request: Request,
 ): Promise<AiWireRequest | null> {
-  const match = matchAiRoute(request.method, new URL(request.url).pathname);
+  const url = new URL(request.url);
+  const match = matchAiRoute(request.method, url.pathname);
   if (!match) return null;
-  const base: Base = {
-    template: match.template,
+  const base: Pick<AiWireRequest, "templateId" | "sessionId"> = {
+    templateId: match.templateId,
     sessionId: request.headers.get(AI_SESSION_HEADER),
   };
 
@@ -203,11 +229,16 @@ export async function readAiRequest(
         body: await readTranslationRequest(request),
       };
     case "conversationMessages":
+      return {
+        ...base,
+        route: "conversationMessages",
+        params: conversationListParams(url.searchParams),
+      };
     case "clearConversation":
       return { ...base, route: match.route };
     case "undoMessage":
     case "redoMessage":
-      return { ...base, route: match.route, message: match.message ?? "" };
+      return { ...base, route: match.route, messageId: match.messageId ?? "" };
     default:
       break;
   }
@@ -215,13 +246,13 @@ export async function readAiRequest(
   let attachments: AiChatAttachment[] = [];
   let body: unknown;
   if (
-    match.route === "generate" &&
+    match.route === "chat" &&
     request.headers.get("Content-Type")?.startsWith("multipart/form-data")
   ) {
     const form = await request
       .formData()
       .catch(() => invalid("Send the message as multipart form data."));
-    const files = form.getAll(AI_GENERATE_FIELDS.attachment);
+    const files = form.getAll(AI_CHAT_FIELDS.attachment);
     if (files.length > AI_LIMITS.attachmentsMax)
       invalid("Attach at most 4 files.");
     if (
@@ -257,12 +288,12 @@ export async function readAiRequest(
       }
     };
     body = {
-      locale: json(AI_GENERATE_FIELDS.locale),
-      message: form.get(AI_GENERATE_FIELDS.message),
-      selectedBlockId: form.get(AI_GENERATE_FIELDS.selectedBlockId),
-      revision: form.get(AI_GENERATE_FIELDS.revision),
-      mergeTags: json(AI_GENERATE_FIELDS.mergeTags),
-      content: json(AI_GENERATE_FIELDS.content),
+      locale: json(AI_CHAT_FIELDS.locale),
+      message: form.get(AI_CHAT_FIELDS.message),
+      selectedBlockId: form.get(AI_CHAT_FIELDS.selectedBlockId),
+      revision: form.get(AI_CHAT_FIELDS.revision),
+      mergeTags: json(AI_CHAT_FIELDS.mergeTags),
+      content: json(AI_CHAT_FIELDS.content),
     };
   } else {
     body = await request.json().catch(() => invalid("Send a JSON body."));
@@ -342,12 +373,12 @@ export async function readAiRequest(
       return {
         ...base,
         route: "settleReplay",
-        message: match.message!,
+        messageId: match.messageId!,
         replayId: match.replayId!,
         body: { direction: body.direction, applied: body.applied },
       };
     }
-    case "generate": {
+    case "chat": {
       const message = body.message;
       if (
         typeof message !== "string" ||
@@ -363,7 +394,7 @@ export async function readAiRequest(
         invalid("selectedBlockId must be at most 200 characters.");
       return {
         ...base,
-        route: "generate",
+        route: "chat",
         body: {
           locale: locale(body.locale),
           message,
@@ -390,7 +421,7 @@ export async function readAiRequest(
           revision: revision(body.revision),
         },
       };
-    case "rewriteText": {
+    case "rewrite": {
       const html = body.html;
       if (
         typeof html !== "string" ||
@@ -409,24 +440,25 @@ export async function readAiRequest(
       );
       if (preset === null && instruction === null)
         invalid("Choose a preset or write an instruction.");
-      const language = body.language === "" ? null : (body.language ?? null);
+      const targetLocale =
+        body.targetLocale === "" ? null : (body.targetLocale ?? null);
       if (
-        language !== null &&
-        (typeof language !== "string" ||
-          !/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(language))
+        targetLocale !== null &&
+        (typeof targetLocale !== "string" ||
+          !/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(targetLocale))
       ) {
-        invalid("language must be a BCP 47 tag.");
+        invalid("targetLocale must be a BCP 47 tag.");
       }
-      if (preset === "translate" && language === null)
+      if (preset === "translate" && targetLocale === null)
         invalid("Choose a language to translate into.");
       return {
         ...base,
-        route: "rewriteText",
+        route: "rewrite",
         body: {
           locale: locale(body.locale),
           html,
           preset: preset as AiRewritePreset | null,
-          language,
+          targetLocale,
           instruction,
           mergeTags: mergeTags(body.mergeTags),
         },
@@ -455,11 +487,10 @@ export function checkTranslationRequest(value: unknown): TranslationRequest {
   if (!Array.isArray(value.fields) || value.fields.length === 0)
     invalid("fields must be a non-empty array.");
   if (value.fields.length > AI_LIMITS.translationMaxFields)
-    throw new SdkError(
-      AI_ERROR_MESSAGES.content_too_large,
-      413,
-      "content_too_large",
-    );
+    throw new SdkError(AI_ERROR_MESSAGES.content_too_large, {
+      statusCode: 413,
+      code: "content_too_large",
+    });
   const ids = new Set<string>();
   let chars = 0;
   for (const field of value.fields) {
@@ -478,11 +509,10 @@ export function checkTranslationRequest(value: unknown): TranslationRequest {
     chars += field.text.length;
   }
   if (chars > AI_LIMITS.translationMaxChars)
-    throw new SdkError(
-      AI_ERROR_MESSAGES.content_too_large,
-      413,
-      "content_too_large",
-    );
+    throw new SdkError(AI_ERROR_MESSAGES.content_too_large, {
+      statusCode: 413,
+      code: "content_too_large",
+    });
   return value as unknown as TranslationRequest;
 }
 

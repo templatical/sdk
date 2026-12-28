@@ -1,15 +1,16 @@
 import type {
-  AiFeatureName,
   AiProvider,
+  AiFeatureName,
   AiReplay,
   AiReplayOutcome,
+  AiConversationListParams,
   AiRequestBase,
   AiTurnHandlers,
   AiTurnResult,
 } from "@templatical/types";
 import { CollaborationConflict, SdkError } from "@templatical/types";
 import {
-  AI_GENERATE_FIELDS,
+  AI_CHAT_FIELDS,
   AI_ROUTES,
   AI_SESSION_HEADER,
   AI_WIRE_HEADER,
@@ -17,6 +18,7 @@ import {
   aiRoutePath,
   type AiDoneEvent,
   type AiRouteName,
+  type AiRouteParams,
   type AiWireEvent,
 } from "../wire";
 import {
@@ -79,13 +81,14 @@ export function createHttpAiProviderWithFetch(
 
   async function request(
     route: AiRouteName,
-    params: { template: string; message?: string; replayId?: string },
+    params: AiRouteParams,
     init: {
       json?: unknown;
       form?: FormData;
       session?: string;
       stream?: boolean;
       signal?: AbortSignal;
+      query?: URLSearchParams;
     },
   ): Promise<Response> {
     init.signal?.throwIfAborted();
@@ -110,7 +113,9 @@ export function createHttpAiProviderWithFetch(
     let response: Response;
     try {
       init.signal?.throwIfAborted();
-      response = await fetchRequest(`${base}${aiRoutePath(route, params)}`, {
+      const query = init.query?.toString();
+      const url = `${base}${aiRoutePath(route, params)}${query ? `?${query}` : ""}`;
+      response = await fetchRequest(url, {
         method: AI_ROUTES[route].method,
         headers,
         body,
@@ -132,7 +137,7 @@ export function createHttpAiProviderWithFetch(
    */
   async function streamed<T>(
     route: AiRouteName,
-    template: string,
+    templateId: string,
     init: { json?: unknown; form?: FormData; session?: string },
     signal: AbortSignal,
     // Never called with `done` or `error`: those end the call first.
@@ -146,7 +151,7 @@ export function createHttpAiProviderWithFetch(
     try {
       const response = await request(
         route,
-        { template },
+        { templateId },
         {
           ...init,
           stream: true,
@@ -184,7 +189,7 @@ export function createHttpAiProviderWithFetch(
   }
 
   function turn(
-    route: "generate" | "fixFinding",
+    route: "chat" | "fixFinding",
     req: AiRequestBase,
     init: { json?: unknown; form?: FormData },
     handlers: AiTurnHandlers,
@@ -219,7 +224,8 @@ export function createHttpAiProviderWithFetch(
         }
       },
       (done) =>
-        typeof done.messageId === "string" || done.messageId === null
+        done.kind === "turn" &&
+        (typeof done.messageId === "string" || done.messageId === null)
           ? { messageId: done.messageId, text }
           : undefined,
     );
@@ -241,7 +247,7 @@ export function createHttpAiProviderWithFetch(
   ): Promise<AiReplay> {
     const response = await request(
       route,
-      { template: templateId, message: messageId },
+      { templateId, messageId },
       { session: sessionId },
     );
     const body = await json<{
@@ -279,26 +285,23 @@ export function createHttpAiProviderWithFetch(
             revision: req.revision,
           };
           if (req.attachments.length === 0)
-            return turn("generate", req, { json: body }, handlers, signal);
+            return turn("chat", req, { json: body }, handlers, signal);
           const form = new FormData();
-          form.set(
-            AI_GENERATE_FIELDS.locale,
-            JSON.stringify(req.locale ?? null),
-          );
-          form.set(AI_GENERATE_FIELDS.message, req.message);
+          form.set(AI_CHAT_FIELDS.locale, JSON.stringify(req.locale ?? null));
+          form.set(AI_CHAT_FIELDS.message, req.message);
           if (req.selectedBlockId !== null)
-            form.set(AI_GENERATE_FIELDS.selectedBlockId, req.selectedBlockId);
-          form.set(AI_GENERATE_FIELDS.mergeTags, JSON.stringify(req.mergeTags));
-          form.set(AI_GENERATE_FIELDS.content, JSON.stringify(req.content));
+            form.set(AI_CHAT_FIELDS.selectedBlockId, req.selectedBlockId);
+          form.set(AI_CHAT_FIELDS.mergeTags, JSON.stringify(req.mergeTags));
+          form.set(AI_CHAT_FIELDS.content, JSON.stringify(req.content));
           if (req.revision !== null)
-            form.set(AI_GENERATE_FIELDS.revision, String(req.revision));
+            form.set(AI_CHAT_FIELDS.revision, String(req.revision));
           for (const attachment of req.attachments)
             form.append(
-              AI_GENERATE_FIELDS.attachment,
+              AI_CHAT_FIELDS.attachment,
               attachment.file,
               attachment.name,
             );
-          return turn("generate", req, { form }, handlers, signal);
+          return turn("chat", req, { form }, handlers, signal);
         }
       : false,
     fixFinding: on("fixFinding")
@@ -322,14 +325,14 @@ export function createHttpAiProviderWithFetch(
     rewrite: on("rewrite")
       ? (req, handlers, signal) =>
           streamed(
-            "rewriteText",
+            "rewrite",
             req.templateId,
             {
               json: {
                 locale: req.locale,
                 html: req.html,
                 preset: req.preset,
-                language: req.language,
+                targetLocale: req.targetLocale,
                 instruction: req.instruction,
                 mergeTags: req.mergeTags,
               },
@@ -339,7 +342,9 @@ export function createHttpAiProviderWithFetch(
               if (event.type === "text") handlers.onText(event.text);
             },
             (done) =>
-              typeof done.html === "string" ? { html: done.html } : undefined,
+              done.kind === "rewrite" && typeof done.html === "string"
+                ? { html: done.html }
+                : undefined,
           )
       : false,
     altText: on("altText")
@@ -352,7 +357,9 @@ export function createHttpAiProviderWithFetch(
             signal,
             () => {},
             (done) =>
-              typeof done.alt === "string" ? { alt: done.alt } : undefined,
+              done.kind === "alt" && typeof done.alt === "string"
+                ? { alt: done.alt }
+                : undefined,
           );
         }
       : false,
@@ -367,8 +374,8 @@ export function createHttpAiProviderWithFetch(
               await request(
                 "settleReplay",
                 {
-                  template: templateId,
-                  message: messageId,
+                  templateId,
+                  messageId,
                   replayId: outcome.replayId,
                 },
                 {
@@ -380,19 +387,48 @@ export function createHttpAiProviderWithFetch(
                 },
               );
             },
-            list: async (templateId: string) => {
+            list: async (
+              templateId: string,
+              params?: AiConversationListParams,
+            ) => {
+              // Read once: the paging decision must not change mid-request.
+              const limit = params?.limit;
+              const cursor = params?.cursor;
+              const query = new URLSearchParams();
+              // A cursor pages only together with limit; an unpaged read
+              // sends neither.
+              if (limit !== undefined) {
+                query.set("limit", String(limit));
+                if (cursor !== undefined) query.set("cursor", cursor);
+              }
               const response = await request(
                 "conversationMessages",
-                { template: templateId },
-                {},
+                { templateId },
+                { query },
               );
-              const body = await json<{ data?: unknown }>(response);
+              const body = await json<{ data?: unknown; nextCursor?: unknown }>(
+                response,
+              );
               if (!isRecord(body)) throw providerFailure();
               if (!Array.isArray(body.data)) throw providerFailure();
-              return body.data;
+              if (limit !== undefined && body.data.length > limit)
+                throw providerFailure();
+              // An unpaged read must be complete, so a cursor there is a
+              // contract breach, not a page to follow.
+              if (
+                body.nextCursor !== undefined &&
+                (typeof body.nextCursor !== "string" || limit === undefined)
+              )
+                throw providerFailure();
+              return {
+                messages: body.data,
+                ...(typeof body.nextCursor === "string"
+                  ? { nextCursor: body.nextCursor }
+                  : {}),
+              };
             },
             clear: async (templateId: string) => {
-              await request("clearConversation", { template: templateId }, {});
+              await request("clearConversation", { templateId }, {});
             },
             undo: (
               templateId: string,

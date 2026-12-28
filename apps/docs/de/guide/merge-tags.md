@@ -416,7 +416,7 @@ Die Erkennung richtet sich nach Ihrer konfigurierten `syntax`, nicht nach dem `t
    <a href="{{unsubscribe_url}}">abmelden</a></p>
 ```
 
-**Nur Rich Text wird umgewandelt** — `TitleBlock.content` und `ParagraphBlock.content`. Jedes andere Merge-Tag-Feld wird als Text gerendert und behält seine reinen Tokens: Schaltflächentext und -URLs, `src`/`alt` von Bildern, `HtmlBlock.content`, Feldwerte benutzerdefinierter Blöcke, `settings.preheaderText` und Tabellenzellen.
+**Nur Rich Text wird umgewandelt** — `TitleBlock.content`, `ParagraphBlock.content` und der `content` jeder Tabellenzelle. Jedes andere Merge-Tag-Feld wird als Text gerendert und behält seine reinen Tokens: Schaltflächentext und -URLs, `src`/`alt` von Bildern, `HtmlBlock.content`, Feldwerte benutzerdefinierter Blöcke und `settings.preheaderText`.
 
 ::: warning `getContent()` ist kein Byte-für-Byte-Roundtrip
 Die reinen Tokens einer geladenen Vorlage kommen als Tag-Knoten zurück. In Ihren Speicher wird nichts geschrieben, solange Sie nicht speichern, und nichts wird als ungespeicherte Änderung markiert — rechnen Sie aber mit einer einmaligen Abweichung, wenn Sie gespeicherte Vorlagen vergleichen oder Prüfsummen bilden.

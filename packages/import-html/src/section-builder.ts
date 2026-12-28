@@ -32,6 +32,7 @@ import { readColumnWidth, resolveColumnRatio } from "./column-ratio";
 import type { ColumnRatio, ColumnWidth } from "./column-ratio";
 import {
   backgroundShorthandColor,
+  buttonFill,
   parseColor,
   parseLegacyColor,
   parsePxValue,
@@ -221,17 +222,33 @@ function buildCellButton(
     notes,
   );
 
+  const anchorFill = buttonFill(
+    aStyles["background-color"],
+    aStyles.background,
+    undefined,
+    "",
+  );
+  const cellFill = buttonFill(
+    cellStyles["background-color"],
+    cellStyles.background,
+    $cell.attr("bgcolor"),
+    "",
+  );
+  const paintedFill = [anchorFill, cellFill].find(
+    (fill) => fill && fill !== "transparent",
+  );
+  const fill =
+    paintedFill ??
+    (anchorFill === "transparent" || cellFill === "transparent"
+      ? "transparent"
+      : "#4f46e5");
   const block = createButtonBlock({
     text,
     url,
     openInNewTab: target === "_blank" || undefined,
     // The cell's `bgcolor` is the button's colour, not the section's, which
     // is why a section's background skips a button cell.
-    backgroundColor:
-      parseColor(merged["background-color"]) ||
-      parseColor(merged.background) ||
-      parseLegacyColor($cell.attr("bgcolor")) ||
-      "#4f46e5",
+    backgroundColor: fill,
     textColor: parseColor(merged.color) || "#ffffff",
     borderRadius: parsePxValue(merged["border-radius"]),
     fontSize,
@@ -570,14 +587,14 @@ function sectionEntry(
 
   if (notes.length === 0) {
     return {
-      sourceTag: "tr",
-      templaticalBlockType: "section",
+      sourceType: "tr",
+      blockType: "section",
       status: "converted",
     };
   }
   return {
-    sourceTag: "tr",
-    templaticalBlockType: "section",
+    sourceType: "tr",
+    blockType: "section",
     status: "approximated",
     note: notes.join(" "),
   };
@@ -769,8 +786,8 @@ function noteSpread(carried: CarriedImage): void {
 function flattenedRowEntry(columnCount: number): ImportReportEntry | null {
   if (columnCount <= 1) return null;
   return {
-    sourceTag: "tr",
-    templaticalBlockType: null,
+    sourceType: "tr",
+    blockType: null,
     status: "approximated",
     note: `Nested row of ${columnCount} columns lost its columns. A Templatical section cannot nest inside a column, so its columns were merged into the surrounding column.`,
   };
@@ -867,8 +884,8 @@ function extractCellBlocks(
 ): Block[] {
   if (isSpacerCell($cell)) {
     entries.push({
-      sourceTag: "td",
-      templaticalBlockType: "spacer",
+      sourceType: "td",
+      blockType: "spacer",
       status: "converted",
     });
     return [buildSpacerFromCell($cell)];
@@ -902,8 +919,8 @@ function extractCellBlocks(
     entries.push(
       ...before,
       {
-        sourceTag: "td",
-        templaticalBlockType: "button",
+        sourceType: "td",
+        blockType: "button",
         status: notes.length > 0 ? "approximated" : "converted",
         ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
       },
@@ -1113,7 +1130,7 @@ function htmlFallbackEntriesFor(
       matched.push(added[index++]);
       continue;
     }
-    while (added[index].templaticalBlockType !== "section") {
+    while (added[index].blockType !== "section") {
       index += 1;
     }
     index += 1;
@@ -1150,8 +1167,8 @@ export function processTable(
 ): Block[] {
   if (!isLayoutTable($table)) {
     entries.push({
-      sourceTag: "table",
-      templaticalBlockType: "html",
+      sourceType: "table",
+      blockType: "html",
       status: "html-fallback",
       note: "Data table preserved as HTML block.",
     });
@@ -1254,7 +1271,7 @@ export function processTable(
         }
         const sectionEntries = entries
           .slice(before)
-          .filter((entry) => entry.templaticalBlockType === "section");
+          .filter((entry) => entry.blockType === "section");
         // A section image keeps the band colour off the wrapper: Outlook
         // desktop paints a wrapper colour over that image. The band image
         // still sits on the wrapper.

@@ -1,4 +1,4 @@
-import type { CustomBlockFieldType } from "@templatical/types";
+import type { CustomBlockFieldType } from "@templatical/types/internal";
 import type { Component } from "vue";
 import BooleanField from "./BooleanField.vue";
 import ColorField from "./ColorField.vue";

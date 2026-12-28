@@ -112,12 +112,12 @@ describe("eval-driven guidance", () => {
       expect(page).toContain("<<< @/snippets/collaboration-client.ts");
       // The client sample is an included file; the server sample is in the page.
       const text = `${page}\n${read("apps/docs/snippets/collaboration-client.ts")}`;
-      for (const method of ["acquireLock", "renewLock", "releaseLock"])
+      for (const method of ["acquire", "renew", "release"])
         expect
           .soft(text, method)
           .toMatch(
             new RegExp(
-              `${method}: (?:async )?\\(templateId, blockId, locale\\) =>`,
+              `${method}: (?:async )?\\(\\{ templateId, blockId, locale \\}\\) =>`,
             ),
           );
       expect(text).toContain(
@@ -192,7 +192,7 @@ describe("eval-driven guidance", () => {
             line.startsWith("Structural validation") ||
             line.startsWith("Strukturelle Validierung"),
         );
-      expect(shape).toContain("`{ valid, errors, issues }`");
+      expect(shape).toContain("`{ valid, issues }`");
       for (const field of fields) expect.soft(shape, field).toContain(field);
       expect(text).toContain(empty);
     },

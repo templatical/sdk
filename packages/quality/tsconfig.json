@@ -5,9 +5,10 @@
     "outDir": "./dist",
     "types": ["vite/client"],
     "paths": {
+      "@templatical/types/internal": ["../types/src/internal.ts"],
       "@templatical/types": ["../types/src/index.ts"],
       "@templatical/media-library": ["../media-library/src/types.ts"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "tests/format-issue.test.ts"]
 }

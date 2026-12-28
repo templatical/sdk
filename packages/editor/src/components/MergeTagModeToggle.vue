@@ -18,7 +18,7 @@
  * check lives here rather than at each call site so the guarantee holds for
  * every surface — present and future — without three `v-if`s to keep in step.
  */
-import { hasMergeTagSamples } from "@templatical/types";
+import { hasMergeTagSamples } from "@templatical/types/internal";
 import { useI18n } from "../composables/useI18n";
 import { MERGE_TAGS_KEY, NO_MERGE_TAGS } from "../keys";
 import { TextCursorInput, Sparkles } from "@lucide/vue";

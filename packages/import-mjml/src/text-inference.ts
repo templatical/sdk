@@ -9,40 +9,36 @@ import {
   createTableBlock,
   createTitleBlock,
   DEFAULT_TEMPLATE_DEFAULTS,
-  findOpenTagEnd,
   generateId,
-  HEADING_LEVEL_FONT_SIZE,
   RICH_TEXT_SPACING,
   roundHundredths,
+} from "@templatical/types";
+import {
+  findOpenTagEnd,
+  HEADING_LEVEL_FONT_SIZE,
+  toTableCellHtml,
+  parseHtmlSpan,
   TITLE_FONT_WEIGHT,
   TITLE_LINE_HEIGHT,
-} from "@templatical/types";
-import type {
-  HeadingLevel,
-  MenuItemData,
-  TableRowData,
-} from "@templatical/types";
+} from "@templatical/types/internal";
+import type { HeadingLevel, MenuItem, TableRow } from "@templatical/types";
 import {
   colorOpacity,
   parseAlignment,
   parseColor,
   parsePxValue,
 } from "./attribute-parser";
-import {
-  ownAttr,
-  readParagraphGap,
-  type Attrs,
-  type AttributeCascade,
-} from "./attribute-resolver";
+import { ownAttr, readParagraphGap, type Attrs } from "./attribute-resolver";
 import {
   baseFields,
   readBlockPadding,
+  spansRows,
+  tableCellNotes,
   type ConvertContext,
   type Converted,
 } from "./block-base";
 import { readDocumentTextDefaults, readHeadAnchor } from "./head-parser";
 import { stripOutlookLineHeight } from "./outlook-line-height";
-import { CELL_MARKUP_DROPPED_NOTE, tableCellText } from "./table-cell";
 
 /**
  * Re-parse an `mj-text`'s inner markup into its own document.
@@ -512,8 +508,9 @@ export function stripInheritedAnchorStyles(
       indexes.push(stack.length);
       openings.set(name, indexes);
       // A style colour beats a font colour; `inherit` takes the parent's. An
-      // unreadable or translucent winner (`parseColor` drops the alpha) leaves
-      // the colour unknown, so no anchor below it is stripped.
+      // unreadable or translucent winner leaves the colour unknown, so no
+      // anchor below it is stripped: a translucent parent blends with
+      // whatever sits behind it, which the scan can't see.
       const own = inlineColor(style);
       const ownColor =
         own.unreadable || colorOpacity(own.winner) < 1
@@ -695,8 +692,8 @@ function convertTitle(
   return {
     block,
     entry: {
-      sourceTag: "mj-text",
-      templaticalBlockType: "title",
+      sourceType: "mj-text",
+      blockType: "title",
       status: notes.length > 0 ? "approximated" : "converted",
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     },
@@ -706,8 +703,10 @@ function convertTitle(
 function convertTable(
   html: string,
   attrs: Attrs,
-  cascade: AttributeCascade,
+  ctx: ConvertContext,
 ): Converted {
+  const cascade = ctx.cascade;
+  const doc = documentTextLink(ctx);
   const $inner = parseInner(html);
   // Only the outer table's own rows: a nested table stays inside its cell's
   // markup. cheerio's default parser puts every row in a thead / tbody /
@@ -715,17 +714,43 @@ function convertTable(
   const $table = $inner("body").children("table").first();
   const $rows = $table.children("thead, tbody, tfoot").children("tr");
   const local = readTableStyle($table.attr("style"));
+  // The same colour `renderers/table.ts` passes `inlineLinkStyles` as the
+  // cell's fallback: the table's own colour, else the document text colour.
+  // `settings.linkColor` and any enclosing inline colour are applied inside
+  // `stripInheritedAnchorStyles`, ahead of this fallback.
+  const color = parseColor(
+    local.color ?? ownAttr(attrs, "color", "mj-text", cascade),
+  );
 
-  let markupDropped = false;
-  const rows: TableRowData[] = $rows.toArray().map((rowEl) => ({
+  // A cell holds inline HTML; markup it can't hold is flattened. A column
+  // span is kept; a row span is dropped.
+  let flattened = false;
+  let rowSpanDropped = false;
+  const rows: TableRow[] = $rows.toArray().map((rowEl) => ({
     id: generateId(),
     cells: $inner(rowEl)
       .children()
       .toArray()
       .map((cellEl) => {
-        const cell = tableCellText($inner, cellEl);
-        markupDropped ||= cell.markupDropped;
-        return { id: generateId(), content: cell.text };
+        // Strip after normalizing: only an ancestor the cell keeps (a `<span>`
+        // colour, not a `<b>` one) is a colour the rendered anchor inherits.
+        const cell = toTableCellHtml(
+          stripOutlookLineHeight($inner(cellEl).html()!),
+        );
+        if (cell.flattened) flattened = true;
+        if (spansRows($inner(cellEl).attr("rowspan"))) {
+          rowSpanDropped = true;
+        }
+        const colSpan = parseHtmlSpan($inner(cellEl).attr("colspan"));
+        return {
+          id: generateId(),
+          content: stripInheritedAnchorStyles(
+            cell.html,
+            color || doc.textColor,
+            doc,
+          ),
+          ...(colSpan > 1 ? { colSpan } : {}),
+        };
       }),
   }));
 
@@ -736,9 +761,7 @@ function convertTable(
   // convertTitle above: table.ts also emits color/font-family only when the
   // block sets its own (renderers/table.ts:34,29).
   // The table's own style wins over the mj-text's, as it does in a browser.
-  const color = parseColor(
-    local.color ?? ownAttr(attrs, "color", "mj-text", cascade),
-  );
+  // `color` is already parsed above, where the cell strip reads it too.
   const fontSize = parsePxValue(local.fontSize ?? attrs["font-size"]);
   const fontFamily = canonicalFontStack(
     local.fontFamily ?? ownAttr(attrs, "font-family", "mj-text", cascade),
@@ -757,9 +780,9 @@ function convertTable(
   return {
     block,
     entry: {
-      sourceTag: "mj-text",
-      templaticalBlockType: "table",
-      ...tableStyleEntry(local, markupDropped),
+      sourceType: "mj-text",
+      blockType: "table",
+      ...tableStyleEntry(local, flattened, rowSpanDropped),
     },
   };
 }
@@ -798,15 +821,15 @@ const CSS_LENGTH =
 /** The report status for a table's own style: lossless, or what it lost. */
 function tableStyleEntry(
   local: { dropped: string[]; notes: string[] },
-  markupDropped: boolean,
+  flattened: boolean,
+  rowSpanDropped: boolean,
 ) {
-  const notes = [...local.notes];
+  const notes = [...local.notes, ...tableCellNotes(flattened, rowSpanDropped)];
   if (local.dropped.length > 0) {
     notes.push(
       `Table styles ${local.dropped.join(", ")} cannot be represented by a table block.`,
     );
   }
-  if (markupDropped) notes.push(CELL_MARKUP_DROPPED_NOTE);
   return notes.length > 0
     ? { status: "approximated" as const, note: notes.join(" ") }
     : { status: "converted" as const };
@@ -1049,9 +1072,8 @@ function convertMenu(
   const color = parseColor(ownAttr(attrs, "color", "mj-text", cascade));
   const derivedItemColor = doc.color || color || doc.textColor;
   let unreadableColor = false;
-  let translucentColor = false;
 
-  const items: MenuItemData[] = $inner("body")
+  const items: MenuItem[] = $inner("body")
     .children("a")
     .toArray()
     .map((el) => {
@@ -1060,8 +1082,6 @@ function convertMenu(
       // and the conversion is reported as approximated.
       const declared = inlineColor($a.attr("style"));
       if (declared.unreadable) unreadableColor = true;
-      else if (declared.color && colorOpacity(declared.winner) < 1)
-        translucentColor = true;
       const itemColor =
         declared.color === INHERITED_COLOR ? "" : declared.color;
       const ownItemColor =
@@ -1111,19 +1131,14 @@ function convertMenu(
   return {
     block,
     entry: {
-      sourceTag: "mj-text",
-      templaticalBlockType: "menu",
-      ...(unreadableColor || translucentColor
+      sourceType: "mj-text",
+      blockType: "menu",
+      // v1's colour contract stores partial alpha as rgba(), so a translucent
+      // item colour is kept exactly; only an unreadable one is approximated.
+      ...(unreadableColor
         ? {
             status: "approximated" as const,
-            note: [
-              unreadableColor &&
-                "A menu link colour could not be read; the last readable colour was kept.",
-              translucentColor &&
-                "A translucent menu link colour was stored as opaque.",
-            ]
-              .filter(Boolean)
-              .join(" "),
+            note: "A menu link colour could not be read; the last readable colour was kept.",
           }
         : { status: "converted" as const }),
     },
@@ -1303,8 +1318,8 @@ function convertParagraph(
   return {
     block,
     entry: {
-      sourceTag: "mj-text",
-      templaticalBlockType: "paragraph",
+      sourceType: "mj-text",
+      blockType: "paragraph",
       status: "converted",
     },
   };
@@ -1474,7 +1489,7 @@ export function convertTextElement(
         );
       }
       if (part.kind === "table") {
-        return convertTable(part.html, partAttrs, ctx.cascade);
+        return convertTable(part.html, partAttrs, ctx);
       }
       const paragraph = convertParagraph(part.html, partAttrs, ctx);
       return part.note
@@ -1530,7 +1545,7 @@ function inferTextElement(
   }
 
   if (root.count === 1 && root.tag === "table") {
-    return convertTable(html, attrs, ctx.cascade);
+    return convertTable(html, attrs, ctx);
   }
 
   if (root.count === 1 && root.tag === "div") {

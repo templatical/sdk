@@ -3,8 +3,8 @@ import {
   findOpenTagEnd,
   getTagAttrValue,
   scanSyntaxMatches,
-  SYNTAX_PRESETS,
-} from "@templatical/types";
+} from "@templatical/types/internal";
+import { SYNTAX_PRESETS } from "@templatical/types";
 
 /** The tag-shaped tokens in a text, in order. Nothing for `custom`. */
 export function mergeTagTokens(

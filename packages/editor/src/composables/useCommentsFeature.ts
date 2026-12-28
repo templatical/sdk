@@ -81,6 +81,7 @@ export function useCommentsFeature(
     comments: headless,
     provider,
     getTemplateId: () => editor.state.template?.id ?? null,
+    onError: options.onError,
   });
 
   const isOpen = ref(false);

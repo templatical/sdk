@@ -63,6 +63,21 @@ describe("parsePxValue", () => {
 });
 
 describe("parseColor", () => {
+  it("keeps invalid CSS as written but clears only unset forms", () => {
+    expect(parseColor("rgb(var(--brand))")).toBe("rgb(var(--brand))");
+    expect(parseColor("  currentColor  ")).toBe("currentColor");
+    expect(parseColor("inherit")).toBe("");
+    expect(parseColor("  ")).toBe("");
+  });
+  it("treats alpha rounded to zero as transparent", () => {
+    expect(isTransparentColor("rgba(255,0,0,0.0004)")).toBe(true);
+  });
+  it("clamps signed RGB channels instead of dropping a readable colour", () => {
+    expect(parseColor("rgb(300, -1, 0)")).toBe("#ff0000");
+  });
+  it("uses the canonical colour contract", () => {
+    expect(parseColor("rebeccapurple")).toBe("#663399");
+  });
   it("normalizes 3-digit hex", () => {
     expect(parseColor("#abc")).toBe("#aabbcc");
   });
@@ -88,15 +103,15 @@ describe("parseColor", () => {
     expect(parseColor("rgba(1, 2, 3, 1)")).toBe("#010203");
     expect(parseColor("rgba(255, 300, 3, 1.5)")).toBe("#ffff03");
   });
-  it("rejects an rgba() alpha that is not a number", () => {
-    expect(parseColor("rgba(1, 2, 3, .)")).toBe("");
-    expect(parseColor("rgba(1, 2, 3, 1.2.3)")).toBe("");
+  it("keeps an unreadable rgba() alpha as written", () => {
+    expect(parseColor("rgba(1, 2, 3, .)")).toBe("rgba(1, 2, 3, .)");
+    expect(parseColor("rgba(1, 2, 3, 1.2.3)")).toBe("rgba(1, 2, 3, 1.2.3)");
   });
   it("passes other colour notations through as written", () => {
     expect(parseColor("hsla(0, 100%, 50%, 0.5)")).toBe(
       "hsla(0, 100%, 50%, 0.5)",
     );
-    expect(parseColor("red")).toBe("red");
+    expect(parseColor("red")).toBe("#ff0000");
   });
 });
 

@@ -13,8 +13,8 @@ import {
   primaryBtnClass,
   secondaryBtnClass,
 } from "../../constants/styleConstants";
+import { resolveHero } from "@templatical/types/internal";
 import {
-  resolveHero,
   type BackgroundImage,
   safeClone,
   type Block,
@@ -528,10 +528,10 @@ function toggleVisibility(key: VisibilityKey): void {
           :label="t.blockSettings.displayCondition"
           ><select
             data-testid="display-condition-select"
-            class="tpl:w-full tpl:rounded-md tpl:border tpl:px-2.5 tpl:py-2 tpl:text-xs tpl:outline-none tpl:transition-all tpl:focus:border-[var(--tpl-primary)] tpl:focus:shadow-[0_0_0_3px_var(--tpl-primary-light)]"
+            class="tpl:w-full tpl:rounded-md tpl:border tpl:px-2.5 tpl:py-2 tpl:text-xs tpl:outline-none tpl:transition-all tpl:focus:border-[var(--tpl-primary)] tpl:focus:shadow-[0_0_0_3px_var(--tpl-primary-subtle)]"
             :class="
               block.displayCondition
-                ? 'tpl:border-[var(--tpl-primary)] tpl:bg-[var(--tpl-primary-light)] tpl:text-[var(--tpl-text)]'
+                ? 'tpl:border-[var(--tpl-primary)] tpl:bg-[var(--tpl-primary-subtle)] tpl:text-[var(--tpl-text)]'
                 : 'tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg)] tpl:text-[var(--tpl-text)]'
             "
             :value="

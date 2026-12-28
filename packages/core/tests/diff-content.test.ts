@@ -22,7 +22,8 @@ const wrapper = (id: string, children: Block[]): Block =>
 const content = (
   blocks: Block[],
   settings: Record<string, unknown> = { width: 600 },
-): TemplateContent => ({ blocks, settings }) as unknown as TemplateContent;
+): TemplateContent =>
+  ({ schemaVersion: 1, blocks, settings }) as unknown as TemplateContent;
 
 /** The diff, and a check that it really produces `after`. */
 function diff(before: TemplateContent, after: TemplateContent) {

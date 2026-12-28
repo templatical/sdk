@@ -9,7 +9,7 @@ the notes around it are hand-written. Read them together — the generated line
 says what a field is typed as, the notes say what it means. In a generated line
 `int` is a pixel value, a `string` named `color` / `*Color` is a hex string, a
 `string` named `url` / `src` / `*Url` is an absolute URL, and a capitalised name
-(`SpacingValue`, `ColumnLayout`, `MenuItemData`) is a shape or enum declared in
+(`SpacingValue`, `ColumnLayout`, `MenuItem`) is a shape or enum declared in
 `schema.json` — the notes under each block spell out the ones you need.
 
 In the `Settings` list below, a field marked _optional_ may be omitted;
@@ -97,7 +97,7 @@ Container that arranges blocks into columns.
   px with padding included. With more than
   one column, no image, or `"image"` without the size, the section renders as
   a regular one.
-- `verticalAlign` (inside `hero`) is one of `"top"`, `"middle"`, `"bottom"`.
+- `verticalAlign` (inside `hero`) is one of `"top"`, `"center"`, `"bottom"`.
 - `wrapper` is an outer band: `{ backgroundColor?, padding?, borderRadius?,
   backgroundImage?, fullWidth? }` (e.g. a white card on a colored band); its
   `borderRadius` takes the same number-or-per-corner form. Omit `fullWidth` or
@@ -122,7 +122,7 @@ renderer drops it on export.
 ### divider
 
 <!-- BEGIN GENERATED FIELDS: divider -->
-**Required** — `lineStyle` ("solid" | "dashed" | "dotted"), `color` (string), `thickness` (int), `width` (int | "full" | DividerPercentWidth).
+**Required** — `lineStyle` ("solid" | "dashed" | "dotted"), `color` (string), `thickness` (int), `width` (int | "full" | PercentWidth).
 **Optional** — `l10n` (object).
 <!-- END GENERATED FIELDS: divider -->
 
@@ -163,7 +163,7 @@ pixel width does not shrink on a phone.
 Horizontal nav row of links.
 
 <!-- BEGIN GENERATED FIELDS: menu -->
-**Required** — `items` (MenuItemData[]), `fontSize` (int), `textAlign` ("left" | "center" | "right"), `separator` (string), `separatorColor` (string), `spacing` (int).
+**Required** — `items` (MenuItem[]), `fontSize` (int), `textAlign` ("left" | "center" | "right"), `separator` (string), `separatorColor` (string), `spacing` (int).
 **Optional** — `l10n` (object), `fontFamily` (string), `color` (string), `linkColor` (string).
 <!-- END GENERATED FIELDS: menu -->
 
@@ -174,7 +174,7 @@ underline: bool, color?: hex }`.
 ### table
 
 <!-- BEGIN GENERATED FIELDS: table -->
-**Required** — `rows` (TableRowData[]), `hasHeaderRow` (bool), `borderColor` (string), `borderWidth` (int), `cellPadding` (int), `fontSize` (int), `textAlign` ("left" | "center" | "right").
+**Required** — `rows` (TableRow[]), `hasHeaderRow` (bool), `borderColor` (string), `borderWidth` (int), `cellPadding` (int), `fontSize` (int), `textAlign` ("left" | "center" | "right").
 **Optional** — `l10n` (object), `headerBackgroundColor` (string), `fontFamily` (string), `color` (string).
 <!-- END GENERATED FIELDS: table -->
 
@@ -301,7 +301,7 @@ service must keep the image current and handle expiry, including
 `hideOnExpiry`. See [Countdown setup](https://docs.templatical.com/guide/countdown).
 
 <!-- BEGIN GENERATED FIELDS: countdown -->
-**Required** — `targetDate` (string), `timezone` (string), `showDays` (bool), `showHours` (bool), `showMinutes` (bool), `showSeconds` (bool), `separator` (":" | "-" | " "), `digitFontSize` (int), `digitColor` (string), `labelColor` (string), `labelFontSize` (int), `backgroundColor` (string), `labelDays` (string), `labelHours` (string), `labelMinutes` (string), `labelSeconds` (string), `expiredMessage` (string), `expiredImageUrl` (string), `hideOnExpiry` (bool).
+**Required** — `targetDate` (string), `timezone` (string), `showDays` (bool), `showHours` (bool), `showMinutes` (bool), `showSeconds` (bool), `separator` (":" | "-" | " "), `digitFontSize` (int), `digitColor` (string), `labelColor` (string), `labelFontSize` (int), `digitBackgroundColor` (string), `labelDays` (string), `labelHours` (string), `labelMinutes` (string), `labelSeconds` (string), `expiredMessage` (string), `expiredImageUrl` (string), `hideOnExpiry` (bool).
 **Optional** — `l10n` (object), `fontFamily` (string).
 <!-- END GENERATED FIELDS: countdown -->
 
@@ -309,6 +309,8 @@ service must keep the image current and handle expiry, including
   never add `Z` or an offset.
 - `timezone` is an IANA timezone such as `"Europe/Berlin"`.
 - `separator` is `":"`, `"-"` or `" "` between the displayed units.
+- `digitBackgroundColor` is the background the image draws behind the digits;
+  `styles.backgroundColor` is the block's cell around the image.
 - `showDays`, `showHours`, `showMinutes` and `showSeconds` choose the units.
 - `expiredMessage`, `expiredImageUrl` and `hideOnExpiry` need matching behavior
   in the image service; static email HTML cannot apply them after sending.

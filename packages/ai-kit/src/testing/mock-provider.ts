@@ -1,18 +1,19 @@
 import type {
   AiAltTextRequest,
+  TemplateContent,
+  AiChatMessage,
+  AiConversationListParams,
+  AiChatRequest,
+  AiProvider,
+  Operation,
   AiMessageBatch,
   AiReplayContext,
   AiReplayOutcome,
-  TemplateContent,
-  AiChatMessage,
-  AiChatRequest,
   AiFixRequest,
   AiMessageKind,
-  AiProvider,
   AiRewriteRequest,
   AiTurnHandlers,
   AiTurnResult,
-  Operation,
 } from "@templatical/types";
 import {
   applyOperations,
@@ -79,7 +80,10 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 const failure = () =>
-  new SdkError(AI_ERROR_MESSAGES.ai_provider_error, 502, "ai_provider_error");
+  new SdkError(AI_ERROR_MESSAGES.ai_provider_error, {
+    statusCode: 502,
+    code: "ai_provider_error",
+  });
 
 /**
  * An `AiProvider` that plays recorded streams: for integrators' UI tests and
@@ -173,7 +177,12 @@ export function createMockAiProvider(script: AiMockScript): AiProvider {
         });
       }
     });
-    let messageId = done.messageId ?? null;
+    if (
+      done.kind !== "turn" ||
+      (done.messageId !== null && typeof done.messageId !== "string")
+    )
+      throw failure();
+    let messageId = done.messageId;
     if (script.conversation) {
       const history = conversations.get(request.templateId) ?? [];
       conversations.set(request.templateId, history);
@@ -225,11 +234,10 @@ export function createMockAiProvider(script: AiMockScript): AiProvider {
           item.message.id === messageId && item.message.role === "assistant",
       );
     if (!entry)
-      throw new SdkError(
-        "That message isn't in this conversation.",
-        404,
-        "not_found",
-      );
+      throw new SdkError("That message isn't in this conversation.", {
+        statusCode: 404,
+        code: "not_found",
+      });
     return entry;
   }
 
@@ -273,7 +281,8 @@ export function createMockAiProvider(script: AiMockScript): AiProvider {
               if (event.type === "text") on.onText(event.text);
             },
           );
-          if (typeof done.html !== "string") throw failure();
+          if (done.kind !== "rewrite" || typeof done.html !== "string")
+            throw failure();
           return { html: done.html };
         }
       : false,
@@ -285,7 +294,8 @@ export function createMockAiProvider(script: AiMockScript): AiProvider {
             signal,
             () => {},
           );
-          if (typeof done.alt !== "string") throw failure();
+          if (done.kind !== "alt" || typeof done.alt !== "string")
+            throw failure();
           return { alt: done.alt };
         }
       : false,
@@ -310,12 +320,37 @@ export function createMockAiProvider(script: AiMockScript): AiProvider {
               if (outcome.applied)
                 replay.entry.message.undone = outcome.direction === "undo";
             },
-            list: async (templateId: string) =>
-              safeClone(
-                (conversations.get(templateId) ?? []).map(
-                  (item) => item.message,
-                ),
-              ),
+            // Pages oldest first; the cursor is the next message's index.
+            list: async (
+              templateId: string,
+              params?: AiConversationListParams,
+            ) => {
+              const limit = params?.limit;
+              if (
+                limit !== undefined &&
+                (!Number.isInteger(limit) || limit < 1)
+              )
+                throw new SdkError("limit must be a positive integer.", {
+                  statusCode: 422,
+                  code: "invalid_request",
+                });
+              const all = (conversations.get(templateId) ?? []).map(
+                (item) => item.message,
+              );
+              // A cursor pages only together with limit.
+              const start =
+                limit === undefined
+                  ? 0
+                  : Math.max(0, Number(params?.cursor ?? 0) || 0);
+              const end =
+                limit === undefined
+                  ? all.length
+                  : Math.min(all.length, start + limit);
+              return {
+                messages: safeClone(all.slice(start, end)),
+                ...(end < all.length ? { nextCursor: String(end) } : {}),
+              };
+            },
             clear: async (templateId: string) => {
               conversations.delete(templateId);
               for (const [id, replay] of pending)

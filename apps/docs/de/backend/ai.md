@@ -69,7 +69,7 @@ Personen können PNG-, JPEG-, WebP-, GIF- oder PDF-Dateien über **Dateien anhä
 
 Die mit **KI** beschriftete Schaltfläche im Header öffnet und schließt den KI-Assistenten.
 
-Der Verlauf hat Typ `chat` und speichert nur optionale `attachments: { name: string; kind: "image" | "pdf" }[]` auf Benutzernachrichten. Die Dateiaufbewahrung bestimmt das Backend. Das [Multipart-Generate-Protokoll](/de/api/ai-kit#chat-anhange) und der [Backend-Leitfaden](/de/guide/bring-your-own-ai) zeigen Einlesen und Modellzuordnung.
+Der Verlauf hat Typ `chat` und speichert nur optionale `attachments: { name: string; kind: "image" | "pdf" }[]` auf Benutzernachrichten. Die Dateiaufbewahrung bestimmt das Backend. Das [Multipart-Chat-Protokoll](/de/api/ai-kit#chat-anhange) und der [Backend-Leitfaden](/de/guide/bring-your-own-ai) zeigen Einlesen und Modellzuordnung.
 
 ### Mit KI beheben
 
@@ -89,7 +89,7 @@ Der Editor zeigt eine Schaltfläche pro `ruleId`/`blockId`-Paar, unabhängig vom
 
 Bei Domain-Abweichungen wird nur der sichtbare Linktext in beschreibende Wörter umgeschrieben, nie das `href`. Bei zu wenig Text (`blockId: null`) wird Text im E-Mail-Inhalt aus vorhandenen Fakten ergänzt, nicht im Alt-Text oder Preheader. `a11y.missing-preheader` setzt über `updateSettings` einen `preheaderText` mit höchstens 100 Zeichen aus dem einleitenden Inhalt.
 
-**Mit KI beheben** und **Alt-Text schreiben** erscheinen nur, wenn `@templatical/quality` installiert und Lint eingeschaltet ist (`lint.disabled` ist nicht `true`). Zusätzlich müssen der jeweilige Provider-Aufruf und ein passender Befund verfügbar sowie ein Template geladen sein.
+**Mit KI beheben** und **Alt-Text schreiben** erscheinen nur, wenn `@templatical/quality` installiert und Lint eingeschaltet ist (`lint` nicht `false` ist). Zusätzlich müssen der jeweilige Provider-Aufruf und ein passender Befund verfügbar sowie ein Template geladen sein.
 
 `AiFixFinding` sendet nur `ruleId`, `message`, `suggestion`, `reference`, `blockId` und optional `excerpt`; `severity`, `clients` und die lokale `fix`-Funktion bleiben im Editor. `ruleId` hat 1–200 UTF-16-Einheiten; `blockId` ist `null` oder höchstens 200 Einheiten lang. `message`, `suggestion` und `excerpt` sind auf je 1.000 Codepoints begrenzt; `reference` ist eine `http:`- oder `https:`-URL mit höchstens 2.048 UTF-16-Einheiten. Der Server verwirft ungültige Werte mit Status 422 und kürzt nichts.
 
@@ -103,7 +103,7 @@ Alle Felder und ihre Nullbarkeit stehen in `AiAltTextRequest` im [Vertrag](#der-
 
 Das Bild erreicht das Modell per URL. Der Modellanbieter ruft sie ab; Ihr Backend muss daher Template und Block autorisieren und private oder signierte Medien auflösen. `currentAlt` ist bei leerem Alt-Text oder dekorativen Bildern `null`; `linkHref` stammt aus `linkUrl`. `nearbyText` enthält den nächsten Klartext vor und nach dem Bild in seiner Spalte, ersatzweise in seinem Abschnitt, begrenzt auf 2.000 Codepoints. `locale` ist die aktive Template-Sprache (die Standardsprache in der Standardansicht): ein BCP-47-Tag mit höchstens 35 UTF-16-Einheiten. `image.url` muss `http:` oder `https:` verwenden und ist auf 2.048 UTF-16-Einheiten begrenzt; `currentAlt` und `linkHref` sind jeweils `null` oder höchstens 2.048 Einheiten lang. `blockId` hat 1–200 Einheiten.
 
-`maxLength` ist der wirksame Accessibility-Lint-Schwellwert `altMaxLength`: eine Ganzzahl von 1 bis 1.000, Standard 125 bei fehlendem oder ungültigem Wert oder deaktiviertem Lint. Gezählt werden UTF-16-Einheiten (`string.length`). Verwenden Sie den Anfragewert mit `checkAltText` in Ihrem Backend. Der Server im [Backend-Leitfaden](/de/guide/bring-your-own-ai#der-server) und `evalAltTextWith` senden bei leerem, mehrzeiligem, HTML-haltigem oder zu langem Alt-Text genau eine Reparaturanfrage. Ist auch die zweite Antwort ungültig, löst die abschließende Prüfung mit `checkAltText` den Fehler `ai_output_invalid` (502) aus.
+`maxLength` ist der wirksame Accessibility-Lint-Schwellwert `altMaxLength`: eine Ganzzahl von 1 bis 1.000, Standard 125 bei fehlendem oder ungültigem Wert oder deaktiviertem Lint. Gezählt werden UTF-16-Einheiten (`string.length`). Verwenden Sie den Anfragewert mit `checkAltText` in Ihrem Backend. Der Server im [Backend-Leitfaden](/de/guide/bring-your-own-ai#der-server) und `evalAltTextWith` senden bei leerem, mehrzeiligem, HTML-haltigem oder zu langem Alt-Text genau eine Reparaturanfrage. Ist auch die zweite Antwort ungültig, löst die abschließende Prüfung mit `checkAltText` den Fehler `invalid_ai_output` (502) aus.
 
 `AI_ALT_TEXT_RULES` aus `@templatical/editor` enthält genau `a11y.img-missing-alt`, `a11y.img-alt-is-filename`, `a11y.img-alt-too-long` und `a11y.img-linked-no-context`. Das Issues-Panel bietet **Alt-Text schreiben** einmal je Bild für `a11y.img-missing-alt`, `a11y.img-alt-is-filename`, `a11y.img-alt-too-long` und `a11y.img-linked-no-context` an. Die Inline-Prüfung enthält einen bearbeitbaren Entwurf. **Übernehmen** schreibt `{ alt, decorative: false }`; **Als dekorativ markieren** schreibt `{ alt: "", decorative: true }`; **Abbrechen** und Escape schreiben nichts. Ein leerer `alt` allein löst weiterhin `img-missing-alt` aus. Der Renderer erzwingt bei dekorativen Bildern `alt=""` und `role="presentation"`.
 
@@ -113,9 +113,9 @@ Wenn mindestens zwei unterschiedliche Bilder Alt-Text-Befunde haben, öffnet **F
 
 ### Umformulieren
 
-`rewrite` erhält das `html` eines Absatzes und ein `preset` (`shorten`, `expand`, `friendlier`, `formal`, `fixGrammar`, `translate` mit einer `language`), eine `instruction` oder beides. Es streamt den Text für eine Live-Vorschau und liefert das fertige HTML.
+`rewrite` erhält das `html` eines Absatzes und ein `preset` (`shorten`, `expand`, `friendlier`, `formal`, `fixGrammar`, `translate` mit einer `targetLocale`, einem BCP-47-Tag), eine `instruction` oder beides. Es streamt den Text für eine Live-Vorschau und liefert das fertige HTML.
 
-Feldübersetzung verwendet den unabhängigen [Übersetzungsprovider](/de/backend/translation), mit Lückenauswahl und exakter Platzhalterprüfung. Rewrites Vorgabe **Übersetzen** zielt auf die gewählte `language`, auch aus einer Sprachansicht. `checkRewrite` verlangt die exakte Merge-/Logik-Tag-Multimenge; bei `custom` prüft es Chips und deklarierte Tag-Werte wörtlich.
+Feldübersetzung verwendet den unabhängigen [Übersetzungsprovider](/de/backend/translation), mit Lückenauswahl und exakter Platzhalterprüfung. Rewrites Vorgabe **Übersetzen** zielt auf die gewählte `targetLocale`, auch aus einer Sprachansicht. `checkRewrite` verlangt die exakte Merge-/Logik-Tag-Multimenge; bei `custom` prüft es Chips und deklarierte Tag-Werte wörtlich.
 
 ### Einstiegsanfragen
 
@@ -131,7 +131,7 @@ Der deterministische Linter meldet konkrete Inhalts-, Client- und Größenbefund
 
 Nach Operationen bestätigt der Editor das Ergebnis mit `settleReplay(templateId, messageId, { replayId, direction, applied, sessionId })`. Ändern Sie `undone` erst bei `applied: true`; bei `applied: false` oder ohne Bestätigung bleibt der Zustand erhalten. Jede `replayId` wird nur einmal abgeschlossen; weitere Bestätigungen sind wirkungslos. Ein serverseitig angewendeter Batch (`{ applied }`) wird nicht bestätigt. Schlägt die Bestätigung fehl, erreicht der Fehler `onError`, und die lokale Zeile zeigt weiterhin, was am Template angewendet wurde.
 
-`conversation.list` liefert `AiChatMessage[]` vom ältesten zum neuesten Eintrag. `createdAt` ist ISO 8601; `batches` ist für Benutzernachrichten leer. Für serverseitig angewendete Batches ist `revision` eine Zahl, für im Editor angewendete Batches `null`. `kind` ist `"chat" | "fix"`; Alt-Text-Entwürfe erzeugen keinen Verlauf. Optionale `attachments` enthalten nur Namen und Art auf Benutzernachrichten, keine Dateien.
+`conversation.list(templateId, params?)` liefert `{ messages: AiChatMessage[]; nextCursor?: string }`, die Nachrichten vom ältesten zum neuesten Eintrag. `params` ist `{ limit?: number; cursor?: string }`. Ohne `limit` ist der Aufruf ungeteilt: Liefern Sie alle Nachrichten und kein `nextCursor`. Der Editor ruft `list` immer so auf, weil er angewendete Batches den gespeicherten Nachrichten-IDs zuordnet, um Rückgängig nach einem unterbrochenen Durchlauf wiederherzustellen. Teilen Sie nur in Seiten, wenn der Aufrufer `limit` übergibt: Liefern Sie höchstens `limit` Nachrichten (weniger ist erlaubt) und ein `nextCursor`, wenn weitere folgen; der Aufrufer gibt es als `cursor` zurück. Über HTTP sendet `createHttpAiProvider` `limit` und `cursor` als Query-Parameter und lehnt ein `nextCursor` in einer ungeteilten Antwort als `ai_provider_error` ab. `readAiRequest` akzeptiert Cursor mit höchstens 1.000 Codepunkten; ein Backend, das es verwendet, gibt kein längeres `nextCursor` aus. `createdAt` ist ISO 8601; `batches` ist für Benutzernachrichten leer. Für serverseitig angewendete Batches ist `revision` eine Zahl, für im Editor angewendete Batches `null`. `kind` ist `"chat" | "fix"`; Alt-Text-Entwürfe erzeugen keinen Verlauf. Optionale `attachments` enthalten nur Namen und Art auf Benutzernachrichten, keine Dateien.
 
 ## KI in Sprachansichten
 
@@ -154,7 +154,7 @@ Lehnen Sie mit einem `SdkError` ab, dessen `code` der Editor kennt und dessen Na
 | `rate_limited` | Zu viele Anfragen; ein `ThrottledError` mit `retryAfterMs` |
 | `ai_turn_running` | Auf diesem Template läuft bereits ein Durchlauf |
 | `content_too_large` | Das Template ist für das Modell zu groß |
-| `ai_output_invalid` | Die Umformulierung oder Alt-Text-Ausgabe des Modells verletzt die Regeln |
+| `invalid_ai_output` | Die Umformulierung oder Alt-Text-Ausgabe des Modells verletzt die Regeln |
 | `ai_provider_error` | Der Modell-Provider ist fehlgeschlagen |
 
 Rückgängig und Wiederholen dürfen mit einem Operationscode (`precondition_failed`, …) als `CollaborationConflict` ablehnen. Ein `AbortError` bedeutet, dass die Person den Aufruf gestoppt hat; er wird nie angezeigt. Der Editor beschreibt jeden Fehler in Worten und reicht ihn auch an `init({ onError })` weiter.
@@ -177,7 +177,7 @@ Mit einem [Zusammenarbeits-Provider](/de/backend/collaboration) werden die Opera
 
 ## Events
 
-Fehler erreichen `init({ onError })`. Batches aus einer anderen Sitzung, auch die einer KI, erreichen `init({ onRemoteChange })` wie jeder Zusammenarbeits-Batch.
+Fehler erreichen `init({ onError })`. Batches aus einer anderen Sitzung, auch die einer KI, erreichen `collaboration.onRemoteChange` wie jeder Zusammenarbeits-Batch.
 
 ## Headless-Nutzung
 

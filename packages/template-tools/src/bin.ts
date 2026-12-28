@@ -9,9 +9,10 @@ import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { SdkError } from "@templatical/types";
 import { parseArgs } from "./cli/args";
-import { note, setJsonMode } from "./cli/output";
+import { emitError, emitResult, note, setJsonMode } from "./cli/output";
 import {
   EXIT,
+  InputError,
   InvalidTemplateError,
   MissingDependencyError,
   UsageError,
@@ -24,6 +25,7 @@ import { runImport } from "./cli/commands/import";
 import { runCustomBlock } from "./cli/commands/custom-block";
 import { runList, runLive } from "./cli/commands/live";
 import { runStrings } from "./cli/commands/strings";
+import { runMigrate } from "./cli/commands/migrate";
 
 const USAGE = `templatical <command> [options]
 
@@ -31,6 +33,7 @@ const USAGE = `templatical <command> [options]
   schema   [--out <file>]               print the block JSON Schema
   render   <file> [--locale <tag>] [--format mjml|html] [-o <file>]  render to MJML or HTML
   edit     <file> --op '<json>' | --ops <file>  apply operations, write the result
+  migrate  <file> [--write]             bring a template to the current schemaVersion; --write stores it
   import   <file> [--format <fmt>] [--default-locale <tag>] | --list-formats  convert a design to Templatical JSON
   strings export <file> --locale <tag>  export missing and stale strings
   strings import <file> <strings.json>  apply accepted strings; exit 1 on rejections
@@ -46,17 +49,30 @@ const USAGE = `templatical <command> [options]
 Options:
   --json                                machine-readable output on stdout
   --locale <tag>                        template language for validate/render; required target for strings export
-                                        validate exits 1 on merge-tag mismatches; missing/stale values warn
+                                        validate exits 1 on error-severity issues; missing/stale values warn
   --default-locale <tag>                 import fallback language; source-declared default wins (default: "en")
   --definitions <file>                   JSON array of custom block definitions for validate/render/edit/strings
   --do-not-translate <file>              JSON array of protected terms for strings
   --only gaps|all                       strings export selection (default: gaps)
   --block <id>                          strings export block filter
   --syntax <preset>                     strings merge tags: liquid (default), handlebars, mailchimp, ampscript
-  --out <file>                          strings export destination (default: stdout); import destination (default: input)
+  --out <file>                          a path, relative to --cwd or absolute. strings export (default: stdout); import (default: .templatical/<basename>.json)
 `;
 
+function showHelp(): number {
+  // The readable form lives in the thunk. JSON mode never calls it, so help
+  // cannot also land on stderr.
+  emitResult({ help: USAGE }, () => {
+    note(USAGE);
+    return undefined;
+  });
+  return EXIT.ok;
+}
+
 export async function main(argv: string[]): Promise<number> {
+  // `--json` is a presence flag. Set it before parseArgs so a missing flag
+  // value still prints the envelope.
+  setJsonMode(argv.includes("--json"));
   const args = parseArgs(argv);
   setJsonMode(args.json);
 
@@ -69,6 +85,8 @@ export async function main(argv: string[]): Promise<number> {
       return await runRender(args);
     case "edit":
       return runEdit(args);
+    case "migrate":
+      return runMigrate(args);
     case "import":
       return await runImport(args);
     case "strings":
@@ -80,21 +98,18 @@ export async function main(argv: string[]): Promise<number> {
     case "custom-block":
       return await runCustomBlock(args);
     case "help":
-      note(USAGE);
-      return EXIT.ok;
+      return showHelp();
     case undefined:
       // parseArgs strips leading dashes into flags, so `--help`/`-h` never
       // reach args.command — they land here, not on a (dead) case "--help".
       // Asking for help is not a usage error; a bare invocation still is.
-      if (args.flags.help === true || args.flags.h === true) {
-        note(USAGE);
-        return EXIT.ok;
-      }
-      note(USAGE);
-      return EXIT.usage;
+      if (args.flags.help === true || args.flags.h === true) return showHelp();
+      return emitError("usage", USAGE);
     default:
-      note(`Unknown command "${args.command}".\n\n${USAGE}`);
-      return EXIT.usage;
+      return emitError(
+        "usage",
+        `Unknown command "${args.command}".\n\n${USAGE}`,
+      );
   }
 }
 
@@ -122,27 +137,29 @@ export function isEntryPoint(): boolean {
   }
 }
 
-/** Reports an error from `main` on stderr and returns its exit code. */
+/** Reports an error from `main` and returns its exit code. */
 export function exitCodeForError(err: unknown): number {
   if (err instanceof SdkError && err.code === "unknown_locale") {
-    note(`${err.code}: ${err.message}`);
-    return EXIT.invalid;
+    return emitError("invalid_input", `${err.code}: ${err.message}`);
   }
+  if (err instanceof SdkError && err.code === "invalid_source") {
+    return emitError("invalid_input", err.message);
+  }
+  if (err instanceof InputError) return emitError("invalid_input", err.message);
   if (err instanceof InvalidTemplateError) {
-    note(err.message);
-    for (const e of err.errors) note(`  - ${e}`);
-    return EXIT.invalid;
+    return emitError(
+      "invalid_input",
+      [err.message, ...err.errors.map((e) => `  - ${e}`)].join("\n"),
+    );
   }
   if (err instanceof MissingDependencyError) {
-    note(err.message);
-    return EXIT.missingDep;
+    return emitError("missing_dependency", err.message);
   }
-  if (err instanceof UsageError) {
-    note(err.message);
-    return EXIT.usage;
-  }
-  note(`Unexpected error: ${(err as Error)?.message ?? String(err)}`);
-  return EXIT.usage;
+  if (err instanceof UsageError) return emitError("usage", err.message);
+  return emitError(
+    "internal",
+    `Unexpected error: ${(err as Error)?.message ?? String(err)}`,
+  );
 }
 
 /**

@@ -5,7 +5,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { convertSocial } from "../social-mapper";
 import type { MapContext } from "../block-mapper";
-import type { SocialIconsBlock } from "@templatical/types";
+import type { SocialBlock } from "@templatical/types";
 
 const ctx = (): MapContext => ({
   bodyWidth: 600,
@@ -30,7 +30,7 @@ describe("convertSocial", () => {
       },
       ctx(),
     );
-    const b = block as SocialIconsBlock;
+    const b = block as SocialBlock;
     expect(
       elementIdIssues({ ...createDefaultTemplateContent(), blocks: [b] }),
     ).toEqual([]);
@@ -50,7 +50,7 @@ describe("convertSocial", () => {
       },
       ctx(),
     );
-    expect((block as SocialIconsBlock).icons[0].platform).toBe("website");
+    expect((block as SocialBlock).icons[0].platform).toBe("website");
     expect(entry.note).toMatch(/Mastodon/);
   });
 
@@ -64,7 +64,7 @@ describe("convertSocial", () => {
       },
       ctx(),
     );
-    expect((block as SocialIconsBlock).icons[0].platform).toBe("website");
+    expect((block as SocialBlock).icons[0].platform).toBe("website");
     expect(entry.status).toBe("approximated");
     expect(entry.note).toBe(
       'Unrecognised social platform "constructor" mapped to "website".',
@@ -82,7 +82,7 @@ describe("convertSocial", () => {
       },
       ctx(),
     );
-    const social = block as SocialIconsBlock;
+    const social = block as SocialBlock;
     expect(social.icons[0].platform).toBe("xing");
     expect(social.icons[0].url).toBe("https://www.xing.com/pages/a");
     expect(entry.status).toBe("converted");

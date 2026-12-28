@@ -1,4 +1,4 @@
-import { createSocialIconsBlock, generateId } from "@templatical/types";
+import { createSocialBlock, generateId } from "@templatical/types";
 import { noteValue } from "./note-value";
 import type {
   BlockStyles,
@@ -89,7 +89,7 @@ function asIconStyle(value: unknown): SocialIconStyle | undefined {
 }
 
 /**
- * Convert a Chamaileon `social` leaf into a `SocialIconsBlock`.
+ * Convert a Chamaileon `social` leaf into a `SocialBlock`.
  *
  * `attrs.elements` is the source of truth for which icons render and in what
  * order. A row of images is not sniffed as social — only `type === "social"`.
@@ -154,7 +154,7 @@ export function convertSocial(
   const iconStyle = asIconStyle(attrs.color) ?? asIconStyle(attrs.iconSet);
   const spacing = parsePx(attrs.spacing);
 
-  const block = createSocialIconsBlock({
+  const block = createSocialBlock({
     icons,
     align: parseAlignment(attrs.align ?? style.align, "center"),
     ...(iconSize ? { iconSize } : {}),
@@ -187,14 +187,14 @@ function readVisibility(
 }
 
 function report(
-  sourceTag: string,
-  templaticalBlockType: string | null,
+  sourceType: string,
+  blockType: string | null,
   status: ConversionStatus,
   note?: string,
 ): ImportReportEntry {
   return {
-    sourceTag,
-    templaticalBlockType,
+    sourceType,
+    blockType,
     status,
     ...(note ? { note } : {}),
   };

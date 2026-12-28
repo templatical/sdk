@@ -64,7 +64,7 @@ test.describe("Code drawer", () => {
 
     await scenePage.goto("theming");
     await editorPage.waitForReady();
-    await expect(drawer).toContainText("theme:");
+    await expect(drawer).toContainText("themeOverrides:");
 
     await page.locator(SELECTORS.codeDrawerClose).click();
     await page.reload();

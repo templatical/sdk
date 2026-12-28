@@ -1,0 +1,30 @@
+{
+  "name": "current batch migrates an explicitly old setContent snapshot",
+  "content": { "schemaVersion": 1, "blocks": [], "settings": {} },
+  "schemaVersion": 1,
+  "ops": [
+    {
+      "op": "setContent",
+      "content": {
+        "schemaVersion": 0,
+        "blocks": [
+          { "id": "tb1", "type": "table", "rows": [
+            { "id": "r1", "cells": [{ "id": "c1", "content": "A & B" }] }
+          ] }
+        ],
+        "settings": {}
+      }
+    }
+  ],
+  "result": {
+    "content": {
+      "schemaVersion": 1,
+      "blocks": [
+        { "id": "tb1", "type": "table", "rows": [
+          { "id": "r1", "cells": [{ "id": "c1", "content": "A &amp; B" }] }
+        ] }
+      ],
+      "settings": {}
+    }
+  }
+}

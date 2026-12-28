@@ -1,6 +1,20 @@
 import type en from "./en";
 
 const ro: typeof en = {
+  "structure.color-invalid": {
+    message: "Câmpul de culoare {field} nu poate fi citit.",
+    suggestion:
+      "Folosește o culoare hex, RGB sau o culoare CSS denumită ori elimină câmpul.",
+  },
+  "structure.color-non-canonical": {
+    message: "Câmpul de culoare {field} nu are forma canonică.",
+    suggestion: "Aplică remedierea pentru a salva culoarea canonică.",
+  },
+  "structure.color-alpha": {
+    message:
+      "Câmpul de culoare {field} are transparență parțială. Se afișează uniform numai unde clientul de e-mail acceptă canalul alfa.",
+    suggestion: "Alege o culoare hex opacă pentru afișare uniformă.",
+  },
   "structure.duplicate-block-id": {
     message: {
       one: "Același ID de bloc apare în arbore ({count} apariție).",
@@ -87,6 +101,12 @@ const ro: typeof en = {
     message: "Pictograma {iconIndex} este personalizată și nu are imagine.",
     suggestion:
       "Adăugați un URL de imagine, alegeți o platformă sau eliminați pictograma.",
+  },
+  "structure.table-row-span-mismatch": {
+    message:
+      "Rândul {row} se termină înainte de marginea tabelului: celulele lui acoperă {filled}, tabelul {columns}.",
+    suggestion:
+      "Adăugați o celulă sau lărgiți extinderea unei celule, astfel încât rândul să ocupe toate coloanele.",
   },
 };
 

@@ -5,10 +5,10 @@ import {
   localeCoverage,
   localeStrings,
   SYNTAX_PRESETS,
-  TRANSLATABLE_HTML_FIELDS,
   type Block,
   type TemplateContent,
 } from "@templatical/types";
+import { isTranslatableHtmlPath } from "@templatical/types/internal";
 import {
   EDITOR_KEY,
   ANCESTOR_HIDDEN_LOCALES_KEY,
@@ -35,6 +35,7 @@ const layer = computed(() =>
 );
 // The chip owns this block's fields, never its children or the template's settings.
 const scopedContent = computed<TemplateContent>(() => ({
+  schemaVersion: editor!.content.value.schemaVersion,
   blocks: [
     props.block.type === "section" || props.block.type === "wrapper"
       ? { ...props.block, children: [] }
@@ -62,7 +63,7 @@ const tagsDiffer = computed(() =>
     const value = layer.value?.text?.[path]?.value;
     const format =
       props.block.type === "html" ||
-      TRANSLATABLE_HTML_FIELDS[props.block.type]?.includes(path)
+      isTranslatableHtmlPath(props.block.type, path)
         ? "html"
         : "text";
     return typeof base === "string" &&

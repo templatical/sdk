@@ -71,7 +71,7 @@ async function mountEditor() {
       members: [
         {
           sessionId: session.sessionId,
-          userId: "u-1",
+          id: "u-1",
           name: "Ada",
           type: "user" as const,
           color: "#3b82f6",
@@ -81,6 +81,7 @@ async function mountEditor() {
     })),
     submit: vi.fn(async () => ({ revision: 1 })),
     operationsAfter: vi.fn(async () => ({ revision: 0, batches: [] })),
+    locks: false,
   };
   const wrapper = mount(Editor, {
     props: {
@@ -158,7 +159,7 @@ describe("Editor.vue with collaboration and a templates provider", () => {
       resync: true,
     });
 
-    handlers.onResync(3);
+    handlers.onResync({ revision: 3 });
     await flush();
 
     expect(templates.load).toHaveBeenCalledTimes(2);

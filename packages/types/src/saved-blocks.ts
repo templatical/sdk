@@ -25,6 +25,14 @@ export interface SavedBlock {
    */
   content: Block[];
   /**
+   * The stored-shape version `content` was saved in (see
+   * `TemplateContent.schemaVersion`). The editor sends it with every create
+   * and every content update; store it with the row and return it. An entry
+   * without one is from before 1.0 and is read as version 0: `useSavedBlocks`
+   * migrates it when the list loads.
+   */
+  schemaVersion: number;
+  /**
    * Optional flat grouping, surfaced in the browser as a filter. The editor
    * offers free text unless the provider supplies a fixed category list.
    * The browser filter derives its categories from loaded entries in either
@@ -80,17 +88,21 @@ export interface SavedBlocksListParams {
 export interface SavedBlockInput {
   name: string;
   content: Block[];
+  /** The version `content` is in: always `CURRENT_SCHEMA_VERSION`. */
+  schemaVersion: number;
   category?: string;
 }
 
 /**
  * Partial patch for {@link SavedBlocksProvider.update}. Only the keys present
  * are being changed — `category: ""` clears the category, whereas omitting the
- * key leaves it alone.
+ * key leaves it alone. A patch that carries `content` carries `schemaVersion`
+ * with it.
  */
 export type SavedBlockPatch = Partial<{
   name: string;
   content: Block[];
+  schemaVersion: number;
   category: string;
 }>;
 

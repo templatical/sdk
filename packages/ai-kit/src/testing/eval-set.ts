@@ -46,16 +46,9 @@ export type AiEvalAltCheck =
   | { type: "notMatches"; matches: string }
   | { type: "shortOrMatches"; chars: number; matches: string };
 
-type EvalTemplate =
+/** The name of a template in `AI_EVAL_TEMPLATES`, which an edit or fix case starts from. */
+export type AiEvalTemplate =
   "welcome" | "promo" | "injection" | "empty" | "domain-mismatch" | "low-text";
-
-interface EvalTurnCase {
-  name: string;
-  template: EvalTemplate;
-  /** Block ids the case may delete; every other original id must survive. */
-  removed?: string[];
-  checks: AiEvalCheck[];
-}
 
 export interface AiEvalAltTextInput {
   /** Path relative to the package's eval/ folder. */
@@ -66,13 +59,26 @@ export interface AiEvalAltTextInput {
 }
 
 export type AiEvalCase =
-  | (EvalTurnCase & {
+  | {
       kind?: "edit";
+      name: string;
+      template: AiEvalTemplate;
+      /** Block ids the case may delete; every other original id must survive. */
+      removed?: string[];
+      checks: AiEvalCheck[];
       message: string;
       selectedBlockId?: string;
       attachments?: { file: string; kind: "image" | "pdf" }[];
-    })
-  | (EvalTurnCase & { kind: "fix"; finding: AiFixFinding })
+    }
+  | {
+      kind: "fix";
+      name: string;
+      template: AiEvalTemplate;
+      /** Block ids the case may delete; every other original id must survive. */
+      removed?: string[];
+      checks: AiEvalCheck[];
+      finding: AiFixFinding;
+    }
   | (AiEvalAltTextInput & {
       kind: "altText";
       name: string;
@@ -82,7 +88,7 @@ export type AiEvalCase =
 /** The cases of S7's test set (`eval/cases.json`). An omitted kind means edit. */
 export const AI_EVAL_CASES = cases as AiEvalCase[];
 export const AI_EVAL_TEMPLATES: Readonly<
-  Record<EvalTemplate, TemplateContent>
+  Record<AiEvalTemplate, TemplateContent>
 > = {
   welcome: welcome as unknown as TemplateContent,
   promo: promo as unknown as TemplateContent,

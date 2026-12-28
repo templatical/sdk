@@ -6,7 +6,9 @@ import StarterKit from "@tiptap/starter-kit";
 import { TextStyle } from "@tiptap/extension-text-style";
 import FontFamily from "@tiptap/extension-font-family";
 import { mount } from "@vue/test-utils";
-import { resolveFontStack } from "@templatical/types";
+import {
+  resolveFontStack,
+} from "@templatical/types/internal";
 import { inlineFontFallbackExtension } from "../src/utils/inlineFontFallbackExtension";
 import { vInlineFontFallbacks } from "../src/utils/inlineFontFallbacks";
 

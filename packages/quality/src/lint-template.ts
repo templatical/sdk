@@ -1,5 +1,6 @@
 import type { TemplateContent } from "@templatical/types";
 import { defaultLocaleOf, resolveLocale } from "@templatical/types";
+import { toCurrentTemplate } from "@templatical/types/internal";
 import type { LintIssue, LintOptions } from "./types";
 import { lintAccessibility } from "./accessibility";
 import { lintStructure } from "./structure";
@@ -8,6 +9,7 @@ import { lintDeliverability } from "./deliverability";
 import { lintCompatibility } from "./compatibility";
 import { lintLocalization } from "./localization";
 import { isLintFullyDisabled } from "./util";
+import { knownRuleOverrides } from "./rule-ids";
 
 /**
  * Run every linter in the package — accessibility, structure, links,
@@ -19,8 +21,8 @@ import { isLintFullyDisabled } from "./util";
  * a new linter category is picked up everywhere by registering it in this
  * one fan-out — no consumer has to learn about the new function.
  *
- * Per-category options (`options.accessibility`, `options.structure`,
- * `options.links`, `options.deliverability`, `options.compatibility`,
+ * Per-category options (`options.a11y`, `options.structure`,
+ * `options.link`, `options.deliverability`, `options.compat`,
  * `options.localization`) and the
  * global `options.disabled` flag are forwarded
  * unchanged; each sub-linter already short-circuits when its category is
@@ -28,7 +30,7 @@ import { isLintFullyDisabled } from "./util";
  *
  * Issue order is stable: accessibility, structure, links, deliverability,
  * compatibility, localization. `contentLocale` selects the projection;
- * `locale` selects messages. Vague-text dictionaries remain a union.
+ * `messageLocale` selects messages. Vague-text dictionaries remain a union.
  * Removal fixes are omitted for non-default languages because they change
  * the shared tree; patch fixes remain available for language-layer edits.
  */
@@ -36,6 +38,8 @@ export function lintTemplate(
   content: TemplateContent,
   options: LintOptions = {},
 ): LintIssue[] {
+  content = toCurrentTemplate(content);
+  knownRuleOverrides(options.rules);
   if (isLintFullyDisabled(options)) return [];
   const defaultLocale = defaultLocaleOf(content);
   const contentLocale = options.contentLocale ?? defaultLocale;

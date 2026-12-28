@@ -19,11 +19,8 @@ import type {
   ImageBlock,
   MediaResult,
 } from "@templatical/types";
-import {
-  containsMergeTag,
-  SYNTAX_PRESETS,
-  toBorderRadiusCss,
-} from "@templatical/types";
+import { containsMergeTag, SYNTAX_PRESETS } from "@templatical/types";
+import { toBorderRadiusCss } from "@templatical/types/internal";
 import { Image } from "@lucide/vue";
 import { computed, inject, ref } from "vue";
 import { EDITOR_KEY, LAYOUT_KEY, MERGE_TAG_SYNTAX_KEY } from "../../keys";

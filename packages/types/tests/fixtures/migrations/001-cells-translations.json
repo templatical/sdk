@@ -1,0 +1,178 @@
+{
+  "name": "0 → 1 converts translated cell text, and a translation of the base text keeps matching it",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "tb1",
+        "type": "table",
+        "hasHeaderRow": true,
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "Tea & cake"
+              },
+              {
+                "id": "c2",
+                "content": "Old < new"
+              }
+            ]
+          }
+        ],
+        "l10n": {
+          "de": {
+            "text": {
+              "rows.r1.cells.c1.content": {
+                "value": "Tee & Kuchen",
+                "sourceHash": "aa6038e9"
+              },
+              "rows.r1.cells.c2.content": {
+                "value": "Alt < neu",
+                "sourceHash": "00000000"
+              }
+            },
+            "set": {
+              "rows": [
+                {
+                  "id": "r1",
+                  "cells": [
+                    {
+                      "id": "c1",
+                      "content": "A & B"
+                    },
+                    {
+                      "id": "c2",
+                      "content": "x"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "fr": {
+            "set": {
+              "rows.r1.cells": [
+                {
+                  "id": "c1",
+                  "content": "<b>"
+                }
+              ],
+              "rows.r1.cells.c2": {
+                "id": "c2",
+                "content": "1 > 0"
+              },
+              "rows.r1": {
+                "id": "r1",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "&"
+                  }
+                ]
+              },
+              "hasHeaderRow": false
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "backgroundColor": "#ffffff",
+      "textColor": "#1a1a1a",
+      "linkUnderline": true,
+      "fontFamily": "Arial",
+      "locale": "en"
+    }
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "tb1",
+        "type": "table",
+        "hasHeaderRow": true,
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "Tea &amp; cake"
+              },
+              {
+                "id": "c2",
+                "content": "Old &lt; new"
+              }
+            ]
+          }
+        ],
+        "l10n": {
+          "de": {
+            "text": {
+              "rows.r1.cells.c1.content": {
+                "value": "Tee &amp; Kuchen",
+                "sourceHash": "dd467618"
+              },
+              "rows.r1.cells.c2.content": {
+                "value": "Alt &lt; neu",
+                "sourceHash": "00000000"
+              }
+            },
+            "set": {
+              "rows": [
+                {
+                  "id": "r1",
+                  "cells": [
+                    {
+                      "id": "c1",
+                      "content": "A &amp; B"
+                    },
+                    {
+                      "id": "c2",
+                      "content": "x"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "fr": {
+            "set": {
+              "rows.r1.cells": [
+                {
+                  "id": "c1",
+                  "content": "&lt;b&gt;"
+                }
+              ],
+              "rows.r1.cells.c2": {
+                "id": "c2",
+                "content": "1 &gt; 0"
+              },
+              "rows.r1": {
+                "id": "r1",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "&amp;"
+                  }
+                ]
+              },
+              "hasHeaderRow": false
+            }
+          }
+        }
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "backgroundColor": "#ffffff",
+      "textColor": "#1a1a1a",
+      "linkUnderline": true,
+      "fontFamily": "Arial",
+      "locale": "en"
+    }
+  }
+}

@@ -39,8 +39,8 @@ function toggle(): void {
     :style="
       isActive
         ? {
-            backgroundColor: 'var(--tpl-primary-light)',
-            borderColor: 'var(--tpl-primary-light)',
+            backgroundColor: 'var(--tpl-primary-subtle)',
+            borderColor: 'var(--tpl-primary-subtle)',
           }
         : undefined
     "

@@ -1,4 +1,5 @@
 import type { Block } from "@templatical/types";
+import type { ColumnParent } from "@templatical/core";
 import {
   resolveInsertPosition,
   type ResolveInsertPositionOptions,
@@ -11,10 +12,8 @@ export interface InsertBlockTarget {
   isBlockLocked: ResolveInsertPositionOptions["isBlockLocked"];
   addBlock: (
     block: Block,
-    targetSectionId?: string,
-    columnIndex?: number,
-    index?: number,
-  ) => void;
+    options?: { parent?: ColumnParent; index?: number },
+  ) => boolean;
   selectBlock: (blockId: string | null) => void;
 }
 
@@ -23,22 +22,20 @@ export interface InsertBlockTarget {
  * rules in `resolveInsertPosition`, then select it. Shared by the sidebar and
  * the public `insertBlock()`, so the two can never place a block differently.
  *
- * Returns whether the block landed. `addBlock` refuses silently, and selecting
- * an id it never added would leave a selection the next insert resolves
- * against.
+ * Returns whether the block landed, as `addBlock` reports it. Selecting an id
+ * it refused would leave a selection the next insert resolves against.
  */
 export function insertBlockAtSelection(
   editor: InsertBlockTarget,
   block: Block,
 ): boolean {
-  const { targetSectionId, columnIndex, index } = resolveInsertPosition({
+  const position = resolveInsertPosition({
     blockType: block.type,
     selectedBlockId: editor.state.selectedBlockId,
     findBlockLocation: editor.findBlockLocation,
     isBlockLocked: editor.isBlockLocked,
   });
-  editor.addBlock(block, targetSectionId, columnIndex, index);
-  if (!editor.findBlockLocation(block.id)) return false;
+  if (!editor.addBlock(block, position)) return false;
   editor.selectBlock(block.id);
   return true;
 }

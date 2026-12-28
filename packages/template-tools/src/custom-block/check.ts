@@ -10,7 +10,7 @@ import { checkLiquid } from "./liquid";
 import { checkRecipe } from "./recipe";
 import { renderSpecimenMjml, renderStates, type RenderedState } from "./render";
 import { checkEmailSafety } from "./safety";
-import { lintHtmlFragment } from "@templatical/quality";
+import { lintHtmlFragment, type RuleOverrides } from "@templatical/quality";
 import type {
   CustomBlockCheckResult,
   CustomBlockIssue,
@@ -82,19 +82,17 @@ export async function checkCustomBlock(
     "compat.css-at-import",
     "compat.html-link",
   ];
-  const compatibility = {
-    rules: {
-      ...Object.fromEntries(strict.map((id) => [id, "error"] as const)),
-      "compat.html-style": "off",
-    },
-  } as const;
+  const rules: RuleOverrides = {
+    ...Object.fromEntries(strict.map((id) => [id, "error"] as const)),
+    "compat.html-style": "off",
+  };
   const seenCompatibility = new Set<string>();
   const addCompatibility = (
     html: string,
     path: string,
     stylesheet?: string,
   ) => {
-    for (const issue of lintHtmlFragment(html, { stylesheet, compatibility })) {
+    for (const issue of lintHtmlFragment(html, { stylesheet, rules })) {
       const key = `${path}\0${issue.ruleId}\0${issue.excerpt ?? ""}`;
       if (seenCompatibility.has(key)) continue;
       seenCompatibility.add(key);

@@ -1,15 +1,17 @@
 import {
   SOCIAL_ICON_GLYPHS,
-  type BuiltInSocialPlatform,
-} from "@templatical/types";
+  type SocialIconGlyph,
+} from "@templatical/types/internal";
+import { type BuiltInSocialPlatform } from "@templatical/types";
 
 /**
- * Icon glyph (SVG path + brand color) per platform. Re-exported from the
- * shared kernel in `@templatical/types` so the editor's inline SVG and the
- * renderer's PNG rasterizer never drift. Platform display labels are NOT here
- * — they come from i18n (`t.social.platforms[platform]`).
+ * Icon glyph (SVG path + brand color) per platform. Re-exported from
+ * `@templatical/types/internal` so the editor's inline SVG and the renderer's
+ * PNG rasterizer never drift. Platform display labels are NOT here — they
+ * come from i18n (`t.social.platforms[platform]`).
  */
-export const socialIcons = SOCIAL_ICON_GLYPHS;
+export const socialIcons: Record<BuiltInSocialPlatform, SocialIconGlyph> =
+  SOCIAL_ICON_GLYPHS;
 
 export const socialIconSizeMap: Record<"small" | "medium" | "large", number> = {
   small: 24,

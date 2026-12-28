@@ -24,9 +24,11 @@ import {
 // fail CI. The runtime string value is unchanged either way.
 describe("applyEditorVersion", () => {
   it("rewrites the declaration in place", () => {
-    const src = ["export const EDITOR_VERSION", ' = "0.1.0";\n'].join("");
+    const src = ["export const EDITOR_VERSION", ': string = "0.1.0";\n'].join(
+      "",
+    );
     expect(applyEditorVersion(src, "9.9.9")).toBe(
-      ["export const EDITOR_VERSION", ' = "9.9.9";\n'].join(""),
+      ["export const EDITOR_VERSION", ': string = "9.9.9";\n'].join(""),
     );
   });
 
@@ -39,7 +41,7 @@ describe("applyEditorVersion", () => {
   it("leaves the rest of the file untouched", () => {
     const src = [
       "const a = 1;\nexport const EDITOR_VERSION",
-      ' = "0.1.0";\nconst b = 2;\n',
+      ': string = "0.1.0";\nconst b = 2;\n',
     ].join("");
     const out = applyEditorVersion(src, "2.0.0");
     expect(out).toContain("const a = 1;");

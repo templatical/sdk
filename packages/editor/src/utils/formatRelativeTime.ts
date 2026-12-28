@@ -1,4 +1,5 @@
-import { plural, type PluralString } from "@templatical/types";
+import { plural } from "@templatical/types";
+import type { PluralString } from "@templatical/types";
 
 const MS_PER_MINUTE = 60000;
 const MS_PER_HOUR = 3600000;

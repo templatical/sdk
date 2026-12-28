@@ -1,17 +1,25 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope } from "vue";
 import { useEditor } from "@templatical/core";
 import type {
   BlockLock,
   BlockLockHolder,
+  BlockLockTarget,
   CollaborationActor,
+  CollaborationLocks,
   CollaborationMember,
   CollaborationProvider,
   CollaborationRemoteChange,
   Operation,
+  MergeTagsConfig,
   TemplateContent,
 } from "@templatical/types";
-import { CollaborationConflict, safeClone } from "@templatical/types";
+import {
+  applyOperations,
+  CollaborationConflict,
+  safeClone,
+} from "@templatical/types";
 import {
   AGENT_EDIT_MERGE_MS,
   AGENT_HIGHLIGHT_MS,
@@ -21,6 +29,7 @@ import {
 } from "../src/composables/useCollaborationFeature";
 
 const CONTENT = {
+  schemaVersion: 1,
   blocks: [
     { id: "t1", type: "title", content: "Hi" },
     { id: "p1", type: "paragraph", content: "Body" },
@@ -51,7 +60,7 @@ function member(
 ): CollaborationMember {
   return {
     sessionId,
-    userId,
+    id: userId,
     name,
     type: userId === null ? "guest" : "user",
     color,
@@ -63,9 +72,12 @@ async function settle(): Promise<void> {
 }
 
 async function open(options: {
+  mergeTags?: MergeTagsConfig;
   members?: (selfSessionId: string) => CollaborationMember[];
   locks?: BlockLock[];
-  acquireLock?: CollaborationProvider["acquireLock"];
+  acquireLock?: CollaborationLocks["acquire"];
+  /** In place of the default lock methods; `false` turns block locks off. */
+  lockMethods?: CollaborationProvider["locks"];
   onRemoteChange?: (change: CollaborationRemoteChange) => void;
 }) {
   const provider: CollaborationProvider = {
@@ -77,15 +89,20 @@ async function open(options: {
     })),
     submit: vi.fn(async () => ({ revision: 1 })),
     operationsAfter: vi.fn(async () => ({ revision: 0, batches: [] })),
-    acquireLock:
-      options.acquireLock ??
-      vi.fn(async (_templateId: string, blockId: string) => ({
-        blockId,
-        holder: { ...GRACE, sessionId: "me" },
-        expiresAt: "2026-10-19T12:00:30.000Z",
-      })),
-    renewLock: vi.fn(),
-    releaseLock: vi.fn(async () => {}),
+    locks:
+      options.lockMethods ??
+      ({
+        acquire:
+          options.acquireLock ??
+          vi.fn(async ({ blockId }: BlockLockTarget) => ({
+            blockId,
+            holder: { ...GRACE, sessionId: "me" },
+            expiresAt: "2026-10-19T12:00:30.000Z",
+          })),
+        renew: vi.fn(),
+        release: vi.fn(async () => {}),
+      } satisfies CollaborationLocks),
+    onRemoteChange: options.onRemoteChange,
   };
   // Each editor gets its own copy: remote batches render into the editor's
   // content in place, and a shared object would carry one test's edits into
@@ -97,7 +114,7 @@ async function open(options: {
       provider,
       loadTemplate: async (id) => ({ id, revision: 0, content: content() }),
       user: { id: "u-1", name: "Ada" },
-      onRemoteChange: options.onRemoteChange,
+      mergeTags: options.mergeTags,
     });
     const editor = useEditor({
       content: content(),
@@ -125,6 +142,89 @@ describe("useCollaborationFeature", () => {
     vi.useRealTimers();
   });
 
+  it("keeps an older remote table cell identical to engine-only migration", async () => {
+    const { editor, provider } = await open({
+      mergeTags: { tags: [{ label: "First name", value: "{{first_name}}" }] },
+    });
+    const ops: Operation[] = [
+      {
+        op: "addBlock",
+        block: {
+          id: "tb-old",
+          type: "table",
+          rows: [
+            {
+              id: "r1",
+              cells: [{ id: "c1", content: "A & B {{first_name}}" }],
+            },
+          ],
+        } as never,
+        parent: null,
+        after: null,
+      },
+    ];
+    const expected = applyOperations(CONTENT, ops, { schemaVersion: 0 });
+    const handlers = vi.mocked(provider.join).mock.calls[0][2];
+
+    handlers.onBatch({
+      revision: 1,
+      batchId: "old-table",
+      schemaVersion: 0,
+      origin: "edit",
+      actor: { type: "user", id: "u-2", name: "Grace", sessionId: "s-grace" },
+      ops,
+    });
+    await settle();
+
+    expect(editor.content.value.blocks[0]).toEqual(expected.blocks[0]);
+    expect(editor.content.value.blocks[0]).toMatchObject({
+      rows: [{ cells: [{ content: "A &amp; B {{first_name}}" }] }],
+    });
+  });
+
+  it("keeps an older versionless remote snapshot identical to engine-only migration", async () => {
+    const { editor, provider } = await open({
+      mergeTags: { tags: [{ label: "First name", value: "{{first_name}}" }] },
+    });
+    const ops: Operation[] = [
+      {
+        op: "setContent",
+        content: {
+          blocks: [
+            {
+              id: "tb-old",
+              type: "table",
+              rows: [
+                {
+                  id: "r1",
+                  cells: [{ id: "c1", content: "A & B {{first_name}}" }],
+                },
+              ],
+            },
+          ] as never,
+          settings: {},
+        },
+      },
+    ];
+    const expected = applyOperations(CONTENT, ops, { schemaVersion: 0 });
+    const handlers = vi.mocked(provider.join).mock.calls[0][2];
+
+    handlers.onBatch({
+      revision: 1,
+      batchId: "old-snapshot",
+      schemaVersion: 0,
+      origin: "edit",
+      actor: { type: "user", id: "u-2", name: "Grace", sessionId: "s-grace" },
+      ops,
+    });
+    await settle();
+
+    expect(editor.content.value).toEqual(expected);
+    expect(editor.content.value.blocks[0]).toMatchObject({
+      rows: [{ cells: [{ content: "A &amp; B {{first_name}}" }] }],
+    });
+  });
+
   it("lists everyone else once per person, guests one by one", async () => {
     const { feature } = await open({
       members: (self) => [
@@ -142,6 +242,30 @@ describe("useCollaborationFeature", () => {
       { key: "user:u-2", type: "user", name: "Grace", color: "#ef4444" },
       { key: "guest:g-1", type: "guest", name: "Guest", color: "#10b981" },
       { key: "guest:g-2", type: "guest", name: "Guest", color: "#f59e0b" },
+    ]);
+  });
+
+  it("keeps members without an id apart, as guests", async () => {
+    // A pre-1.0 backend sends `userId` and no `id` during a rolling deploy.
+    const legacy = (sessionId: string, name: string, color: string) =>
+      ({
+        sessionId,
+        userId: "u-9",
+        name,
+        type: "user",
+        color,
+      }) as unknown as CollaborationMember;
+    const { feature } = await open({
+      members: (self) => [
+        member(self, "u-1", "Ada"),
+        legacy("s-legacy-1", "Lin", "#ef4444"),
+        legacy("s-legacy-2", "Max", "#f59e0b"),
+      ],
+    });
+
+    expect(feature.people.value).toEqual([
+      { key: "guest:s-legacy-1", type: "user", name: "Lin", color: "#ef4444" },
+      { key: "guest:s-legacy-2", type: "user", name: "Max", color: "#f59e0b" },
     ]);
   });
 
@@ -209,11 +333,56 @@ describe("useCollaborationFeature", () => {
     expect(feature.capability.lockOf("t1")).toBe(null);
   });
 
+  it("leaves blocks selectable with locks: false", async () => {
+    const { feature, editor, provider } = await open({ lockMethods: false });
+
+    editor.selectBlock("t1");
+    await settle();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(editor.state.selectedBlockId).toBe("t1");
+
+    editor.selectBlock("p1");
+    await settle();
+
+    expect(provider.locks).toBe(false);
+    expect(editor.state.selectedBlockId).toBe("p1");
+    expect(feature.capability.lockOf("t1")).toBe(null);
+    expect(feature.notices.value).toEqual([]);
+  });
+
+  it("acquires, renews and releases through the locks object", async () => {
+    const { editor, provider } = await open({});
+    const locks = provider.locks as CollaborationLocks;
+
+    editor.selectBlock("t1");
+    await settle();
+    expect(locks.acquire).toHaveBeenCalledWith({
+      templateId: "tpl-1",
+      blockId: "t1",
+      locale: null,
+    });
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(locks.renew).toHaveBeenCalledWith({
+      templateId: "tpl-1",
+      blockId: "t1",
+      locale: null,
+    });
+
+    editor.selectBlock(null);
+    await settle();
+    expect(locks.release).toHaveBeenCalledWith({
+      templateId: "tpl-1",
+      blockId: "t1",
+      locale: null,
+    });
+  });
+
   it("says who holds a block it couldn't select, for five seconds", async () => {
     const { feature, editor } = await open({
       acquireLock: vi.fn(async () => {
         throw new CollaborationConflict("Held.", {
-          code: "lock_held",
+          code: "block_locked",
           holder: GUEST,
         });
       }),
@@ -316,12 +485,19 @@ describe("useCollaborationFeature — agents' edits", () => {
       actor: CollaborationActor = CLAUDE,
     ): Promise<void> {
       revision += 1;
-      handlers.onBatch({ revision, batchId: `b-${revision}`, actor, ops });
+      handlers.onBatch({
+        revision,
+        batchId: `b-${revision}`,
+        schemaVersion: 1,
+        origin: "edit",
+        actor,
+        ops,
+      });
       await settle();
     }
     /** Announce the next revision as a re-sync; its batch can follow with `deliver`. */
     async function resync(actor?: CollaborationActor): Promise<void> {
-      handlers.onResync(revision + 1, actor);
+      handlers.onResync({ revision: revision + 1, actor: actor });
       await settle();
     }
     return { ...opened, deliver, resync };

@@ -304,7 +304,7 @@ export const SELECTORS = {
   // Playground's consumer-owned onRequest modal (separate from SDK picker)
   playgroundMergeTagModal: '[data-testid="playground-merge-tag-modal"]',
 
-  // Playground's host-owned onRequestMedia picker (separate from the library)
+  // Playground's host-owned media.onRequest picker (separate from the library)
   playgroundMediaModal: '[data-testid="playground-media-modal"]',
 
   // Config modal toggles (playground)

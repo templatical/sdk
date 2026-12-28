@@ -3,7 +3,7 @@ import type { CustomBlockDefinition } from "@templatical/types";
 import { validateCustomBlockDefinition } from "../custom-block/definition";
 import { createLiquid } from "../custom-block/liquid";
 import { flagValue, type ParsedArgs } from "./args";
-import { readTemplateFile, UsageError } from "./io";
+import { InputError, readTemplateFile, UsageError } from "./io";
 
 export function readDefinitions(
   args: ParsedArgs,
@@ -13,14 +13,14 @@ export function readDefinitions(
   if (file === undefined) return [];
   const data = readTemplateFile(file, cwd);
   if (!Array.isArray(data)) {
-    throw new UsageError(
+    throw new InputError(
       "--definitions must be a JSON array of custom block definitions.",
     );
   }
   for (const [index, definition] of data.entries()) {
     const result = validateCustomBlockDefinition(definition);
     if (!result.valid) {
-      throw new UsageError(
+      throw new InputError(
         `--definitions[${index}] is invalid: ${result.issues.map((issue) => issue.message).join(" ")}`,
       );
     }
@@ -42,7 +42,7 @@ export function readDoNotTranslate(args: ParsedArgs, cwd: string): string[] {
         term.trim().length > 100,
     )
   ) {
-    throw new UsageError(
+    throw new InputError(
       "--do-not-translate must be an array of at most 500 terms, each 1–100 characters.",
     );
   }

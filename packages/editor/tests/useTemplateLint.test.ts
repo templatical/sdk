@@ -76,7 +76,7 @@ describe("useTemplateLint", () => {
           options: {},
           updateBlock: vi.fn(),
           updateSettings: vi.fn(),
-          removeBlock: vi.fn(),
+          deleteBlock: vi.fn(),
         });
       const first = start();
       mock.rejectImport(new Error("quality missing"));
@@ -105,7 +105,7 @@ describe("useTemplateLint", () => {
       options: {},
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
       debounce: 10,
     });
 
@@ -144,7 +144,7 @@ describe("useTemplateLint", () => {
       options: {},
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
     });
     expect(result.ready.value).toBe(false);
     expect(result.unavailable.value).toBe(false);
@@ -178,7 +178,7 @@ describe("useTemplateLint", () => {
       options,
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
     });
     await vi.waitFor(() => expect(result.unavailable.value).toBe(true));
 
@@ -206,7 +206,7 @@ describe("useTemplateLint", () => {
       options: {},
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
       debounce: 10,
     });
 
@@ -248,7 +248,7 @@ describe("useTemplateLint", () => {
       options: {},
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
       debounce: 10,
     });
 
@@ -273,7 +273,7 @@ describe("useTemplateLint", () => {
       options: { disabled: true },
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
     });
 
     // Even if we resolve the (un-awaited) import, nothing should run.
@@ -291,15 +291,15 @@ describe("useTemplateLint", () => {
     useTemplateLint({
       content: ref(createContent()),
       options: {
-        accessibility: false,
+        a11y: false,
         structure: false,
-        links: false,
+        link: false,
         deliverability: false,
-        compatibility: false,
+        compat: false,
       },
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
     });
 
     mock.resolveImport();
@@ -313,9 +313,9 @@ describe("useTemplateLint", () => {
     const mock = await setupQualityMock();
     const useTemplateLint = await loadComposable();
     const options = {
-      accessibility: false,
+      a11y: false,
       structure: false,
-      links: false,
+      link: false,
     } as const;
 
     const result = useTemplateLint({
@@ -323,7 +323,7 @@ describe("useTemplateLint", () => {
       options,
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
     });
 
     mock.resolveImport();
@@ -339,13 +339,13 @@ describe("useTemplateLint", () => {
     const mock = await setupQualityMock();
     const useTemplateLint = await loadComposable();
 
-    const options = { accessibility: false, structure: false } as const;
+    const options = { a11y: false, structure: false } as const;
     useTemplateLint({
       content: ref(createContent()),
       options,
       updateBlock: vi.fn(),
       updateSettings: vi.fn(),
-      removeBlock: vi.fn(),
+      deleteBlock: vi.fn(),
       debounce: 10,
     });
 
@@ -388,11 +388,11 @@ describe("isLintFullyDisabled", () => {
       await import("../src/composables/useTemplateLint");
     expect(
       isLintFullyDisabled({
-        accessibility: false,
+        a11y: false,
         structure: false,
-        links: false,
+        link: false,
         deliverability: false,
-        compatibility: false,
+        compat: false,
       }),
     ).toBe(false);
   });
@@ -402,9 +402,9 @@ describe("isLintFullyDisabled", () => {
       await import("../src/composables/useTemplateLint");
     expect(
       isLintFullyDisabled({
-        accessibility: false,
+        a11y: false,
         structure: false,
-        links: false,
+        link: false,
       }),
     ).toBe(false);
   });
@@ -412,9 +412,7 @@ describe("isLintFullyDisabled", () => {
   it("returns false when only two tools are disabled", async () => {
     const { isLintFullyDisabled } =
       await import("../src/composables/useTemplateLint");
-    expect(
-      isLintFullyDisabled({ accessibility: false, structure: false }),
-    ).toBe(false);
+    expect(isLintFullyDisabled({ a11y: false, structure: false })).toBe(false);
   });
 });
 
@@ -428,7 +426,7 @@ it("refuses removal through a legacy fix in a language view", async () => {
     options: { disabled: true, contentLocale: "de" },
     updateBlock: () => {},
     updateSettings: () => {},
-    removeBlock: (id) => {
+    deleteBlock: (id) => {
       content.value.blocks = content.value.blocks.filter(
         (block) => block.id !== id,
       );
@@ -443,9 +441,134 @@ it("refuses removal through a legacy fix in a language view", async () => {
     reference: "",
     fix: {
       description: "Legacy removal without metadata",
-      apply: (ctx) => ctx.removeBlock("b1"),
+      apply: (ctx) => ctx.deleteBlock("b1"),
     },
   });
   expect(content.value.blocks.map((block) => block.id)).toEqual(["b1"]);
   lint.destroy();
+});
+
+it("removes a block through a fix in the default language", async () => {
+  const useTemplateLint = await loadComposable();
+  const content = ref(createContent());
+  content.value.settings.locale = "en";
+  const lint = useTemplateLint({
+    content,
+    options: { disabled: true },
+    updateBlock: () => {},
+    updateSettings: () => {},
+    deleteBlock: (id) => {
+      content.value.blocks = content.value.blocks.filter(
+        (block) => block.id !== id,
+      );
+    },
+  });
+  lint.applyFix({
+    blockId: "b1",
+    ruleId: "structure.empty-section",
+    severity: "warning",
+    message: "Empty",
+    suggestion: "Remove",
+    reference: "",
+    fix: { description: "Remove", apply: (ctx) => ctx.deleteBlock("b1") },
+  });
+  expect(content.value.blocks.map((block) => block.id)).toEqual([]);
+  lint.destroy();
+});
+
+describe("applying a fix after the content changed", () => {
+  function fixIssue(content: TemplateContent) {
+    // Like a real fix: it writes back a field as it was when linted.
+    const snapshot = JSON.stringify(content.blocks);
+    return {
+      blockId: "b1",
+      ruleId: "a11y.link-target-blank-no-rel",
+      severity: "warning" as const,
+      message: "m",
+      suggestion: "s",
+      reference: "",
+      fix: {
+        description: "fix",
+        apply: (ctx: { updateBlock: (id: string, patch: object) => void }) =>
+          ctx.updateBlock("b1", { snapshot }),
+      },
+    };
+  }
+
+  async function open(stillFlagged: () => boolean) {
+    const mock = await setupQualityMock();
+    mock.lintTemplate.mockImplementation((content: TemplateContent) =>
+      stillFlagged() ? [fixIssue(content)] : [],
+    );
+    const useTemplateLint = await loadComposable();
+    const content = ref(createContent());
+    const updateBlock = vi.fn();
+    const lint = useTemplateLint({
+      content,
+      options: {},
+      updateBlock,
+      updateSettings: vi.fn(),
+      deleteBlock: vi.fn(),
+      debounce: 10_000,
+    });
+    mock.resolveImport();
+    await vi.waitFor(() => expect(lint.ready.value).toBe(true));
+    return { mock, content, updateBlock, lint };
+  }
+
+  it("relints and applies the fix to the current content, not the linted one", async () => {
+    const { mock, content, updateBlock, lint } = await open(() => true);
+    const stale = lint.issues.value[0];
+    content.value.blocks[0] = {
+      id: "b1",
+      type: "paragraph",
+      content: "edited",
+    } as never;
+    await nextTick();
+
+    lint.applyFix(stale);
+
+    expect(mock.lintTemplate).toHaveBeenCalledTimes(2);
+    expect(updateBlock).toHaveBeenCalledExactlyOnceWith("b1", {
+      snapshot: JSON.stringify(content.value.blocks),
+    });
+    lint.destroy();
+  });
+
+  it("applies nothing when the issue is gone after the edit", async () => {
+    let flagged = true;
+    const { content, updateBlock, lint } = await open(() => flagged);
+    const stale = lint.issues.value[0];
+    flagged = false;
+    content.value.blocks[0] = {
+      id: "b1",
+      type: "paragraph",
+      content: "x",
+    } as never;
+    await nextTick();
+
+    lint.applyFix(stale);
+
+    expect(updateBlock).not.toHaveBeenCalled();
+    expect(lint.issues.value).toEqual([]);
+    lint.destroy();
+  });
+
+  it("relints for an edit made in the same task as the fix", async () => {
+    const { mock, content, updateBlock, lint } = await open(() => true);
+    const stale = lint.issues.value[0];
+    content.value.blocks[0] = {
+      id: "b1",
+      type: "paragraph",
+      content: "now",
+    } as never;
+
+    lint.applyFix(stale);
+
+    expect(mock.lintTemplate).toHaveBeenCalledTimes(2);
+    expect(updateBlock).toHaveBeenCalledExactlyOnceWith("b1", {
+      snapshot: JSON.stringify(content.value.blocks),
+    });
+    lint.destroy();
+  });
 });

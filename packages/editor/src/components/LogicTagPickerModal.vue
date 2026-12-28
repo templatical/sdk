@@ -312,7 +312,7 @@ function activeOptionId(): string | undefined {
               class="tpl:flex tpl:w-full tpl:cursor-pointer tpl:flex-col tpl:items-start tpl:gap-0.5 tpl:border-none tpl:px-3 tpl:py-1.5 tpl:text-left tpl:transition-colors"
               :class="
                 row.index === highlightedIndex
-                  ? 'tpl:bg-[var(--tpl-primary-light)] tpl:text-[var(--tpl-primary)]'
+                  ? 'tpl:bg-[var(--tpl-primary-subtle)] tpl:text-[var(--tpl-primary)]'
                   : 'tpl:bg-transparent tpl:text-[var(--tpl-text)] tpl:hover:bg-[var(--tpl-bg-hover)]'
               "
               data-testid="logic-picker-item"

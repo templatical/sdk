@@ -53,7 +53,7 @@ describe("a11y.img-missing-alt", () => {
     content.settings.preheaderText = "x";
     content.blocks = [block];
     const issues = lintAccessibility(content, {
-      accessibility: { rules: { "a11y.img-missing-alt": "warning" } },
+      rules: { "a11y.img-missing-alt": "warning" },
     }).filter((i) => i.ruleId === "a11y.img-missing-alt");
     expect(issues[0].severity).toBe("warning");
   });
@@ -64,7 +64,7 @@ describe("a11y.img-missing-alt", () => {
     content.settings.preheaderText = "x";
     content.blocks = [block];
     const issues = lintAccessibility(content, {
-      accessibility: { rules: { "a11y.img-missing-alt": "off" } },
+      rules: { "a11y.img-missing-alt": "off" },
     }).filter((i) => i.ruleId === "a11y.img-missing-alt");
     expect(issues).toEqual([]);
   });
@@ -80,6 +80,6 @@ describe("a11y.img-missing-alt", () => {
     const block = createImageBlock({ src: "hero.png", alt: "" });
     const content = createDefaultTemplateContent();
     content.blocks = [block];
-    expect(lintAccessibility(content, { accessibility: false })).toEqual([]);
+    expect(lintAccessibility(content, { a11y: false })).toEqual([]);
   });
 });

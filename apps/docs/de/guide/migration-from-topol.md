@@ -70,6 +70,8 @@ console.log(report);
 - `content` — das konvertierte `TemplateContent`, bereit für den Editor
 - `report` — ein Konvertierungsbericht mit dem Status jedes Quellknotens (`converted`, `approximated`, `html-fallback` oder `skipped`)
 
+`ImportReportEntry.sourceTag` heißt jetzt `sourceType`, und `templaticalBlockType` heißt jetzt `blockType`. `customFonts` ist erforderlich und hier `[]`, weil dieser Importer keine Webfonts aus der Quelle liest. `ConversionStatus`, `ImportReportEntry`, `ImportReport` und `ImportResult` sind in `@templatical/types` definiert und werden von diesem Paket re-exportiert.
+
 Es akzeptiert das Design auch als serialisierten JSON-String, für Aufrufer, die es auf diese Weise speichern oder übertragen.
 
 ::: tip
@@ -113,7 +115,7 @@ console.log(report.summary);
 
 for (const entry of report.entries) {
   if (entry.status === 'approximated') {
-    console.warn(`<${entry.sourceTag}> approximiert:`, entry.note);
+    console.warn(`<${entry.sourceType}> approximiert:`, entry.note);
   }
 }
 // <mj-social> approximiert: Icon size 35px is not one of 24/32/48px; resolved to "medium".
@@ -167,9 +169,9 @@ Ein visueller Vergleich zeigt, was der Bericht nicht zeigen kann. Mehrere der un
 | `mj-button` | `ButtonBlock` | `href`, `background-color`, `color`, Schrift und `padding` als äußerer Abstand des Blocks — sein `margin` überlebt nicht. `line-height` (vom Knoten, sonst der Standard von `mj-button` oder `button:`) wird zu `lineHeight`, einem Vielfachen der Schriftgröße: `150%` ist `1.5`, eine Zahl oder `em`-Länge ist sie selbst, und eine px-Länge wird durch die `font-size` des Buttons geteilt. Die `font-size` ist eine px-Länge oder eine bloße Zahl, auf ganze Pixel gerundet; fehlt sie, bleibt es bei der Factory-Größe von 15px, und jeder andere Wert oder einer, der auf 0 oder darunter gerundet wird, wird mit 15px importiert, `approximated`. `120%` (MJMLs Standard), `normal` und ein fehlender Wert bleiben ungesetzt. Ein nicht lesbarer Wert wird mit 1.2 importiert, `approximated`. |
 | `mj-image` | `ImageBlock` | `src`, `alt`, `href`, `width`, Padding. `width` ist `"full"` bei `widthPercent` 100, wenn sie fehlt, oder sobald sie die Spalte abzüglich des seitlichen Paddings des Bildes erreicht. |
 | `mj-gif` | `ImageBlock` | Dieselben Felder wie `mj-image` — Templatical hat keinen eigenen GIF-Block. |
-| `mj-divider` | `DividerBlock` | `border-color`, `border-width`, `border-style`, Padding. |
+| `mj-divider` | `DividerBlock`, `SpacerBlock` oder kein Block | `border-color`, `border-width`, `border-style`, Padding. Eine Linie, die nichts zeichnet, wird ein Spacer mit der Höhe aus vertikalem Padding und transparenter Rahmenbreite, `converted` mit Höhenhinweis; bei 0px wird sie `skipped`. |
 | `mj-spacer` | `SpacerBlock` | `height`. |
-| `mj-social` | `SocialIconsBlock` | Jede Plattform, die in der `display`-Liste des Knotens genannt ist und ein passendes `<platform>-href` hat, wird zu einem `SocialIcon`. Topol packt jedes Icon auf die Attribute dieses einen Knotens, statt wie bei handgeschriebenem MJML `mj-social-element`-Kindelemente zu verschachteln. |
+| `mj-social` | `SocialBlock` | Jede Plattform, die in der `display`-Liste des Knotens genannt ist und ein passendes `<platform>-href` hat, wird zu einem `SocialIcon`. Topol packt jedes Icon auf die Attribute dieses einen Knotens, statt wie bei handgeschriebenem MJML `mj-social-element`-Kindelemente zu verschachteln. |
 | Wurzel-`attributes` (plus `background-color` von `mj-container` oder `mj-body`) | Template-`settings` | Ein bloßes `:color` / `a:color` setzt die Text-/Link-Farbe des Dokuments; Selektor-Defaults (`h1:font-family` und Ähnliches) setzen die Schriftart einer Überschrift, wenn diese selbst keine festlegt. Ein eigenes Attribut des Knotens gewinnt immer gegen diese Defaults. Ein Schriftart-Stack wird vollständig übernommen, sodass seine Fallbacks erhalten bleiben. |
 | Farben | — | Ein vollständig transparentes `rgba()` ist ungesetzt (ein Button-Fill wird `transparent`); ein teilweise transparentes behält seinen `rgba()`-String. |
 | Alles andere | `HtmlBlock` | Für das Tag existiert kein Templatical-Block; der rohe Knoten bleibt als JSON erhalten, markiert als `html-fallback`. |
@@ -189,7 +191,7 @@ Jedes Blatt-Tag in der Mapping-Tabelle oben wird konvertiert — Topols eigener 
 - **GIFs** — `mj-gif` wird als `ImageBlock` importiert, derselbe Block, den `mj-image` erzeugt. Templatical hat keinen eigenen GIF-Block.
 - **Überschriften-Ebenen** — `TitleBlock` unterstützt die Ebenen 1 bis 4. Ein `mj-text`, das ein einzelnes `<h5>` oder `<h6>` umschließt, wird auf Ebene 4 begrenzt.
 - **Die Plattform `google`** — `SocialPlatform` hat kein `google`-Element, daher wird ein `google-href` stattdessen auf `website` abgebildet. Das ist der Normalfall, kein Randfall: Topols eigenes Social-Widget schreibt weiterhin `google-href` für Google+, ein vor Jahren eingestelltes Netzwerk.
-- **Social-Icon-Größen** — `SocialIconsBlock` unterstützt drei Größen (24px, 32px, 48px). Eine `icon-size` außerhalb dieser drei wird auf die nächstliegende aufgelöst — und Topols eigener Standardwert ist 35px, also ist das bei Social-Blöcken der Normalfall, nicht die Ausnahme.
+- **Social-Icon-Größen** — `SocialBlock` unterstützt drei Größen (24px, 32px, 48px). Eine `icon-size` außerhalb dieser drei wird auf die nächstliegende aufgelöst — und Topols eigener Standardwert ist 35px, also ist das bei Social-Blöcken der Normalfall, nicht die Ausnahme.
 - **Block-IDs** — jeder importierte Block erhält eine neu generierte ID. IDs erscheinen nirgends in einem Topol-Design, daher überlebt nichts, das an einer ID hängt — zum Beispiel ein Kommentarthread mit der Block-ID als Schlüssel — einen Import.
 
 ## Nicht übertragene Merkmale

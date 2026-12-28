@@ -205,8 +205,8 @@ export function buildFullwidth(
   if (visibility) section.visibility = visibility;
 
   entries.push({
-    sourceTag: "fullwidth",
-    templaticalBlockType: "section",
+    sourceType: "fullwidth",
+    blockType: "section",
     status: reasons.length > 0 ? "approximated" : "converted",
     ...(reasons.length > 0 ? { note: reasons.join(" ") } : {}),
   });
@@ -284,8 +284,8 @@ function convertColumnChildren(
         (column) => column.type === "column",
       );
       entries.push({
-        sourceTag: "multicolumn",
-        templaticalBlockType: null,
+        sourceType: "multicolumn",
+        blockType: null,
         status: "approximated",
         note: `nested multicolumn flattened (${innerColumns.length} columns)`,
       });
@@ -377,8 +377,8 @@ function reportPaintedBox(
     image ? BOX_IMAGE_DROPPED : "",
   ].filter(Boolean);
   entries.push({
-    sourceTag: "box",
-    templaticalBlockType: null,
+    sourceType: "box",
+    blockType: null,
     status: "approximated",
     note: lost.length > 0 ? lost.join("; ") : "box padding/radius dropped",
   });

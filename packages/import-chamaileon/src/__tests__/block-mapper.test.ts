@@ -21,6 +21,90 @@ const ctx = (): MapContext => ({
 const node = (partial: ChamaileonNode): ChamaileonNode => partial;
 
 describe("button", () => {
+  it("keeps alpha rounded to zero transparent on a button and divider", () => {
+    const fill = "rgba(255,0,0,0.0004)";
+    const button = convertLeaf(
+      node({
+        type: "button",
+        attrs: { text: "Go" },
+        style: { backgroundColor: fill },
+      }),
+      ctx(),
+    );
+    const divider = convertLeaf(
+      node({
+        type: "divider",
+        attrs: { hideOnMobile: true },
+        style: { color: fill, width: 3, paddingTop: 2, paddingBottom: 4 },
+      }),
+      ctx(),
+    );
+    expect((button.block as ButtonBlock).backgroundColor).toBe("transparent");
+    const keywordButton = convertLeaf(
+      node({
+        type: "button",
+        attrs: { text: "Go" },
+        style: { backgroundColor: "transparent" },
+      }),
+      ctx(),
+    );
+    expect((keywordButton.block as ButtonBlock).backgroundColor).toBe(
+      "transparent",
+    );
+    expect(divider.block?.type).toBe("spacer");
+    expect(
+      (divider.block as import("@templatical/types").SpacerBlock).height,
+    ).toBe(9);
+    expect(divider.entry.status).toBe("converted");
+    expect(divider.entry.note).toContain("9px");
+    expect(divider.block?.visibility).toEqual({ desktop: true, mobile: false });
+    const empty = convertLeaf(
+      node({ type: "divider", attrs: {}, style: { color: fill, width: 0 } }),
+      ctx(),
+    );
+    expect(empty.block).toBeNull();
+    expect(empty.entry.status).toBe("skipped");
+    const defaultWidth = convertLeaf(
+      node({ type: "divider", attrs: {}, style: { color: "transparent" } }),
+      ctx(),
+    );
+    expect(defaultWidth.block?.type).toBe("spacer");
+    expect(
+      (defaultWidth.block as import("@templatical/types").SpacerBlock).height,
+    ).toBe(1);
+    const opaqueZero = convertLeaf(
+      node({
+        type: "divider",
+        attrs: {},
+        style: { color: "#ff0000", width: 0 },
+      }),
+      ctx(),
+    );
+    expect(opaqueZero.block).toBeNull();
+    expect(opaqueZero.entry.status).toBe("skipped");
+    const hidden = convertLeaf(
+      node({
+        type: "divider",
+        attrs: {},
+        style: { type: "none", width: 4, paddingTop: 2 },
+      }),
+      ctx(),
+    );
+    expect(hidden.block?.type).toBe("spacer");
+    expect(
+      (hidden.block as import("@templatical/types").SpacerBlock).height,
+    ).toBe(2);
+    const legacyZero = convertLeaf(
+      node({
+        type: "divider",
+        attrs: { lineStyle: "0px solid #ff0000" },
+        style: {},
+      }),
+      ctx(),
+    );
+    expect(legacyZero.block).toBeNull();
+    expect(legacyZero.entry.status).toBe("skipped");
+  });
   it("keeps a partly transparent fill without treating it as an outline", () => {
     const { block, entry } = convertLeaf(
       node({
@@ -30,7 +114,7 @@ describe("button", () => {
       }),
       ctx(),
     );
-    expect((block as ButtonBlock).backgroundColor).toBe("rgba(0,0,0,0.5)");
+    expect((block as ButtonBlock).backgroundColor).toBe("rgba(0, 0, 0, 0.5)");
     expect(entry.status).toBe("converted");
     expect(entry.note).toBeUndefined();
   });
@@ -61,7 +145,7 @@ describe("button", () => {
     expect(b.textColor).toBe("#ffffff");
     expect(b.borderRadius).toBe(5);
     expect(entry.status).toBe("converted");
-    expect(entry.sourceTag).toBe("button");
+    expect(entry.sourceType).toBe("button");
   });
 
   it("strips a 4.x HTML label and unwraps a variable fill", () => {
@@ -315,7 +399,7 @@ describe("text", () => {
     const b = block as TitleBlock;
     expect(b.type).toBe("title");
     expect(b.level).toBe(1);
-    expect(entry.templaticalBlockType).toBe("title");
+    expect(entry.blockType).toBe("title");
   });
 });
 
@@ -339,8 +423,8 @@ describe("video", () => {
     expect(b.thumbnailUrl).toBe("https://placehold.co/600x338.png");
     expect(b.alt).toBe("Clip");
     expect(JSON.stringify(b)).not.toContain("#333333");
-    expect(entry.sourceTag).toBe("video");
-    expect(entry.templaticalBlockType).toBe("video");
+    expect(entry.sourceType).toBe("video");
+    expect(entry.blockType).toBe("video");
     expect(entry.status).toBe("converted");
   });
 });
@@ -359,8 +443,8 @@ describe("typed-text", () => {
     expect(b.type).toBe("title");
     expect(b.content).toBe("Welcome");
     expect(b.level).toBe(1);
-    expect(entry.sourceTag).toBe("typed-text");
-    expect(entry.templaticalBlockType).toBe("title");
+    expect(entry.sourceType).toBe("typed-text");
+    expect(entry.blockType).toBe("title");
     expect(entry.status).toBe("converted");
   });
 
@@ -376,8 +460,8 @@ describe("typed-text", () => {
     const b = block as ParagraphBlock;
     expect(b.type).toBe("paragraph");
     expect(b.content).toBe("<ul><li>One</li></ul>");
-    expect(entry.sourceTag).toBe("typed-text");
-    expect(entry.templaticalBlockType).toBe("paragraph");
+    expect(entry.sourceType).toBe("typed-text");
+    expect(entry.blockType).toBe("paragraph");
     expect(entry.status).toBe("approximated");
     expect(entry.note).toMatch(/list/);
   });
@@ -396,8 +480,8 @@ describe("code", () => {
     const b = block as HtmlBlock;
     expect(b.type).toBe("html");
     expect(b.content).toBe("<table><tr><td>X</td></tr></table>");
-    expect(entry.sourceTag).toBe("code");
-    expect(entry.templaticalBlockType).toBe("html");
+    expect(entry.sourceType).toBe("code");
+    expect(entry.blockType).toBe("html");
     expect(entry.status).toBe("converted");
   });
 });
@@ -416,8 +500,8 @@ describe("dynamic-image", () => {
     expect(b.type).toBe("image");
     expect(b.src).toBe("https://cdn.test/dyn.png");
     expect(b.alt).toBe("Hero");
-    expect(entry.sourceTag).toBe("dynamic-image");
-    expect(entry.templaticalBlockType).toBe("image");
+    expect(entry.sourceType).toBe("dynamic-image");
+    expect(entry.blockType).toBe("image");
     expect(entry.status).toBe("approximated");
     expect(entry.note).toMatch(/dynamic-image/);
   });
@@ -427,7 +511,7 @@ describe("unknown type", () => {
   it("quotes at most 80 characters of an unknown type in its note", () => {
     const type = "x".repeat(81);
     const { entry } = convertLeaf(node({ type }), ctx());
-    expect(entry.sourceTag).toBe(type);
+    expect(entry.sourceType).toBe(type);
     expect(entry.note).toBe(
       `${"x".repeat(80)}… has no Templatical block equivalent; the original node is preserved as JSON.`,
     );

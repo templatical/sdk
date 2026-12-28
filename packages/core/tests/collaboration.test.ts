@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computed, effectScope, reactive, ref } from "@vue/reactivity";
 import type {
+  CollaborationLocks,
   Block,
   CollaborationActor,
   CollaborationRemoteChange,
@@ -24,6 +25,7 @@ import {
 import { FakeCollaborationServer } from "./helpers/fake-collaboration-server";
 
 const BASE = {
+  schemaVersion: 1,
   blocks: [
     { id: "t1", type: "title", content: "Hi" },
     {
@@ -98,6 +100,7 @@ async function openClient(
 describe("useCollaboration", () => {
   it("replays a wrapper move over a pending edit and keeps the wrapper child selected", async () => {
     const before = {
+      schemaVersion: 1,
       blocks: [
         {
           id: "A",
@@ -189,7 +192,7 @@ describe("useCollaboration", () => {
     it("sends a structural change at once and confirms it", async () => {
       const a = await openClient(server, "Ada");
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       expect(server.submits).toBe(1);
@@ -249,9 +252,9 @@ describe("useCollaboration", () => {
           return submit(...args);
         });
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
-      a.editor.removeBlock("t1");
+      a.editor.deleteBlock("t1");
       await settle();
       expect(spy).toHaveBeenCalledTimes(1);
 
@@ -268,7 +271,7 @@ describe("useCollaboration", () => {
       const submit = vi.spyOn(a.provider, "submit");
       server.failNextSubmit = new TypeError("Failed to fetch");
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       expect(server.revision).toBe(0);
 
@@ -328,7 +331,7 @@ describe("useCollaboration", () => {
       const b = await openClient(server, "Grace");
       const untouched = b.editor.content.value.blocks[1];
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       server.deliverAll();
       await settle();
@@ -386,9 +389,9 @@ describe("useCollaboration", () => {
     it("applies batches strictly by revision", async () => {
       const a = await openClient(server, "Ada");
       const b = await openClient(server, "Grace");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
-      a.editor.removeBlock("t1");
+      a.editor.deleteBlock("t1");
       await settle();
 
       const [first, second] = server
@@ -407,9 +410,9 @@ describe("useCollaboration", () => {
     it("fetches a gap that isn't filled within a second", async () => {
       const a = await openClient(server, "Ada");
       const b = await openClient(server, "Grace");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
-      a.editor.removeBlock("t1");
+      a.editor.deleteBlock("t1");
       await settle();
 
       const [, second] = server.queueFor(b.collaboration.sessionId).splice(0);
@@ -428,7 +431,7 @@ describe("useCollaboration", () => {
 
       b.editor.updateBlock("t1", { content: "Typing" } as Partial<Block>);
       await settle();
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       server.deliver(b.collaboration.sessionId);
       await settle();
@@ -444,8 +447,8 @@ describe("useCollaboration", () => {
       const a = await openClient(server, "Ada");
       const b = await openClient(server, "Grace");
 
-      a.editor.removeBlock("d1");
-      b.editor.removeBlock("t1");
+      a.editor.deleteBlock("d1");
+      b.editor.deleteBlock("t1");
       await settle();
       server.deliverAll();
       await settle();
@@ -457,7 +460,7 @@ describe("useCollaboration", () => {
 
     it("recognises its own batch when it is echoed back", async () => {
       const a = await openClient(server, "Ada");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       // A broadcast that reached its author, as when no socket id was sent.
@@ -473,6 +476,7 @@ describe("useCollaboration", () => {
     it("reloads when the backend can't bridge the gap", async () => {
       const a = await openClient(server, "Ada");
       server.content = {
+        schemaVersion: 1,
         blocks: [{ id: "r1", type: "paragraph" }],
         settings: { width: 600 },
       } as unknown as TemplateContent;
@@ -482,7 +486,7 @@ describe("useCollaboration", () => {
         resync: true,
       });
 
-      server.clients.get(a.collaboration.sessionId)!.handlers.onResync(9);
+      server.clients.get(a.collaboration.sessionId)!.handlers.onResync({ revision: 9 });
       await settle();
 
       expect(ids(a.editor.content.value)).toEqual(["r1"]);
@@ -535,7 +539,7 @@ describe("useCollaboration", () => {
       expect(b.notices).toEqual([
         {
           type: "editRefused",
-          code: "lock_held",
+          code: "block_locked",
           holder: expect.objectContaining({ name: "Ada" }),
         },
       ]);
@@ -558,7 +562,7 @@ describe("useCollaboration", () => {
 
       expect(b.notices[0]).toEqual({
         type: "editRefused",
-        code: "lock_held",
+        code: "block_locked",
         holder: expect.objectContaining({ name: "Ada" }),
       });
       expect(ids(b.editor.content.value)).toEqual(["t1", "s1", "d1"]);
@@ -573,7 +577,7 @@ describe("useCollaboration", () => {
         },
       );
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       await vi.advanceTimersByTimeAsync(30_000);
 
@@ -589,7 +593,7 @@ describe("useCollaboration", () => {
   describe("undo and redo", () => {
     it("undoes and redoes with inverse batches", async () => {
       const a = await openClient(server, "Ada");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       a.collaboration.undo();
@@ -646,7 +650,7 @@ describe("useCollaboration", () => {
 
       expect(a.notices.at(-1)).toEqual({
         type: "undoSkipped",
-        code: "lock_held",
+        code: "block_locked",
       });
       expect(a.collaboration.canRedo.value).toBe(false);
       expect(text(a.editor.content.value)).toBe("Ada's");
@@ -655,13 +659,13 @@ describe("useCollaboration", () => {
     it("clears redo on a new edit and never records remote edits", async () => {
       const a = await openClient(server, "Ada");
       const b = await openClient(server, "Grace");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       a.collaboration.undo();
       await settle();
       expect(a.collaboration.canRedo.value).toBe(true);
 
-      a.editor.removeBlock("t1");
+      a.editor.deleteBlock("t1");
       await settle();
       expect(a.collaboration.canRedo.value).toBe(false);
 
@@ -765,7 +769,7 @@ describe("useCollaboration", () => {
       );
 
       expect(result.applied).toBe(false);
-      expect(result.applied ? null : result.error.code).toBe("lock_held");
+      expect(result.applied ? null : result.error.code).toBe("block_locked");
       expect(result.applied ? null : result.error.opIndex).toBe(0);
       expect(server.submits).toBe(sent);
       expect(a.collaboration.canUndo.value).toBe(false);
@@ -787,7 +791,7 @@ describe("useCollaboration", () => {
       expect(grace.notices).toEqual([
         {
           type: "editRefused",
-          code: "lock_held",
+          code: "block_locked",
           holder: expect.objectContaining({ name: "Ada" }),
         },
       ]);
@@ -810,13 +814,16 @@ describe("useCollaboration", () => {
       expect(server.locks.size).toBe(0);
     });
 
-    it("sends an edit with no origin (guard)", async () => {
+    it("sends an edit with its origin and schema version", async () => {
       const a = await openClient(server, "Ada");
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
-      expect("origin" in server.submitted.at(-1)!).toBe(false);
+      expect(server.submitted.at(-1)).toMatchObject({
+        schemaVersion: 1,
+        origin: "edit",
+      });
       expect(server.log.at(-1)?.actor.type).toBe("user");
     });
   });
@@ -918,9 +925,12 @@ describe("useCollaboration", () => {
       expect(server.submitted.map((batch) => batch.baseRevision)).toEqual([
         0, 1,
       ]);
-      expect(server.submitted.every((batch) => !("origin" in batch))).toBe(
-        true,
-      );
+      expect(
+        server.submitted.map((batch) => [batch.schemaVersion, batch.origin]),
+      ).toEqual([
+        [1, "edit"],
+        [1, "edit"],
+      ]);
       expect(server.content).toEqual(expected);
       expect(a.editor.content.value).toEqual(expected);
       expect(a.collaboration.canUndo.value).toBe(true);
@@ -962,7 +972,7 @@ describe("useCollaboration", () => {
       expect(a.notices).toEqual([
         {
           type: "editRefused",
-          code: "lock_held",
+          code: "block_locked",
           holder: expect.objectContaining({ name: "Grace" }),
         },
       ]);
@@ -1137,7 +1147,7 @@ describe("useCollaboration", () => {
         await gate;
         return submit(...args);
       });
-      a.editor.removeBlock("d1"); // The earlier edit is in flight.
+      a.editor.deleteBlock("d1"); // The earlier edit is in flight.
       await settle();
 
       expect(
@@ -1179,7 +1189,7 @@ describe("useCollaboration", () => {
   describe("locks", () => {
     it("takes a lock on select, renews it, and releases it on deselect", async () => {
       const a = await openClient(server, "Ada");
-      const renew = vi.spyOn(a.provider, "renewLock");
+      const renew = vi.spyOn(a.provider.locks, "renew");
 
       a.editor.selectBlock("p1");
       await settle();
@@ -1187,7 +1197,7 @@ describe("useCollaboration", () => {
 
       await vi.advanceTimersByTimeAsync(COLLABORATION_LOCK_RENEW_MS);
       await settle();
-      expect(renew).toHaveBeenCalledWith(server.templateId, "p1", null);
+      expect(renew).toHaveBeenCalledWith({ templateId: server.templateId, blockId: "p1", locale: null });
 
       a.editor.selectBlock(null);
       await settle();
@@ -1268,11 +1278,13 @@ describe("useCollaboration", () => {
       ).toEqual(["Grace"]);
     });
 
-    it("takes no locks when the backend has none", async () => {
+    it("calls no lock method and keeps blocks selectable with locks: false", async () => {
       const provider = server.provider("Ada");
-      delete provider.acquireLock;
-      delete provider.renewLock;
-      delete provider.releaseLock;
+      const methods = provider.locks as CollaborationLocks;
+      const acquire = vi.spyOn(methods, "acquire");
+      const renew = vi.spyOn(methods, "renew");
+      const release = vi.spyOn(methods, "release");
+      provider.locks = false;
       const scope = effectScope();
       const editor = scope.run(() => {
         const collaboration = useCollaboration({
@@ -1294,7 +1306,69 @@ describe("useCollaboration", () => {
       await settle();
 
       expect(editor.state.selectedBlockId).toBe("p1");
+      editor.selectBlock("t1");
+      await settle();
+
+      expect(editor.state.selectedBlockId).toBe("t1");
       expect(server.locks.size).toBe(0);
+      expect(acquire).not.toHaveBeenCalled();
+      expect(renew).not.toHaveBeenCalled();
+      expect(release).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("locks shape", () => {
+    function build(locks: unknown) {
+      const provider = { ...server.provider("Ada"), locks } as never;
+      const scope = effectScope();
+      try {
+        return scope.run(() =>
+          useCollaboration({
+            provider,
+            loadTemplate: async () => server.template(),
+          }),
+        );
+      } finally {
+        scope.stop();
+      }
+    }
+
+    it("throws invalid_config naming locks when the key is missing", () => {
+      expect(() => build(undefined)).toThrow(
+        expect.objectContaining({
+          code: "invalid_config",
+          message:
+            "[Templatical] Collaboration: the provider needs `locks`: an object with acquire, renew and release, or `false` for no block locks.",
+        }),
+      );
+    });
+
+    it("throws invalid_config naming the method a locks object lacks", () => {
+      expect(() =>
+        build({ acquire: async () => ({}), release: async () => {} }),
+      ).toThrow(
+        expect.objectContaining({
+          code: "invalid_config",
+          message:
+            "[Templatical] Collaboration: `locks.renew` must be a function. Pass `locks: false` for no block locks.",
+        }),
+      );
+    });
+
+    it("throws invalid_config for a member that isn't a function", () => {
+      expect(() =>
+        build({ acquire: "post", renew: async () => ({}), release: async () => {} }),
+      ).toThrow(
+        expect.objectContaining({
+          code: "invalid_config",
+          message:
+            "[Templatical] Collaboration: `locks.acquire` must be a function. Pass `locks: false` for no block locks.",
+        }),
+      );
+    });
+
+    it("accepts locks: false", () => {
+      expect(build(false)?.sessionId).toMatch(/^[0-9a-f-]{36}$/);
     });
   });
 
@@ -1322,6 +1396,7 @@ describe("useCollaboration", () => {
             submit: (id, batch) => providers[id].submit(id, batch),
             operationsAfter: (id, after) =>
               providers[id].operationsAfter(id, after),
+            locks: false,
           },
           loadTemplate: async (id) => pick(id).template(),
         });
@@ -1360,15 +1435,12 @@ describe("useCollaboration", () => {
       const b = await openClient(server, "Grace");
 
       b.collaboration.suspend();
-      b.editor.setContent(
-        {
+      b.editor.setContent({
           blocks: [{ id: "v1", type: "paragraph" }],
           settings: { width: 600 },
-        } as unknown as TemplateContent,
-        false,
-      );
+        } as unknown as TemplateContent, { markDirty: false });
       await settle();
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       server.deliverAll();
       await settle();
@@ -1411,7 +1483,7 @@ describe("useCollaboration", () => {
 
     it("deselects when the block to lock is gone", async () => {
       const a = await openClient(server, "Ada");
-      vi.spyOn(a.provider, "acquireLock").mockRejectedValueOnce(
+      vi.spyOn(a.provider.locks, "acquire").mockRejectedValueOnce(
         new CollaborationConflict("nope", { code: "block_missing" }),
       );
 
@@ -1491,6 +1563,7 @@ describe("useCollaboration", () => {
       expect(normalize).toHaveBeenCalledWith(
         ops,
         expect.objectContaining({ settings: { width: 600 } }),
+        1,
       );
       expect(a.remote).toEqual([{ actor: AGENT, locale: null, ops }]);
     });
@@ -1527,7 +1600,7 @@ describe("useCollaboration", () => {
         normalizeRemoteOperations: normalize,
       });
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       expect(server.submits).toBe(1);
@@ -1677,8 +1750,8 @@ describe("useCollaboration", () => {
       const handlers = server.clients.get(a.collaboration.sessionId)!.handlers;
       const catchUp = vi.spyOn(a.provider, "operationsAfter");
 
-      handlers.onResync(0, AGENT);
-      handlers.onResync(1);
+      handlers.onResync({ revision: 0, actor: AGENT });
+      handlers.onResync({ revision: 1 });
       await settle();
 
       expect(onRemoteResync).not.toHaveBeenCalled();

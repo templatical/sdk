@@ -29,7 +29,7 @@ describe("walkBlocks", () => {
     expect(calls.map((c) => c.id)).toEqual(["a", "b"]);
   });
 
-  it("descends into section columns and tracks section/columnIndex", () => {
+  it("descends into section columns and tracks section/column", () => {
     const content = createDefaultTemplateContent();
     const inner1 = createParagraphBlock({ id: "p1" });
     const inner2 = createParagraphBlock({ id: "p2" });
@@ -45,9 +45,10 @@ describe("walkBlocks", () => {
     expect(calls[0].ctx.section).toBeNull();
     expect(calls[0].ctx.depth).toBe(0);
     expect(calls[1].ctx.section?.id).toBe("s");
-    expect(calls[1].ctx.columnIndex).toBe(0);
+    expect(calls[1].ctx.column).toBe(0);
     expect(calls[1].ctx.depth).toBe(1);
-    expect(calls[2].ctx.columnIndex).toBe(1);
+    expect(calls[2].ctx.column).toBe(1);
+    expect(Object.keys(calls[1].ctx)).not.toContain("columnIndex");
   });
 
   it("descends into wrapper children and visits the wrapper and title", () => {
@@ -61,11 +62,11 @@ describe("walkBlocks", () => {
     expect(calls.map((c) => c.id)).toEqual(["w", "t"]);
     expect(calls[0].ctx.parent).toBeNull();
     expect(calls[0].ctx.section).toBeNull();
-    expect(calls[0].ctx.columnIndex).toBeNull();
+    expect(calls[0].ctx.column).toBeNull();
     expect(calls[0].ctx.depth).toBe(0);
     expect(calls[1].ctx.parent?.id).toBe("w");
     expect(calls[1].ctx.section).toBeNull();
-    expect(calls[1].ctx.columnIndex).toBeNull();
+    expect(calls[1].ctx.column).toBeNull();
     expect(calls[1].ctx.depth).toBe(1);
   });
 

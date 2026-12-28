@@ -15,9 +15,12 @@ import {
   type Page,
 } from "@playwright/test";
 import {
+  CURRENT_SCHEMA_VERSION,
   createDefaultTemplateContent,
+  createTableBlock,
   createTitleBlock,
 } from "@templatical/types";
+import { readColor } from "../../../../examples/countdown-image/src/colors.ts";
 import { segments } from "../../../../examples/countdown-image/src/segments.ts";
 
 const KIND = process.env.EXAMPLE_KIND;
@@ -146,6 +149,12 @@ test.describe("full-stack example", () => {
     expect(listedAfter.find((block) => block.id === saved?.id)?.name).toBe(
       renamedTo,
     );
+    // A negative schemaVersion would hide the entry on the next load.
+    const negative = await page.request.patch(
+      `/api/saved-blocks/${saved?.id}`,
+      { data: { schemaVersion: -1 } },
+    );
+    expect(negative.status()).toBe(400);
 
     // Deleting sends the journey's only bodyless request, the one a
     // framework's CSRF check is likeliest to reject, so the saved block is
@@ -737,6 +746,90 @@ test.describe("image endpoint example", () => {
     expect(response.status()).toBe(400);
   });
 
+  test("reads the digit background from digitBackgroundColor, or the 0.x backgroundColor", async ({
+    request,
+  }) => {
+    const status = async (extra: string) =>
+      (
+        await request.get(
+          `/countdown.gif?targetDate=2000-01-01T00%3A00&timezone=UTC&${extra}`,
+        )
+      ).status();
+    // Sent emails keep GIF URLs with the 0.x name, so it is still validated
+    // and drawn when the new name is absent.
+    expect(await status("backgroundColor=%23123456")).toBe(200);
+    expect(await status("backgroundColor=bad")).toBe(400);
+    expect(await status("digitBackgroundColor=bad")).toBe(400);
+    // The new name wins: the old one is not read at all.
+    expect(
+      await status("digitBackgroundColor=%23123456&backgroundColor=bad"),
+    ).toBe(200);
+    expect(
+      await status("digitBackgroundColor=bad&backgroundColor=%23123456"),
+    ).toBe(400);
+  });
+
+  test("accepts every colour spelling a 1.0 editor stores", async ({
+    request,
+  }) => {
+    const status = async (name: string, color: string) =>
+      (
+        await request.get(
+          `/countdown.gif?${new URLSearchParams({
+            targetDate: "2000-01-01T00:00",
+            timezone: "UTC",
+            [name]: color,
+          })}`,
+        )
+      ).status();
+    for (const color of [
+      "#123",
+      "#123456",
+      "#12345680",
+      "rgb(18, 52, 86)",
+      "rgba(18, 52, 86, 0.5)",
+      "transparent",
+      "RGBA(0, 0, 0, 0)",
+    ])
+      for (const name of [
+        "digitBackgroundColor",
+        "backgroundColor",
+        "digitColor",
+      ])
+        expect.soft(await status(name, color), `${name}=${color}`).toBe(200);
+    for (const color of [
+      "red",
+      "rgba(256, 0, 0, 1)",
+      "rgba(0, 0, 0, 1.5)",
+      "rgb(0, 0, 0, 1)",
+      "rgba(0, 0, 0)",
+      "#12345",
+    ])
+      expect.soft(await status("digitBackgroundColor", color), color).toBe(400);
+    expect(readColor("rgba(18, 52, 86, 0.5)")).toEqual({
+      css: "rgba(18, 52, 86, 0.5)",
+      alpha: 0.5,
+    });
+    expect(readColor("transparent")).toEqual({ css: "transparent", alpha: 0 });
+  });
+
+  test("draws a transparent digit background as GIF transparency", async ({
+    request,
+  }) => {
+    const response = await request.get(
+      "/countdown.gif?targetDate=2000-01-01T00%3A00&timezone=UTC&digitBackgroundColor=transparent",
+    );
+    expect(response.status()).toBe(200);
+    const bytes = new Uint8Array(await response.body());
+    // Graphic Control Extension: 21 F9 04, then the packed byte whose bit 0
+    // is the transparent-colour flag.
+    const gce = bytes.findIndex(
+      (byte, i) => byte === 0x21 && bytes[i + 1] === 0xf9 && bytes[i + 2] === 4,
+    );
+    expect(gce).toBeGreaterThan(0);
+    expect(bytes[gce + 3] & 1).toBe(1);
+  });
+
   test("renders one expired frame", async ({ request }) => {
     const response = await request.get(
       "/countdown.gif?targetDate=2000-01-01T00%3A00&timezone=UTC",
@@ -822,12 +915,17 @@ async function mcpTool(
 
 /** Write a template with one title block into the store, as the editor saves it. */
 function seedTemplate(): { id: string; updatedAt: string } {
-  const id = randomUUID();
-  const updatedAt = new Date(Date.now() - 60_000).toISOString();
   const content = createDefaultTemplateContent();
   content.blocks = [
     { ...createTitleBlock({ content: "<p>Hello</p>" }), id: "title-1" },
   ];
+  return seedContent(content);
+}
+
+/** Write a template record with this content into the store as is. */
+function seedContent(content: object): { id: string; updatedAt: string } {
+  const id = randomUUID();
+  const updatedAt = new Date(Date.now() - 60_000).toISOString();
   const dir = join(DATA_DIR, "templates");
   mkdirSync(dir, { recursive: true });
   writeFileSync(
@@ -966,13 +1064,24 @@ test.describe("MCP server example", () => {
       content: read.body.content,
     });
     expect(validated.body.valid).toBe(true);
-    expect(validated.body.errors).toEqual([]);
+    expect(
+      (validated.body.issues as { severity: string }[]).every(
+        (issue) => issue.severity !== "error",
+      ),
+    ).toBe(true);
 
     const broken = await mcpTool(request, "validate_template", {
       content: { blocks: [{ id: "x", type: "nope" }], settings: {} },
     });
     expect(broken.body.valid).toBe(false);
-    expect((broken.body.errors as string[]).length).toBeGreaterThan(0);
+    expect(broken.body.issues).toContainEqual({
+      ruleId: "schema.unknown-block-type",
+      severity: "error",
+      message:
+        'blocks[0] has unknown or missing block type "nope" (expected one of: section, title, paragraph, image, button, divider, video, social, spacer, html, menu, table, countdown, custom, slot, wrapper)',
+      path: "/blocks/0/type",
+      blockId: "x",
+    });
 
     const rendered = await mcpTool(request, "render_template", {
       templateId: seeded.id,
@@ -987,6 +1096,95 @@ test.describe("MCP server example", () => {
       isError: true,
       body: { code: "template_missing", templateId: "nope" },
     });
+  });
+
+  test("migrates a template stored before schemaVersion and refuses one from a newer SDK", async ({
+    request,
+  }) => {
+    // Stored by a 0.x SDK: no schemaVersion, and a table cell holding plain
+    // text, which the 1.0 schema stores as inline HTML.
+    const { schemaVersion: _, ...current } = createDefaultTemplateContent();
+    const old = seedContent({
+      ...current,
+      blocks: [
+        { ...createTitleBlock({ content: "<p>Hello</p>" }), id: "title-1" },
+        {
+          ...createTableBlock({
+            rows: [{ id: "r1", cells: [{ id: "c1", content: "R&D" }] }],
+            hasHeaderRow: false,
+          }),
+          id: "table-1",
+        },
+      ],
+    });
+    const file = join(DATA_DIR, "templates", `${old.id}.json`);
+    const cell = (content: { blocks: { rows?: unknown }[] }) =>
+      (content.blocks[1].rows as { cells: { content: string }[] }[])[0].cells[0]
+        .content;
+
+    const read = await mcpTool(request, "get_template", { templateId: old.id });
+    expect(read.isError).toBe(false);
+    const content = read.body.content as {
+      schemaVersion: number;
+      blocks: { rows?: unknown }[];
+    };
+    expect(content.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(cell(content)).toBe("R&amp;D");
+    expect(read.body.updatedAt).toBe(old.updatedAt);
+    // Reading migrates in memory only.
+    expect(JSON.parse(readFileSync(file, "utf8")).content).not.toHaveProperty(
+      "schemaVersion",
+    );
+
+    const rendered = await mcpTool(request, "render_template", {
+      templateId: old.id,
+    });
+    expect(rendered.isError).toBe(false);
+    expect(rendered.body.mjml).toContain("R&amp;D");
+
+    const applied = await mcpTool(request, "apply_operations", {
+      templateId: old.id,
+      baseUpdatedAt: old.updatedAt,
+      operations: [
+        {
+          op: "updateBlock",
+          blockId: "title-1",
+          set: { content: "<p>Hello Ada</p>" },
+        },
+      ],
+    });
+    expect(applied.isError).toBe(false);
+    const saved = JSON.parse(readFileSync(file, "utf8"));
+    expect(saved.content.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(cell(saved.content)).toBe("R&amp;D");
+    expect(saved.content.blocks[0].content).toBe("<p>Hello Ada</p>");
+
+    const newer = seedContent({
+      ...createDefaultTemplateContent(),
+      schemaVersion: CURRENT_SCHEMA_VERSION + 1,
+    });
+    const newerFile = join(DATA_DIR, "templates", `${newer.id}.json`);
+    const before = readFileSync(newerFile, "utf8");
+    for (const [tool, args] of [
+      ["get_template", {}],
+      ["render_template", {}],
+      [
+        "apply_operations",
+        { operations: [{ op: "updateSettings", set: { width: 640 } }] },
+      ],
+    ] as const) {
+      const refused = await mcpTool(request, tool, {
+        templateId: newer.id,
+        ...args,
+      });
+      expect(refused.isError).toBe(true);
+      expect(refused.body).toMatchObject({
+        code: "schema_version_unsupported",
+        templateId: newer.id,
+        schemaVersion: CURRENT_SCHEMA_VERSION + 1,
+      });
+    }
+    expect(readFileSync(newerFile, "utf8")).toBe(before);
   });
 
   test("lets one of two concurrent batches from the same read win", async ({

@@ -89,7 +89,7 @@ describe("Refresh preview surfaces", () => {
 });
 
 describe("refreshPreview() public instance", () => {
-  it("does nothing outside a preview, without a resolver, and after unmount", async () => {
+  it("does nothing outside a preview or without a resolver, and throws unmounted after unmount", async () => {
     const resolver = vi.fn(async ({ content }: { content: TemplateContent }) => content);
     const { handle, container } = await publicEditor({ resolvePreview: resolver });
     handle.refreshPreview();
@@ -98,7 +98,9 @@ describe("refreshPreview() public instance", () => {
     await nextTick();
     expect(resolver).toHaveBeenCalledTimes(1);
     handle.unmount();
-    handle.refreshPreview();
+    expect(() => handle.refreshPreview()).toThrow(
+      expect.objectContaining({ code: "unmounted" }),
+    );
     expect(resolver).toHaveBeenCalledTimes(1);
 
     const noResolver = await publicEditor();

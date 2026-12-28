@@ -72,7 +72,7 @@ describe("structure.empty-section", () => {
     ).toEqual([]);
   });
 
-  it("emits a removeBlock fix that removes the section", () => {
+  it("emits a deleteBlock fix that removes the section", () => {
     const content = createDefaultTemplateContent();
     const section = createSectionBlock();
     section.children = [];
@@ -85,8 +85,9 @@ describe("structure.empty-section", () => {
     const removed: string[] = [];
     issue?.fix?.apply({
       updateBlock: () => {},
+      getBlock: (id) => (section.id === id ? section : undefined),
       updateSettings: () => {},
-      removeBlock: (id: string) => removed.push(id),
+      deleteBlock: (id: string) => removed.push(id),
     });
     expect(removed).toEqual([section.id]);
   });

@@ -101,12 +101,31 @@ export default defineConfig({
         },
     },
     resolve: {
-        alias: {
-            '@templatical/media-library': resolve(import.meta.dirname, '../media-library/src/editor-modal.ts'),
-            '@templatical/quality': resolve(import.meta.dirname, '../quality/src/index.ts'),
-            '@templatical/renderer': resolve(import.meta.dirname, '../renderer/src/index.ts'),
-            '@templatical/core': resolve(import.meta.dirname, '../core/src/index.ts'),
-            '@templatical/types': resolve(import.meta.dirname, '../types/src/index.ts'),
-        },
+        alias: [
+            {
+                find: /^@templatical\/types\/internal$/,
+                replacement: resolve(import.meta.dirname, '../types/src/internal.ts'),
+            },
+            {
+                find: /^@templatical\/types$/,
+                replacement: resolve(import.meta.dirname, '../types/src/index.ts'),
+            },
+            {
+                find: '@templatical/media-library',
+                replacement: resolve(import.meta.dirname, '../media-library/src/editor-modal.ts'),
+            },
+            {
+                find: '@templatical/quality',
+                replacement: resolve(import.meta.dirname, '../quality/src/index.ts'),
+            },
+            {
+                find: '@templatical/renderer',
+                replacement: resolve(import.meta.dirname, '../renderer/src/index.ts'),
+            },
+            {
+                find: '@templatical/core',
+                replacement: resolve(import.meta.dirname, '../core/src/index.ts'),
+            },
+        ],
     },
 });

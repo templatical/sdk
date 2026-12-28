@@ -34,7 +34,7 @@ const MEASURED: BackgroundImage = {
   naturalWidth: 1200,
   naturalHeight: 800,
 };
-const MATCH: SectionHero = { height: "image", verticalAlign: "middle" };
+const MATCH: SectionHero = { height: "image", verticalAlign: "center" };
 const BAND = { top: 0, right: 20, bottom: 0, left: 20 };
 
 async function render(
@@ -125,7 +125,7 @@ describe("hero round-trip through MJML", () => {
     const { mjml } = await render([
       hero({
         backgroundImage: createBackgroundImage(HERO_URL),
-        hero: { height: 320, verticalAlign: "middle" },
+        hero: { height: 320, verticalAlign: "center" },
       }),
     ]);
     expect(heroTag(mjml)).toContain(
@@ -282,7 +282,7 @@ describe("hero round-trip through MJML", () => {
     const { mjml, html } = await render([
       hero({
         backgroundImage: createBackgroundImage("{{ hero_url }}"),
-        hero: { height: 300, verticalAlign: "middle" },
+        hero: { height: 300, verticalAlign: "center" },
       }),
     ]);
     expect(heroTag(mjml)).toContain('background-url="{{ hero_url }}"');
@@ -391,5 +391,40 @@ describe("hero content width", () => {
     expect(await isFluid(sectionWith(492, band))).toBe(true);
     expect(await isFluid(inBand(491))).toBe(false);
     expect(await isFluid(sectionWith(491, band))).toBe(false);
+  });
+});
+
+describe("hero vertical alignment", () => {
+  it.each([
+    ["top", "top"],
+    ["center", "middle"],
+    ["bottom", "bottom"],
+  ] as const)(
+    "writes %s as mj-hero vertical-align %s",
+    async (verticalAlign, attribute) => {
+      const { mjml } = await render([
+        hero({ hero: { height: "image", verticalAlign } }),
+      ]);
+      expect(heroTag(mjml)).toContain(` vertical-align="${attribute}"`);
+    },
+  );
+
+  it("renders a hero stored before 1.0 with `middle` byte for byte as its migrated form", async () => {
+    const current = { ...createDefaultTemplateContent(), blocks: [hero()] };
+    const stored = JSON.parse(JSON.stringify(current)) as Record<
+      string,
+      unknown
+    >;
+    delete stored.schemaVersion;
+    (
+      (stored.blocks as Record<string, unknown>[])[0].hero as Record<
+        string,
+        unknown
+      >
+    ).verticalAlign = "middle";
+
+    const fromStored = await renderToMjml(stored as unknown as TemplateContent);
+    expect(fromStored).toBe(await renderToMjml(current));
+    expect(heroTag(fromStored)).toContain(' vertical-align="middle"');
   });
 });

@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import { uniformBorder } from "@templatical/types";
+import {
+  uniformBorder,
+} from "@templatical/types/internal";
 import type { BorderSideValue, BorderValue } from "@templatical/types";
 import BorderControl from "../src/components/toolbar/BorderControl.vue";
 import { mountEditor } from "./helpers/mount";

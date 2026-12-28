@@ -6,6 +6,7 @@ import {
   fontStack,
   parseAlignment,
   parseBorderShorthand,
+  isTransparentColor,
   parseColor,
   parseLineStyle,
   parsePadding,
@@ -36,6 +37,12 @@ describe("parsePx", () => {
 });
 
 describe("parseColor", () => {
+  it("treats alpha rounded to zero as transparent", () => {
+    expect(isTransparentColor("rgba(255,0,0,0.0004)")).toBe(true);
+  });
+  it("uses the canonical colour contract", () => {
+    expect(parseColor("rebeccapurple")).toBe("#663399");
+  });
   it("lowercases 6-digit hex", () => {
     expect(parseColor("#AABBCC")).toBe("#aabbcc");
   });
@@ -59,8 +66,10 @@ describe("parseColor", () => {
     expect(parseColor("rgb(12, 34, 56)")).toBe("#0c2238");
   });
   it("keeps partial rgba transparency", () => {
-    expect(parseColor("rgba(0,0,0,0.5)")).toBe("rgba(0,0,0,0.5)");
-    expect(parseColor("  rgba(12, 34, 56, .5)  ")).toBe("rgba(12, 34, 56, .5)");
+    expect(parseColor("rgba(0,0,0,0.5)")).toBe("rgba(0, 0, 0, 0.5)");
+    expect(parseColor("  rgba(12, 34, 56, .5)  ")).toBe(
+      "rgba(12, 34, 56, 0.5)",
+    );
   });
 });
 
@@ -86,6 +95,13 @@ describe("parsePadding", () => {
 });
 
 describe("parseLineStyle / parseBorderShorthand", () => {
+  it("keeps an explicit transparent border", () => {
+    expect(parseBorderShorthand("2px dashed rgba(1, 2, 3, 0)")).toEqual({
+      width: 2,
+      style: "dashed",
+      color: "transparent",
+    });
+  });
   it("parses a 2.0 divider lineStyle", () => {
     expect(parseLineStyle("2px solid #00a591")).toEqual({
       thickness: 2,

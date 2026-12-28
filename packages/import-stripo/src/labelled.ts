@@ -6,7 +6,7 @@ import {
   createButtonBlock,
   createDividerBlock,
   createMenuBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createSpacerBlock,
   generateId,
   roundHundredths,
@@ -14,13 +14,14 @@ import {
 import type {
   Block,
   DividerBlock,
-  MenuItemData,
+  MenuItem,
   SocialIcon,
   SpacingValue,
 } from "@templatical/types";
 import { hasAnyToken, hasToken, isHidden } from "./classes";
 import {
-  colorFromPaint,
+  buttonFillFromPaint,
+  parseBorderShorthand,
   parseColor,
   parsePxValue,
   parseStyleAttribute,
@@ -167,7 +168,7 @@ function lineHeightSource(
 
 export function buttonFrom(
   $el: Cheerio<Element>,
-  sourceTag: string,
+  sourceType: string,
   ctx: ConvertCtx,
 ): Block {
   const $a = firstAnchor($el);
@@ -177,8 +178,14 @@ export function buttonFrom(
   const own = parseStyleAttribute($a.attr("style"));
   const parent = parseStyleAttribute($a.parent().attr("style"));
   const backgroundColor =
-    colorFromPaint($a.attr("style")) ||
-    colorFromPaint($a.parent().attr("style"));
+    [
+      buttonFillFromPaint($a.attr("style")),
+      buttonFillFromPaint($a.parent().attr("style")),
+    ].find((fill) => fill && fill !== "transparent") ||
+    (buttonFillFromPaint($a.attr("style")) === "transparent" ||
+    buttonFillFromPaint($a.parent().attr("style")) === "transparent"
+      ? "transparent"
+      : "");
   const textColor = parseColor(own.color) || parseColor(parent.color);
   const borderRadius =
     parsePxValue(own["border-radius"]) || parsePxValue(parent["border-radius"]);
@@ -209,7 +216,7 @@ export function buttonFrom(
   );
   pushEntry(
     ctx,
-    sourceTag,
+    sourceType,
     "button",
     notes.length > 0 ? "approximated" : "converted",
     notes.length > 0 ? notes.join(" ") : undefined,
@@ -345,7 +352,7 @@ function placementOf(
   return "left";
 }
 
-function spacerHeight($el: Cheerio<Element>): number {
+function spacerHeight($el: Cheerio<Element>, fallback = 24): number {
   const styles = parseStyleAttribute($el.attr("style"));
   const fromStyle = parsePxValue(styles.height);
   if (fromStyle > 0) return fromStyle;
@@ -353,7 +360,36 @@ function spacerHeight($el: Cheerio<Element>): number {
   if (fromAttr > 0) return fromAttr;
   const pad = readPadding(styles);
   const vertical = pad.top + pad.bottom;
-  return vertical > 0 ? vertical : 24;
+  return vertical > 0 ? vertical : fallback;
+}
+
+function undrawnBorderWidth(
+  $root: Cheerio<Element>,
+  $spacer: Cheerio<Element>,
+  $: CheerioAPI,
+): number {
+  const candidates = [
+    $root,
+    $spacer,
+    ...$spacer
+      .find("td, th")
+      .toArray()
+      .map((cell) => $(cell) as Cheerio<Element>),
+  ];
+  for (const candidate of candidates) {
+    const styles = parseStyleAttribute(candidate.attr("style"));
+    for (const key of ["border-bottom", "border-top"]) {
+      const border = parseBorderShorthand(styles[key]);
+      if (
+        border.width > 0 &&
+        border.color === "transparent" &&
+        border.style !== "none" &&
+        border.style !== "hidden"
+      )
+        return border.width;
+    }
+  }
+  return 0;
 }
 
 function dividerBlock(
@@ -380,7 +416,7 @@ function dividerBlock(
  */
 export function spacerFrom(
   $el: Cheerio<Element>,
-  sourceTag: string,
+  sourceType: string,
   ctx: ConvertCtx,
   $: CheerioAPI,
   room?: number,
@@ -388,8 +424,17 @@ export function spacerFrom(
   const $spacer = spacerElement($el);
   const border = lineBorder($el, $spacer, $);
   if (!border) {
-    const height = spacerHeight($spacer);
-    pushEntry(ctx, sourceTag, "spacer", "converted");
+    const undrawnWidth = undrawnBorderWidth($el, $spacer, $);
+    const padding = dividerPadding($el, $spacer);
+    const innerOwnsPadding =
+      declaresPadding($spacer) &&
+      ($el[0] === $spacer[0] || !declaresPadding($el));
+    const outerHeight = innerOwnsPadding ? 0 : padding.top + padding.bottom;
+    const height =
+      spacerHeight($spacer, undrawnWidth > 0 ? 0 : 24) +
+      outerHeight +
+      undrawnWidth;
+    pushEntry(ctx, sourceType, "spacer", "converted");
     return createSpacerBlock({ height });
   }
 
@@ -411,7 +456,7 @@ export function spacerFrom(
   }
   pushEntry(
     ctx,
-    sourceTag,
+    sourceType,
     "divider",
     notes.length > 0 ? "approximated" : "converted",
     notes.length > 0 ? notes.join(" ") : undefined,
@@ -419,8 +464,8 @@ export function spacerFrom(
   return dividerBlock(border, padding, width);
 }
 
-function menuItems($table: Cheerio<Element>, $: CheerioAPI): MenuItemData[] {
-  const items: MenuItemData[] = [];
+function menuItems($table: Cheerio<Element>, $: CheerioAPI): MenuItem[] {
+  const items: MenuItem[] = [];
   $table.find("td").each((_, td) => {
     const $td = $(td) as Cheerio<Element>;
     if (isHidden($td)) return;
@@ -448,7 +493,7 @@ function menuItems($table: Cheerio<Element>, $: CheerioAPI): MenuItemData[] {
 export function menuFrom(
   $el: Cheerio<Element>,
   $: CheerioAPI,
-  sourceTag: string,
+  sourceType: string,
   ctx: ConvertCtx,
 ): Block | null {
   const $table = $el.is("table") ? $el : $el.find("table").first();
@@ -460,7 +505,7 @@ export function menuFrom(
   if (itemCells.length < 2) return null;
   const items = menuItems($table, $);
   if (items.length < 2) return null;
-  pushEntry(ctx, sourceTag, "menu", "converted");
+  pushEntry(ctx, sourceType, "menu", "converted");
   return createMenuBlock({ items });
 }
 
@@ -473,7 +518,7 @@ function genericWebsiteNote(count: number): string {
 export function socialFrom(
   $el: Cheerio<Element>,
   $: CheerioAPI,
-  sourceTag: string,
+  sourceType: string,
   ctx: ConvertCtx,
 ): Block {
   const icons: SocialIcon[] = [];
@@ -509,12 +554,12 @@ export function socialFrom(
   const note = generic > 0 ? genericWebsiteNote(generic) : undefined;
   pushEntry(
     ctx,
-    sourceTag,
+    sourceType,
     "social",
     note ? "approximated" : "converted",
     note,
   );
-  return createSocialIconsBlock({ icons });
+  return createSocialBlock({ icons });
 }
 
 export function labelledInnerBlocks(

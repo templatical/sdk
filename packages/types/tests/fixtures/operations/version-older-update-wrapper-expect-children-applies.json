@@ -1,0 +1,50 @@
+{
+  "name": "older updateBlock on a wrapper whose expect names its own children passes the version check and applies",
+  "content": {
+    "schemaVersion": 0,
+    "blocks": [
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [],
+        "styles": {}
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "updateBlock",
+      "blockId": "w1",
+      "set": {
+        "styles": {
+          "backgroundColor": "#ff0000"
+        }
+      },
+      "expect": {
+        "children": []
+      }
+    }
+  ],
+  "result": {
+    "content": {
+      "schemaVersion": 1,
+      "blocks": [
+        {
+          "id": "w1",
+          "type": "wrapper",
+          "children": [],
+          "styles": {
+            "backgroundColor": "#ff0000"
+          }
+        }
+      ],
+      "settings": {
+        "width": 600
+      }
+    }
+  }
+}

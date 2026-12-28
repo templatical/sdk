@@ -2,6 +2,7 @@ import type {
   BlockLock,
   CollaborationActor,
   CollaborationHandlers,
+  CollaborationLocks,
   CollaborationMember,
   CollaborationProvider,
   Operation,
@@ -14,6 +15,7 @@ import type {
 import {
   applyOperations,
   CollaborationConflict,
+  CURRENT_SCHEMA_VERSION,
   OperationError,
   safeClone,
 } from "@templatical/types";
@@ -44,8 +46,16 @@ export class FakeCollaborationServer {
   /** Every batch `submit` received, in order, as sent. */
   submitted: OperationBatch[] = [];
 
+  /**
+   * A backend built for 1.0 stores `schemaVersion`, so content given without
+   * one is stamped with the current version. A test of a store from before
+   * 1.0 assigns `content` itself after construction.
+   */
   constructor(content: TemplateContent, templateId = "tpl-1") {
-    this.content = safeClone(content);
+    this.content = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      ...safeClone(content),
+    };
     this.templateId = templateId;
   }
 
@@ -68,7 +78,7 @@ export class FakeCollaborationServer {
   members(): CollaborationMember[] {
     return [...this.clients.entries()].map(([sessionId, client]) => ({
       sessionId,
-      userId: client.name.toLowerCase(),
+      id: client.name.toLowerCase(),
       name: client.name,
       type: "user",
       color: "#3b82f6",
@@ -99,6 +109,8 @@ export class FakeCollaborationServer {
     const entry: RevisionedBatch = {
       revision: this.revision,
       batchId: `pushed-${this.revision}`,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      origin: "edit",
       actor,
       ops,
     };
@@ -117,12 +129,14 @@ export class FakeCollaborationServer {
     const entry: RevisionedBatch = {
       revision: this.revision,
       batchId: `resynced-${this.revision}`,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      origin: "edit",
       actor,
       ops,
     };
     this.log.push(entry);
     const revision = this.revision;
-    this.broadcast(null, (h) => h.onResync(revision, safeClone(actor)));
+    this.broadcast(null, (h) => h.onResync({ revision: revision, actor: safeClone(actor) }));
     return entry;
   }
 
@@ -135,7 +149,7 @@ export class FakeCollaborationServer {
     }
   }
 
-  provider(name: string): CollaborationProvider {
+  provider(name: string): CollaborationProvider & { locks: CollaborationLocks } {
     let sessionId: string | null = null;
     const holder = () => ({
       sessionId: sessionId!,
@@ -169,6 +183,21 @@ export class FakeCollaborationServer {
         }
         const known = this.batchIds.get(batch.batchId);
         if (known !== undefined) return { revision: known };
+        if (!Number.isInteger(batch.schemaVersion)) {
+          throw new CollaborationConflict(
+            "Batch schemaVersion must be an integer.",
+            {
+              code: "schema_version_unsupported",
+            },
+          );
+        }
+        if (
+          !["edit", "undo", "redo", "ai", "migration"].includes(batch.origin)
+        ) {
+          throw new CollaborationConflict("Batch origin is invalid.", {
+            code: "invalid_operation",
+          });
+        }
         if (
           !Array.isArray(batch.ops) ||
           batch.ops.length === 0 ||
@@ -178,7 +207,7 @@ export class FakeCollaborationServer {
             "A batch holds 1 to 100 operations.",
             {
               code: "invalid_operation",
-              status: 422,
+              statusCode: 422,
             },
           );
         }
@@ -190,11 +219,12 @@ export class FakeCollaborationServer {
         ) {
           throw new CollaborationConflict(
             "The template changed since this batch's base revision.",
-            { code: "precondition_failed", status: 409 },
+            { code: "precondition_failed", statusCode: 409 },
           );
         }
         try {
           this.content = applyOperations(this.content, batch.ops, {
+            schemaVersion: batch.schemaVersion,
             locks: [...this.locks.values()].map((lock) => ({
               blockId: lock.blockId,
               sessionId: lock.holder.sessionId,
@@ -210,7 +240,7 @@ export class FakeCollaborationServer {
           throw new CollaborationConflict(error.message, {
             code: error.code,
             opIndex: error.opIndex,
-            ...(error.code === "lock_held" && lock
+            ...(error.code === "block_locked" && lock
               ? { holder: lock.holder }
               : {}),
           });
@@ -219,6 +249,8 @@ export class FakeCollaborationServer {
         const entry: RevisionedBatch = {
           revision: this.revision,
           batchId: batch.batchId,
+          schemaVersion: batch.schemaVersion,
+          origin: batch.origin,
           // A backend honouring `origin` (BY9) names an AI turn's batch so.
           actor: {
             type: batch.origin === "ai" ? "ai" : "user",
@@ -237,55 +269,57 @@ export class FakeCollaborationServer {
         revision: this.revision,
         batches: safeClone(this.log.filter((batch) => batch.revision > after)),
       }),
-      acquireLock: async (_templateId, blockId, locale = null) => {
-        const key = locale === null ? blockId : `${blockId}\u0000${locale}`;
-        const existing = [...this.locks.values()].find(
-          (lock) =>
-            lock.blockId === blockId &&
-            lock.holder.sessionId !== sessionId &&
-            (locale === null || lock.locale == null || lock.locale === locale),
-        );
-        if (existing && existing.holder.sessionId !== sessionId) {
-          throw new CollaborationConflict("Held", {
-            code: "lock_held",
-            holder: existing.holder,
-          });
-        }
-        for (const [id, lock] of [...this.locks]) {
-          if (lock.holder.sessionId === sessionId && id !== key) {
-            this.locks.delete(id);
-            this.broadcast(sessionId, (h) =>
-              h.onUnlock(lock.blockId, sessionId!, lock.locale),
-            );
+      locks: {
+        acquire: async ({ blockId, locale = null }) => {
+          const key = locale === null ? blockId : `${blockId}\u0000${locale}`;
+          const existing = [...this.locks.values()].find(
+            (lock) =>
+              lock.blockId === blockId &&
+              lock.holder.sessionId !== sessionId &&
+              (locale === null || lock.locale == null || lock.locale === locale),
+          );
+          if (existing && existing.holder.sessionId !== sessionId) {
+            throw new CollaborationConflict("Held", {
+              code: "block_locked",
+              holder: existing.holder,
+            });
           }
-        }
-        const lock: BlockLock = {
-          blockId,
-          locale,
-          holder: holder(),
-          expiresAt: "2026-10-19T12:00:30.000Z",
-        };
-        this.locks.set(key, lock);
-        this.broadcast(sessionId, (h) => h.onLock(lock));
-        return lock;
-      },
-      renewLock: async (_templateId, blockId, locale = null) => {
-        const existing = this.locks.get(
-          locale === null ? blockId : `${blockId}\u0000${locale}`,
-        );
-        if (!existing || existing.holder.sessionId !== sessionId) {
-          throw new CollaborationConflict("Lost", { code: "lock_lost" });
-        }
-        return existing;
-      },
-      releaseLock: async (_templateId, blockId, locale = null) => {
-        const key = locale === null ? blockId : `${blockId}\u0000${locale}`;
-        const existing = this.locks.get(key);
-        if (existing?.holder.sessionId !== sessionId) return;
-        this.locks.delete(key);
-        this.broadcast(sessionId, (h) =>
-          h.onUnlock(blockId, sessionId!, locale),
-        );
+          for (const [id, lock] of [...this.locks]) {
+            if (lock.holder.sessionId === sessionId && id !== key) {
+              this.locks.delete(id);
+              this.broadcast(sessionId, (h) =>
+                h.onUnlock({ blockId: lock.blockId, sessionId: sessionId!, locale: lock.locale }),
+              );
+            }
+          }
+          const lock: BlockLock = {
+            blockId,
+            locale,
+            holder: holder(),
+            expiresAt: "2026-10-19T12:00:30.000Z",
+          };
+          this.locks.set(key, lock);
+          this.broadcast(sessionId, (h) => h.onLock(lock));
+          return lock;
+        },
+        renew: async ({ blockId, locale = null }) => {
+          const existing = this.locks.get(
+            locale === null ? blockId : `${blockId}\u0000${locale}`,
+          );
+          if (!existing || existing.holder.sessionId !== sessionId) {
+            throw new CollaborationConflict("Lost", { code: "lock_lost" });
+          }
+          return existing;
+        },
+        release: async ({ blockId, locale = null }) => {
+          const key = locale === null ? blockId : `${blockId}\u0000${locale}`;
+          const existing = this.locks.get(key);
+          if (existing?.holder.sessionId !== sessionId) return;
+          this.locks.delete(key);
+          this.broadcast(sessionId, (h) =>
+            h.onUnlock({ blockId: blockId, sessionId: sessionId!, locale: locale }),
+          );
+        },
       },
     };
   }

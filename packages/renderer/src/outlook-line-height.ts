@@ -1,4 +1,5 @@
-import { findOpenTagEnd, roundHundredths } from "@templatical/types";
+import { findOpenTagEnd } from "@templatical/types/internal";
+import { roundHundredths } from "@templatical/types";
 
 export const DEFAULT_TEXT_FONT_SIZE = 14;
 

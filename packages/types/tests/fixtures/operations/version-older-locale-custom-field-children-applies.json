@@ -1,0 +1,77 @@
+{
+  "name": "older language patch of a custom block's fieldValues.children item applies: only a wrapper's children are child blocks",
+  "content": {
+    "schemaVersion": 1,
+    "blocks": [
+      {
+        "id": "cu1",
+        "type": "custom",
+        "customType": "list",
+        "fieldValues": {
+          "children": [
+            {
+              "id": "item",
+              "type": "table",
+              "color": "#000000"
+            }
+          ]
+        },
+        "styles": {}
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en",
+      "locales": [
+        "de"
+      ]
+    }
+  },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "updateBlockLocale",
+      "blockId": "cu1",
+      "locale": "de",
+      "set": {
+        "fieldValues.children.item.color": "#ffffff"
+      }
+    }
+  ],
+  "result": {
+    "content": {
+      "schemaVersion": 1,
+      "blocks": [
+        {
+          "id": "cu1",
+          "type": "custom",
+          "customType": "list",
+          "fieldValues": {
+            "children": [
+              {
+                "id": "item",
+                "type": "table",
+                "color": "#000000"
+              }
+            ]
+          },
+          "styles": {},
+          "l10n": {
+            "de": {
+              "set": {
+                "fieldValues.children.item.color": "#ffffff"
+              }
+            }
+          }
+        }
+      ],
+      "settings": {
+        "width": 600,
+        "locale": "en",
+        "locales": [
+          "de"
+        ]
+      }
+    }
+  }
+}

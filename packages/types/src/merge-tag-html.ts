@@ -4,6 +4,18 @@ import {
   getTagAttrValue,
 } from "./html-scan";
 
+/** Options for {@link convertMergeTagsToValues}. */
+export interface ConvertMergeTagsOptions {
+  /**
+   * Write a decoded value that contains `<` or `>` with `&`, `<` and `>`
+   * escaped, so it lands as text rather than markup. Other values are written
+   * as stored. No built-in merge-tag syntax uses `<` or `>` in its
+   * delimiters, so a plain token such as `{{ email }}` stays raw. Defaults to
+   * `false`.
+   */
+  escapeUnsafeValues?: boolean;
+}
+
 /**
  * Replace merge tag span elements with their data attribute values.
  * Converts `<span data-merge-tag="{{name}}">Label</span>` to `{{name}}`.
@@ -12,9 +24,25 @@ import {
  * Each span opening tag is scanned once, with quoted attribute values kept
  * intact and malformed prefixes skipped before a later span candidate.
  */
-export function convertMergeTagsToValues(html: string): string {
+export function convertMergeTagsToValues(
+  html: string,
+  options: ConvertMergeTagsOptions = {},
+): string {
+  const write = options.escapeUnsafeValues
+    ? escapeValueWithAngleBrackets
+    : (value: string) => value;
   // Preserve the renderer's existing first-close handling of nested spans.
-  return rewriteMergeTagSpans(html, (value) => value, false);
+  return rewriteMergeTagSpans(html, write, false);
+}
+
+// A value is decoded from its attribute, so a `<` or `>` in it would become
+// markup; anything else is a token a send-time engine reads as written.
+function escapeValueWithAngleBrackets(value: string): string {
+  if (!/[<>]/.test(value)) return value;
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 /**

@@ -3,6 +3,8 @@ import {
   assertNoSlotInContent,
   assertNoWrapperInContent,
   blockIdsOf,
+} from "@templatical/types/internal";
+import {
   getColumnCount,
   type Block,
   type TemplateContent,
@@ -10,11 +12,10 @@ import {
 
 type MutationGuard = (method: string, args: unknown[]) => boolean;
 type StructuralMutation =
-  "addBlock" | "removeBlock" | "moveBlock" | "duplicateBlock";
+  "addBlock" | "deleteBlock" | "moveBlock" | "duplicateBlock";
 
 interface Location {
-  targetSectionId?: string;
-  columnIndex?: number;
+  parent: { sectionId: string; column: number } | null;
   index: number;
 }
 
@@ -29,7 +30,7 @@ export interface StructuralMutationContext {
 export function isStructuralMutation(
   method: string,
 ): method is StructuralMutation {
-  return ["addBlock", "removeBlock", "moveBlock", "duplicateBlock"].includes(
+  return ["addBlock", "deleteBlock", "moveBlock", "duplicateBlock"].includes(
     method,
   );
 }
@@ -58,28 +59,24 @@ export function canEditStructure(
     )
   )
     return false;
-  if (
-    source?.targetSectionId &&
-    context.isBlockLocked(source.targetSectionId, true)
-  )
+  if (source?.parent && context.isBlockLocked(source.parent.sectionId, true))
     return false;
   if (adding && context.content) {
     const candidate = { ...context.content(), blocks: [block!] };
     assertNoSlotInContent(candidate);
     assertNoWrapperInContent(candidate);
   }
-  if (method === "removeBlock") return true;
-  const implicitDuplicate =
-    duplicating && args[1] === undefined && args[2] === undefined;
-  const sectionId = (
-    implicitDuplicate
-      ? source?.targetSectionId
-      : args[method === "moveBlock" ? 2 : 1]
-  ) as string | undefined;
-  const columnIndex =
-    ((implicitDuplicate
-      ? source?.columnIndex
-      : args[method === "moveBlock" ? 3 : 2]) as number | undefined) ?? 0;
+  if (method === "deleteBlock") return true;
+  const placement = (args[1] ?? {}) as {
+    parent?: { sectionId: string; column: number };
+    index?: number;
+  };
+  // Only an omitted placement duplicates next to the source; a supplied one,
+  // `{}` included, is checked as written (top level when `parent` is absent).
+  const implicitDuplicate = duplicating && args[1] === undefined;
+  const parent = implicitDuplicate ? source?.parent : placement.parent;
+  const sectionId = parent?.sectionId;
+  const columnIndex = parent?.column ?? 0;
   if (sectionId) {
     if (context.isBlockLocked(sectionId, true) || block?.type === "section")
       return false;
@@ -87,6 +84,7 @@ export function canEditStructure(
       const section = context.findBlock(sectionId);
       if (
         section?.type !== "section" ||
+        !Number.isInteger(columnIndex) ||
         columnIndex < 0 ||
         columnIndex >= getColumnCount(section.columns)
       )
@@ -95,9 +93,9 @@ export function canEditStructure(
   }
   if (
     method === "moveBlock" &&
-    source?.targetSectionId === sectionId &&
-    (source?.columnIndex ?? 0) === columnIndex &&
-    source?.index === args[1]
+    (source?.parent?.sectionId ?? undefined) === sectionId &&
+    (source?.parent?.column ?? 0) === columnIndex &&
+    source?.index === placement.index
   )
     return false;
   return true;

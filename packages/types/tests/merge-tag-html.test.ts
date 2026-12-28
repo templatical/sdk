@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   convertMergeTagsToValues,
+} from "../src";
+import {
   getTagAttrValue,
   replaceMergeTagSpans,
+} from "../src/internal";
+import {
   scanMergeTagSpans,
-} from "../src";
+} from "../src/merge-tag-html";
 import { expectLinear } from "./helpers/expectLinear";
 
 describe("merge-tag HTML scanning", () => {
@@ -121,5 +125,46 @@ describe("uppercase entity aliases in chip attributes", () => {
         '<span data-merge-tag="[[AT&aMp;T]]">Email</span>',
       ),
     ).toBe("[[AT&aMp;T]]");
+  });
+});
+
+describe("convertMergeTagsToValues escapeUnsafeValues", () => {
+  const img =
+    '<span data-merge-tag="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;">x</span>';
+
+  it("writes a value with < or > as escaped text", () => {
+    expect(convertMergeTagsToValues(img, { escapeUnsafeValues: true })).toBe(
+      '"&gt;&lt;img src=x onerror=alert(1)&gt;',
+    );
+    expect(
+      convertMergeTagsToValues(
+        '<span data-logic-merge-tag="{% if a &lt; b %}">IF</span>',
+        { escapeUnsafeValues: true },
+      ),
+    ).toBe("{% if a &lt; b %}");
+  });
+
+  it("escapes & alongside the angle brackets", () => {
+    expect(
+      convertMergeTagsToValues(
+        '<span data-merge-tag="{{ a &amp;&amp; b &gt; c }}">x</span>',
+        { escapeUnsafeValues: true },
+      ),
+    ).toBe("{{ a &amp;&amp; b &gt; c }}");
+  });
+
+  it("keeps a value without < or > raw, quotes and ampersands included", () => {
+    expect(
+      convertMergeTagsToValues(
+        '<span data-merge-tag="{{ x|default(&#39;y&#39;) }}">X</span> &amp; <span data-merge-tag="{{ email }}">Email</span>',
+        { escapeUnsafeValues: true },
+      ),
+    ).toBe("{{ x|default('y') }} &amp; {{ email }}");
+  });
+
+  it("decodes the value into markup without the option", () => {
+    expect(convertMergeTagsToValues(img)).toBe(
+      '"><img src=x onerror=alert(1)>',
+    );
   });
 });

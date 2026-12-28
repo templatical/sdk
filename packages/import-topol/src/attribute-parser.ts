@@ -1,3 +1,4 @@
+import { parseColor as parseSharedColor } from "@templatical/types/internal";
 import type {
   BackgroundImage,
   BackgroundPositionX,
@@ -52,41 +53,12 @@ export function parsePxValue(value: string | number | undefined): number {
   return match ? Math.round(parseFloat(match[1])) : 0;
 }
 
-const NAMED_COLORS: Record<string, string> = {
-  black: "#000000",
-  white: "#ffffff",
-  red: "#ff0000",
-  green: "#008000",
-  blue: "#0000ff",
-  yellow: "#ffff00",
-  cyan: "#00ffff",
-  magenta: "#ff00ff",
-  gray: "#808080",
-  grey: "#808080",
-  silver: "#c0c0c0",
-  maroon: "#800000",
-  olive: "#808000",
-  lime: "#00ff00",
-  aqua: "#00ffff",
-  teal: "#008080",
-  navy: "#000080",
-  fuchsia: "#ff00ff",
-  purple: "#800080",
-  orange: "#ffa500",
-  pink: "#ffc0cb",
-};
-
-function rgbToHex(r: number, g: number, b: number): string {
-  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
-  const hex = (n: number) => clamp(n).toString(16).padStart(2, "0");
-  return `#${hex(r)}${hex(g)}${hex(b)}`;
-}
-
 const RGB_COLOR =
   /^rgb(a?)\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/;
 
 /** Use the same parsed alpha for transparent button fills as for colors. */
 export function isZeroAlphaRgba(value: string | undefined): boolean {
+  if (parseSharedColor(value).kind === "transparent") return true;
   const rgb = RGB_COLOR.exec(value?.trim().toLowerCase() ?? "");
   return (
     rgb !== null &&
@@ -105,24 +77,8 @@ export function isZeroAlphaRgba(value: string | undefined): boolean {
  * clear to, so it is meaningfully different from returning a default.
  */
 export function parseColor(value: string | undefined): string {
-  if (!value) return "";
-  const trimmed = value.trim().toLowerCase();
-  if (trimmed === "transparent" || trimmed === "inherit" || trimmed === "none")
-    return "";
-  if (/^#[0-9a-f]{6}$/.test(trimmed)) return trimmed;
-  if (/^#[0-9a-f]{3}$/.test(trimmed)) {
-    const [, r, g, b] = trimmed;
-    return `#${r}${r}${g}${g}${b}${b}`;
-  }
-  const rgb = RGB_COLOR.exec(trimmed);
-  if (rgb) {
-    const alpha = rgb[5] === undefined ? 1 : Number(rgb[5]);
-    if (!Number.isFinite(alpha)) return "";
-    if (rgb[1] === "a" && alpha === 0) return "";
-    if (rgb[1] === "a" && alpha > 0 && alpha < 1) return trimmed;
-    return rgbToHex(+rgb[2], +rgb[3], +rgb[4]);
-  }
-  return Object.hasOwn(NAMED_COLORS, trimmed) ? NAMED_COLORS[trimmed] : "";
+  const parsed = parseSharedColor(value);
+  return parsed.kind === "color" ? parsed.value : "";
 }
 
 function expandShorthand(value: string | undefined): SpacingValue {

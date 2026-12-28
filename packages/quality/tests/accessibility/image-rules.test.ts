@@ -85,6 +85,7 @@ describe("a11y.img-alt-is-filename", () => {
         {
           blockId: block.id,
           ruleId: "a11y.img-alt-is-filename",
+          category: "a11y",
           severity: "warning",
           message: `Alt text looks like a filename ("${alt}").`,
           suggestion:
@@ -115,7 +116,7 @@ describe("a11y.img-alt-too-long", () => {
     content.settings.preheaderText = "x";
     content.blocks = [block];
     const issues = lintAccessibility(content, {
-      accessibility: { thresholds: { altMaxLength: 30 } },
+      a11y: { thresholds: { altMaxLength: 30 } },
     }).filter((i) => i.ruleId === "a11y.img-alt-too-long");
     expect(issues).toHaveLength(1);
   });
@@ -205,7 +206,7 @@ describe("a11y.img-linked-no-context", () => {
   ])("does not fire for Turkish action alt %s under locale=tr", (alt) => {
     const block = createImageBlock({ src: "x.png", alt, linkUrl: "/shop" });
     expect(
-      issuesFor(block, "a11y.img-linked-no-context", { locale: "tr" }),
+      issuesFor(block, "a11y.img-linked-no-context", { messageLocale: "tr" }),
     ).toEqual([]);
   });
 
@@ -251,7 +252,7 @@ describe("a11y.img-linked-no-context", () => {
       linkUrl: "/buy",
     });
     expect(
-      issuesFor(block, "a11y.img-linked-no-context", { locale: "de" }),
+      issuesFor(block, "a11y.img-linked-no-context", { messageLocale: "de" }),
     ).toEqual([]);
   });
 
@@ -280,6 +281,7 @@ describe("a11y.img-linked-no-context", () => {
       {
         blockId: block.id,
         ruleId: "a11y.img-linked-no-context",
+        category: "a11y",
         severity: "warning",
         message:
           "Linked image alt describes the image but not the link destination.",

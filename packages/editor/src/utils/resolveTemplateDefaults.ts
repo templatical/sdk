@@ -12,7 +12,7 @@ const LANGUAGE_TAG = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i;
 
 /**
  * The template defaults a new, contentless template starts from — the
- * consumer's `templateDefaults`, with the editor's `locale` filled in as the
+ * consumer's `templateDefaults`, with the editor's `uiLocale` filled in as the
  * content language when they did not set one.
  *
  * Without this a fresh template rendered `<mjml lang="en">` regardless of the
@@ -26,7 +26,7 @@ const LANGUAGE_TAG = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i;
  * Three details are load-bearing:
  *
  *  - **The consumer wins.** `templateDefaults.locale` is spread last, so
- *    `init({ locale: "de", templateDefaults: { locale: "en" } })` means a
+ *    `init({ uiLocale: "de", templateDefaults: { locale: "en" } })` means a
  *    German UI authoring English emails, which is a real setup.
  *  - **The region is kept**, unlike `loadTranslations`, which strips it to pick
  *    a bundle. `en-GB` and `pt-BR` are meaningfully not `en`/`pt` to a screen
@@ -39,10 +39,10 @@ const LANGUAGE_TAG = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i;
  * pass it through without inventing an empty object.
  */
 export function resolveTemplateDefaults(config: {
-  locale?: string;
+  uiLocale?: string;
   templateDefaults?: TemplateDefaults;
 }): TemplateDefaults | undefined {
-  const tag = config.locale?.trim().replace(/_/g, "-");
+  const tag = config.uiLocale?.trim().replace(/_/g, "-");
   const seeded = tag && LANGUAGE_TAG.test(tag) ? { locale: tag } : undefined;
 
   if (!seeded && !config.templateDefaults) return undefined;

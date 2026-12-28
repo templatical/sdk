@@ -5,8 +5,10 @@ import {
   createBackgroundImage,
   createParagraphBlock,
   createSectionBlock,
-  uniformBorder,
 } from "@templatical/types";
+import {
+  uniformBorder,
+} from "@templatical/types/internal";
 import type { ColumnLayout } from "@templatical/types";
 import SectionToolbar from "../src/components/toolbar/SectionToolbar.vue";
 import { TRANSLATIONS_KEY } from "../src/keys";
@@ -669,7 +671,7 @@ describe("SectionToolbar in hero mode", () => {
   it("hides the border while the hero applies, without clearing it", () => {
     const section = createSectionBlock({
       backgroundImage: measured,
-      hero: { height: "image", verticalAlign: "middle" },
+      hero: { height: "image", verticalAlign: "center" },
       border: uniformBorder({ width: 2, style: "solid", color: "#ff0000" }),
     });
     const wrapper = mountToolbar(section);
@@ -684,7 +686,7 @@ describe("SectionToolbar in hero mode", () => {
       columns: "2",
       children: [[], []],
       backgroundImage: measured,
-      hero: { height: "image", verticalAlign: "middle" },
+      hero: { height: "image", verticalAlign: "center" },
     });
     const wrapper = mountToolbar(section);
     expect(

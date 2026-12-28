@@ -15,18 +15,23 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import { TemplateSchemaVersionError } from "@templatical/types";
+import { toCurrentTemplate } from "@templatical/types/internal";
 
 export const EXIT = {
   ok: 0,
   /** Structural errors, or quality issues of severity "error". */
   invalid: 1,
-  /** Bad flags, missing arguments, unreadable input. */
+  /** Bad flags or missing arguments. */
   usage: 2,
   /** An optional dependency is not installed; the message names the install. */
   missingDep: 3,
 } as const;
 
 export class UsageError extends Error {}
+
+/** A file the command cannot read, or cannot parse as the format it was told. */
+export class InputError extends Error {}
 
 export class InvalidTemplateError extends Error {
   constructor(
@@ -46,6 +51,21 @@ export class MissingDependencyError extends Error {
   }
 }
 
+/**
+ * Stored template JSON at the current `schemaVersion`, in memory. A file a
+ * newer SDK wrote, or one with an invalid `schemaVersion`, is invalid (exit 1).
+ */
+export function currentTemplate(data: unknown, file: string): unknown {
+  try {
+    return toCurrentTemplate(data);
+  } catch (error) {
+    // toCurrentTemplate throws only TemplateSchemaVersionError.
+    throw new InvalidTemplateError(
+      `${file}: ${(error as TemplateSchemaVersionError).message}`,
+    );
+  }
+}
+
 export function resolveFrom(file: string, cwd = process.cwd()): string {
   return isAbsolute(file) ? file : resolve(cwd, file);
 }
@@ -56,12 +76,12 @@ export function readTemplateFile(file: string, cwd = process.cwd()): unknown {
   try {
     raw = readFileSync(path, "utf8");
   } catch {
-    throw new UsageError(`Could not read ${file}`);
+    throw new InputError(`Could not read ${file}`);
   }
   try {
     return JSON.parse(raw);
   } catch (err) {
-    throw new UsageError(
+    throw new InputError(
       `${file} is not valid JSON: ${(err as Error).message}`,
     );
   }

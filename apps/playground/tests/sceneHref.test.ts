@@ -58,10 +58,10 @@ describe("sceneHref", () => {
   });
 
   it("sets the parameters it is given, after the pin", () => {
-    expect(sceneHref("i18n", "?shadowDom=0&locale=de", { locale: "fr" })).toBe(
-      "/scenes/i18n?shadowDom=0&locale=fr",
-    );
-    expect(sceneHref("i18n", "?locale=fr", {})).toBe("/scenes/i18n");
+    expect(
+      sceneHref("i18n", "?shadowDom=0&uiLocale=de", { uiLocale: "fr" }),
+    ).toBe("/scenes/i18n?shadowDom=0&uiLocale=fr");
+    expect(sceneHref("i18n", "?uiLocale=fr", {})).toBe("/scenes/i18n");
   });
 });
 

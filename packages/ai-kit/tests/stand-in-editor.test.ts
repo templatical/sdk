@@ -34,7 +34,10 @@ describe("createStandInEditor", () => {
       [{ op: "updateBlock", blockId: "cta", set: { text: "Try it" } }],
     ]);
     if (!result.applied) throw new Error("The update should be accepted.");
-    expect(applyOperations(editor.content, result.inverse)).toEqual(original);
+    expect(applyOperations(editor.content, result.inverse)).toEqual({
+      ...original,
+      schemaVersion: 1,
+    });
   });
 
   it("returns and records the exact engine refusal without changing content", () => {

@@ -1,0 +1,128 @@
+{
+  "name": "0 → 1 escapes the text of every table cell, and leaves other blocks alone",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "t1",
+        "type": "title",
+        "content": "Order <b>#1</b> &amp; more",
+        "level": 1
+      },
+      {
+        "id": "tb1",
+        "type": "table",
+        "hasHeaderRow": true,
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "a < b & c"
+              },
+              {
+                "id": "c2",
+                "content": "{{ price }}"
+              },
+              {
+                "id": "c3",
+                "content": "Fish > chips"
+              },
+              {
+                "id": "c4",
+                "content": "&amp; stays text"
+              },
+              {
+                "id": "c5",
+                "content": "Line one\nline two"
+              },
+              {
+                "id": "c6",
+                "content": ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cu1",
+        "type": "custom",
+        "customType": "unknown-to-the-sdk",
+        "fieldValues": {
+          "x": "<i>y</i>"
+        }
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "backgroundColor": "#ffffff",
+      "textColor": "#1a1a1a",
+      "linkUnderline": true,
+      "fontFamily": "Arial",
+      "locale": "en"
+    }
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "t1",
+        "type": "title",
+        "content": "Order <b>#1</b> &amp; more",
+        "level": 1
+      },
+      {
+        "id": "tb1",
+        "type": "table",
+        "hasHeaderRow": true,
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "a &lt; b &amp; c"
+              },
+              {
+                "id": "c2",
+                "content": "{{ price }}"
+              },
+              {
+                "id": "c3",
+                "content": "Fish &gt; chips"
+              },
+              {
+                "id": "c4",
+                "content": "&amp;amp; stays text"
+              },
+              {
+                "id": "c5",
+                "content": "Line one\nline two"
+              },
+              {
+                "id": "c6",
+                "content": ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cu1",
+        "type": "custom",
+        "customType": "unknown-to-the-sdk",
+        "fieldValues": {
+          "x": "<i>y</i>"
+        }
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "backgroundColor": "#ffffff",
+      "textColor": "#1a1a1a",
+      "linkUnderline": true,
+      "fontFamily": "Arial",
+      "locale": "en"
+    }
+  }
+}

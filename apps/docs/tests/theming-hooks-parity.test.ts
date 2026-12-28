@@ -10,9 +10,8 @@ import { describe, expect, it } from "vitest";
  *   A hook that is read but unlisted can't be found, and one that is listed
  *   but never read does nothing when set;
  * - its Dark column marks exactly the hooks with a `--tpl-user-dark-*` twin.
- *   The rest (radius, base size, font, motion, the on-primary label) apply in
- *   both modes, so a dark twin the page promised for one of them would be
- *   silently ignored;
+ *   The rest (radius, base size, font, motion) apply in both modes, so a dark
+ *   twin the page promised for one of them would be silently ignored;
  * - the config-key table lists exactly the keys of `ThemeOverrides`.
  */
 
@@ -57,21 +56,18 @@ function configKeyRows(page: string): string[] {
   return [...page.matchAll(/^\|\s*`([a-z][A-Za-z]*)`\s*\|/gm)].map((m) => m[1]);
 }
 
-function interfaceKeys(src: string, name: string): string[] {
+/** Keys of `THEME_OVERRIDE_TOKENS`, which `ThemeOverrides` is held to. */
+function tokenKeys(src: string): string[] {
   const body =
-    new RegExp(`export interface ${name} \\{([\\s\\S]*?)\\n\\}`).exec(src)?.[1] ??
-    "";
-  return [...body.matchAll(/^\s*([A-Za-z]\w*)\??:/gm)].map((m) => m[1]);
+    /export const THEME_OVERRIDE_TOKENS = \{([\s\S]*?)\n\} as const/.exec(
+      src,
+    )?.[1] ?? "";
+  return [...body.matchAll(/^\s*([A-Za-z]\w*):/gm)].map((m) => m[1]);
 }
 
 describe("guide/theming.md stays aligned with the editor's theming surface", () => {
   const { light, dark } = hooksRead(read("packages/editor/src/styles/index.css"));
-  const configKeys = interfaceKeys(
-    read("packages/types/src/config.ts"),
-    "ThemeOverrides",
-  )
-    .filter((key) => key !== "dark")
-    .sort();
+  const configKeys = tokenKeys(read("packages/types/src/theme-tokens.ts")).sort();
 
   it("reads a non-trivial theming surface (sanity check)", () => {
     // A pattern that stopped matching would make every case below compare

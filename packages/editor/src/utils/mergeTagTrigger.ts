@@ -1,8 +1,8 @@
 import {
   builtInPresetOf,
   scanSyntaxMatches,
-  type SyntaxPreset,
-} from "@templatical/types";
+} from "@templatical/types/internal";
+import { type SyntaxPreset } from "@templatical/types";
 
 /**
  * Result of a merge-tag trigger scan — the caret sits inside an open tag.

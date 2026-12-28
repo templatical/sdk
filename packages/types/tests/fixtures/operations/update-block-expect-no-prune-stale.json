@@ -1,6 +1,7 @@
 {
   "name": "updateBlock with expectNoPrune still drops entries that resolved to nothing before it",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "t1",
@@ -64,6 +65,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "t1",

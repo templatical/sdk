@@ -35,7 +35,7 @@ Struktur-spezifische Konfiguration liegt unter `LintOptions.structure`. Setzen S
 
 ```ts
 lintStructure(content, {
-  structure: { rules: { "structure.empty-column": "info" } },
+  rules: { "structure.empty-column": "info" },
 });
 ```
 

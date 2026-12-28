@@ -6,7 +6,7 @@ import { getBaseLocale } from "./index";
  * attribute and the countdown's unit labels and expired message.
  *
  * These follow the template's own `settings.locale` (the "content language"
- * field in Template Settings), NOT the editor UI's `config.locale`. A
+ * field in Template Settings), NOT the editor UI's `config.uiLocale`. A
  * German-speaking author building an English campaign must not get German
  * countdown labels in it. Author-facing placeholder prompts — title, paragraph
  * and button text — are the opposite case and live in
@@ -16,7 +16,7 @@ import { getBaseLocale } from "./index";
  *
  * The UI locale bundles are loaded one at a time by dynamic `import()`, so the
  * strings for a locale other than the active one are simply not in memory —
- * and `settings.locale` is independent of `config.locale`, so it routinely
+ * and `settings.locale` is independent of `config.uiLocale`, so it routinely
  * *is* another locale. Reading a second bundle would mean an async load on a
  * synchronous code path (`createBlock`). Six short strings per locale is a few
  * hundred bytes; a table costs less than the plumbing would.
@@ -153,7 +153,7 @@ const CANONICAL = new Map(
  * Resolve a template's content locale to a strings entry, English last.
  *
  * `settings.locale` is a free-text BCP-47 field the author types, so it arrives
- * far dirtier than `config.locale`: regions (`de-AT`), underscores (`de_DE`),
+ * far dirtier than `config.uiLocale`: regions (`de-AT`), underscores (`de_DE`),
  * stray case and whitespace, or nothing at all. Exact match first, then the
  * base language, then English — the same ladder `loadTranslations` walks, but
  * over this table rather than the bundle globs.

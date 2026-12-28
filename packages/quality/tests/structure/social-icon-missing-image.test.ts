@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createDefaultTemplateContent,
   createSectionBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   type SocialIcon,
 } from "@templatical/types";
 import { lintStructure } from "../../src";
@@ -12,7 +12,7 @@ const RULE = "structure.social-icon-missing-image";
 
 function hits(icons: SocialIcon[], options: LintOptions = {}) {
   const content = createDefaultTemplateContent();
-  const block = createSocialIconsBlock({ icons });
+  const block = createSocialBlock({ icons });
   content.blocks = [block];
   return {
     block,
@@ -20,10 +20,7 @@ function hits(icons: SocialIcon[], options: LintOptions = {}) {
   };
 }
 
-const custom = (
-  id: string,
-  imageUrl: string,
-): SocialIcon => ({
+const custom = (id: string, imageUrl: string): SocialIcon => ({
   id,
   platform: "custom",
   url: `https://example.com/${id}`,
@@ -64,8 +61,7 @@ describe(RULE, () => {
     ]);
     expect(issues[0]).toMatchObject({
       severity: "error",
-      suggestion:
-        "Add an image URL, or choose a platform or remove the icon.",
+      suggestion: "Add an image URL, or choose a platform or remove the icon.",
       reference:
         "https://docs.templatical.com/quality/structure/rule-catalog#social-icons",
     });
@@ -85,7 +81,7 @@ describe(RULE, () => {
   });
 
   it("explains in German", () => {
-    const { issues } = hits([custom("gh", "")], { locale: "de" });
+    const { issues } = hits([custom("gh", "")], { messageLocale: "de" });
     expect(issues[0].message).toBe(
       "Symbol 1 ist ein benutzerdefiniertes Symbol ohne Bild.",
     );
@@ -96,7 +92,7 @@ describe(RULE, () => {
 
   it("fires for a social block nested in a section", () => {
     const content = createDefaultTemplateContent();
-    const social = createSocialIconsBlock({
+    const social = createSocialBlock({
       icons: [custom("gh", "")],
     });
     const section = createSectionBlock();
@@ -113,15 +109,13 @@ describe(RULE, () => {
 
     it("lowers to warning", () => {
       const { issues } = hits(blank(), {
-        structure: { rules: { [RULE]: "warning" } },
+        rules: { [RULE]: "warning" },
       });
       expect(issues[0].severity).toBe("warning");
     });
 
     it("turns off", () => {
-      expect(
-        hits(blank(), { structure: { rules: { [RULE]: "off" } } }).issues,
-      ).toEqual([]);
+      expect(hits(blank(), { rules: { [RULE]: "off" } }).issues).toEqual([]);
     });
 
     it("is silent when linting is disabled", () => {

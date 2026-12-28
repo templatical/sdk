@@ -6,7 +6,7 @@ import {
   getMessages,
   SUPPORTED_MESSAGE_LOCALES,
 } from "../src/accessibility/messages";
-import { ACCESSIBILITY_RULES } from "../src";
+import { ACCESSIBILITY_RULES } from "../src/internal";
 import type { PluralString } from "@templatical/types";
 import { formatMessagePair } from "../src/format-message";
 import {

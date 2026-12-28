@@ -26,7 +26,7 @@ function mountSection(block: SectionBlock) {
   return { wrapper, editor };
 }
 
-const HERO = { height: "image", verticalAlign: "middle" } as const;
+const HERO = { height: "image", verticalAlign: "center" } as const;
 
 describe("SectionBlock hero image hint", () => {
   it("prompts for an image on a hero that has none", () => {

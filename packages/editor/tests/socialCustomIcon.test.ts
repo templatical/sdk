@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { flushPromises } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
-import { createSocialIconsBlock } from "@templatical/types";
-import type { SocialIconSize, SocialIconsBlock } from "@templatical/types";
-import SocialIconsBlockView from "../src/components/blocks/SocialIconsBlock.vue";
+import { createSocialBlock } from "@templatical/types";
+import type { SocialIconSize, SocialBlock } from "@templatical/types";
+import SocialBlockView from "../src/components/blocks/SocialBlock.vue";
 import SocialCustomIconImage from "../src/components/blocks/SocialCustomIconImage.vue";
 import SocialCustomIconFields from "../src/components/toolbar/SocialCustomIconFields.vue";
 import SocialIconSvg from "../src/components/blocks/SocialIconSvg.vue";
@@ -13,10 +13,10 @@ import { IMAGE_URL_RESOLVER_KEY } from "../src/keys";
 import { mountEditor } from "./helpers/mount";
 
 function socialBlock(
-  icons: SocialIconsBlock["icons"],
+  icons: SocialBlock["icons"],
   iconSize: SocialIconSize = "medium",
-): SocialIconsBlock {
-  return createSocialIconsBlock({
+): SocialBlock {
+  return createSocialBlock({
     icons,
     iconSize,
     iconStyle: "circle",
@@ -27,7 +27,7 @@ function socialBlock(
 describe("custom social icons on the canvas", () => {
   it("draws a custom image at each icon size between built-in icons", () => {
     for (const iconSize of ["small", "medium", "large"] as const) {
-      const wrapper = mountEditor(SocialIconsBlockView, {
+      const wrapper = mountEditor(SocialBlockView, {
         props: {
           viewport: "desktop",
           block: socialBlock(
@@ -72,7 +72,7 @@ describe("custom social icons on the canvas", () => {
   });
 
   it("uses an empty alt when the custom icon has none", () => {
-    const wrapper = mountEditor(SocialIconsBlockView, {
+    const wrapper = mountEditor(SocialBlockView, {
       props: {
         viewport: "desktop",
         block: socialBlock([
@@ -90,7 +90,7 @@ describe("custom social icons on the canvas", () => {
   });
 
   it("shows a placeholder of the icon size when imageUrl is empty", () => {
-    const wrapper = mountEditor(SocialIconsBlockView, {
+    const wrapper = mountEditor(SocialBlockView, {
       props: {
         viewport: "desktop",
         block: socialBlock(
@@ -136,7 +136,7 @@ describe("custom social icons on the canvas", () => {
         alt: "Logo",
       },
     ]);
-    const wrapper = mountEditor(SocialIconsBlockView, {
+    const wrapper = mountEditor(SocialBlockView, {
       props: { block, viewport: "desktop" },
       provides: {
         [IMAGE_URL_RESOLVER_KEY]: createImageUrlResolver(resolve),
@@ -200,7 +200,7 @@ describe("custom social icons on the canvas", () => {
 
   it("shows the placeholder for a merge-tag imageUrl and does not resolve it", async () => {
     const resolve = vi.fn(async (src: string) => `blob:preview/${src}`);
-    const wrapper = mountEditor(SocialIconsBlockView, {
+    const wrapper = mountEditor(SocialBlockView, {
       props: {
         viewport: "desktop",
         block: socialBlock([

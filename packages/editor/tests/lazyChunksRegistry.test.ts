@@ -17,6 +17,7 @@ describe("the lazy chunk registry", () => {
       "restoreVersionDialogChunk",
       "saveBlockDialogChunk",
       "savedBlocksBrowserChunk",
+      "tableCellEditorChunk",
       "testEmailModalChunk",
       "titleEditorChunk",
     ]);

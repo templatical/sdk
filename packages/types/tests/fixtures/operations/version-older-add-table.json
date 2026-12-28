@@ -1,0 +1,54 @@
+{
+  "name": "older addBlock table payload is migrated",
+  "content": {
+    "schemaVersion": 1,
+    "blocks": [],
+    "settings": {}
+  },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "addBlock",
+      "block": {
+        "id": "tb2",
+        "type": "table",
+        "rows": [
+          {
+            "id": "r2",
+            "cells": [
+              {
+                "id": "c2",
+                "content": "Tea & cake"
+              }
+            ]
+          }
+        ]
+      },
+      "parent": null,
+      "after": null
+    }
+  ],
+  "result": {
+    "content": {
+      "schemaVersion": 1,
+      "blocks": [
+        {
+          "id": "tb2",
+          "type": "table",
+          "rows": [
+            {
+              "id": "r2",
+              "cells": [
+                {
+                  "id": "c2",
+                  "content": "Tea &amp; cake"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "settings": {}
+    }
+  }
+}

@@ -1,6 +1,6 @@
 ---
 title: Translation
-description: Connect init({ translation }) to a TranslationProvider for masked field translation, or serve POST /templates/{template}/translate with the AI kit and check it with runTranslationConformance.
+description: Connect init({ translation }) to a TranslationProvider for masked field translation, or serve POST /templates/{template}/ai/translate with the AI kit and check it with runTranslationConformance.
 ---
 
 # Translation
@@ -17,7 +17,7 @@ import { createHttpTranslationProvider } from "@templatical/ai-kit/client";
 const editor = await init({
   container: "#editor",
   localization: { locales: ["en", "de"], doNotTranslate: ["Sable"] },
-  translation: createHttpTranslationProvider({ url: "/api" }),
+  translation: createHttpTranslationProvider({ baseUrl: "/api" }),
 });
 ```
 
@@ -31,7 +31,7 @@ For a static page without a bundler, mount from the CDN as in the [Quick Start](
 
 `TranslationRequest.fields` contains 1–50 fields, with at most 20,000 UTF-16 units (`text.length`) together. IDs are `<blockId>/<path>` or `settings/<path>`. `sourceLocale` is the default; `targetLocale` is the selected version. `templateId` is the loaded template's id or `null`. The kit validates unique nonempty ids and locale tags. A result may be partial; omitted fields keep their previous value, and the editor ignores unknown ids.
 
-Only title and paragraph `content` use `format: "html"`; every other eligible field uses `"text"`. HTML blocks are excluded from Translate and remain editable by hand. Empty defaults, `set` overrides and hidden blocks are excluded too.
+Title and paragraph `content` and each table cell's `content` use `format: "html"`; every other eligible field uses `"text"`. HTML blocks are excluded from Translate and remain editable by hand. Empty defaults, `set` overrides and hidden blocks are excluded too.
 
 The editor masks whole merge/logic chips in HTML, and raw tags matched by the active syntax in either format. Text content uses `<x id="n"/>`; HTML attribute values use `__xn__`, sharing ids from 1 in source order per field. Return each id exactly once, in either accepted form; `<x id="n"></x>` is also accepted. Placeholders may move for word order. Missing, duplicate or extra ids keep the old value and report `tags_changed`. Existing translations are masked with source token ids. If their tags no longer match, the old translation is not sent and the field is translated from the current default. `localeStrings` retains its masked current source and `sourceHash`, omitting `text`; coverage alone selects gaps or all fields. Returned HTML goes through the editor’s DOMPurify-based `sanitizeHtml` with tokens protected, then original tags are restored byte for byte. The pure helpers do not sanitize HTML; headless callers own that step.
 
@@ -55,13 +55,13 @@ Calls run sequentially. On `content_too_large` the editor halves the batch and r
 | `content_too_large` | 413 | Retry with fewer fields |
 | `translation_failed` | 502 | No valid translation result |
 
-Reject with a readable message and one of these string `code` values, for example `new SdkError("Translation is unavailable.", 502, "translation_failed")` from `@templatical/types`. The editor recognizes codes across bundles, including an integrator's own `SdkError`; it does not require the same class instance. Reject an abort with `AbortError`. The editor-local `translation_running` rejects a second run while one is active; it is not a `TranslationErrorCode` or a wire route error. Malformed requests to the kit return 422 `{ message }` without a code.
+Reject with a readable message and one of these string `code` values, for example `new SdkError("Translation is unavailable.", { statusCode: 502, code: "translation_failed" })` from `@templatical/types`. The editor recognizes codes across bundles, including an integrator's own `SdkError`; it does not require the same class instance. Reject an abort with `AbortError`. The editor-local `translation_running` rejects a second run while one is active; it is not a `TranslationErrorCode` or a wire route error. Malformed requests to the kit return 422 `{ message }`.
 
 ## HTTP wire
 
-`createHttpTranslationProvider({ url, headers?, fetch? })` uses a base `url`, an optional `headers: () => Record<string, string> | Promise<Record<string, string>>`, and optional `fetch: typeof fetch`. Keep service credentials on your backend; use `headers` for your application's authentication.
+`createHttpTranslationProvider({ baseUrl, headers?, credentials?, fetch? })` shares `baseUrl`, `headers` and `credentials` with `createHttpAiProvider`, and adds `fetch` (it has no `features`): a `baseUrl`, optional `headers` (`Record<string, string>` or a function returning one, async allowed, called per request), optional `credentials` (`fetch`'s, for cookie auth) and an optional `fetch: typeof fetch`. The options type is `HttpTranslationProviderOptions`. Keep service credentials on your backend; use `headers` for your application's authentication.
 
-The route name is `translate`: `POST /templates/{template}/translate`, relative to `url`. Use `_` for `{template}` when `templateId` is `null`. The JSON body is the full `TranslationRequest`, and 200 returns `TranslationResult` as JSON. Requests and responses carry `Templatical-AI-Wire: 1`; this route uses no SSE and needs no session header. Errors use `{ message, code, ...details }` with the status above. Cross-origin servers allow `Templatical-AI-Wire`, `Content-Type` and their auth header, and expose `Templatical-AI-Wire`.
+The route name is `translate`: `POST /templates/{template}/ai/translate`, relative to `baseUrl`. Use `_` for `{template}` when `templateId` is `null`. The JSON body is the full `TranslationRequest`, and 200 returns `TranslationResult` as JSON. Requests and responses carry `Templatical-AI-Wire: 1`; this route uses no SSE and needs no session header. Errors use `{ message, code, ...details }` with the status above. Cross-origin servers allow `Templatical-AI-Wire`, `Content-Type` and their auth header, and expose `Templatical-AI-Wire`.
 
 ## Server implementation
 

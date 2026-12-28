@@ -74,9 +74,36 @@ describe("parseArgs", () => {
     expect(args.flags.ops).toBe("operations.json");
   });
 
-  it("keeps an explicit empty operand", () => {
-    expect(parseArgs(["edit", "t.json", "--op", ""]).flags.op).toBe("");
-    expect(parseArgs(["edit", "t.json", "--op="]).flags.op).toBe("");
+  it("rejects an empty value for every flag that takes one", () => {
+    expect(() => parseArgs(["schema", "--out="])).toThrow(
+      new UsageError("--out needs a value."),
+    );
+    expect(() => parseArgs(["schema", "--out", ""])).toThrow(
+      new UsageError("--out needs a value."),
+    );
+    expect(() => parseArgs(["render", "x.json", "-o="])).toThrow(
+      new UsageError("-o needs a value."),
+    );
+    expect(() => parseArgs(["edit", "t.json", "--cwd="])).toThrow(
+      new UsageError("--cwd needs a value."),
+    );
+    expect(() => parseArgs(["render", "x.json", "--format="])).toThrow(
+      new UsageError("--format needs a value."),
+    );
+    expect(() => parseArgs(["live", "--port="])).toThrow(
+      new UsageError("--port needs a value."),
+    );
+    expect(() => parseArgs(["validate", "t.json", "--locale="])).toThrow(
+      new UsageError("--locale needs a value."),
+    );
+    expect(() => parseArgs(["edit", "t.json", "--op="])).toThrow(
+      new UsageError("--op needs a value."),
+    );
+    expect(() => parseArgs(["edit", "t.json", "--op", ""])).toThrow(
+      new UsageError("--op needs a value."),
+    );
+    // Not a value flag: the suffix is recorded, including when it is empty.
+    expect(parseArgs(["live", "--no-open="]).flags["no-open"]).toBe("");
   });
 
   it("records a trailing localization flag as present without a value", () => {

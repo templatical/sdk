@@ -86,6 +86,24 @@ describe("CountdownToolbar", () => {
     expect(wrapper.emitted("update")?.[0]?.[0]).toEqual({ showDays: false });
   });
 
+  it("shows and writes the digit background as digitBackgroundColor", async () => {
+    const wrapper = mountToolbar({
+      digitColor: "#000001",
+      labelColor: "#000002",
+      digitBackgroundColor: "#abcdef",
+    });
+
+    const pickers = wrapper
+      .findAllComponents({ name: "ColorPicker" })
+      .filter((picker) => picker.props("modelValue") === "#abcdef");
+    expect(pickers).toHaveLength(1);
+
+    await pickers[0].trigger("click");
+    expect(wrapper.emitted("update")?.at(-1)?.[0]).toEqual({
+      digitBackgroundColor: "#111111",
+    });
+  });
+
   it("writes separator, sizes, colours, labels, expiry and hide-on-expiry", async () => {
     const wrapper = mountToolbar();
 

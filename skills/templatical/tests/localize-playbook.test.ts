@@ -137,7 +137,7 @@ describe("localization agent path", () => {
       "unmaskTags",
       "the old default keeps its own current copy",
       "before the change",
-      "`locked_by_others`",
+      "`template_locked`",
       "unless that hash equals the promoted value",
       "setting each entry's `text`",
       "shows an icon whose tooltip and accessible name give the label",
@@ -181,7 +181,7 @@ describe("localization agent path", () => {
     expect(version).toContain("**The CLI pin can be older than the install.**");
     expect(version).toContain("`@templatical/template-tools@<installed>`");
     expect(read("reference/validate.md")).toContain(
-      "each `{ blockId, ruleId, severity, message, suggestion, reference }`",
+      "each `{ blockId, ruleId, category, severity, message, suggestion, reference }`",
     );
     const rules = read("reference/rules.md");
     expect(rules).toMatch(/ids? must not contain `\.` or `\/`/);
@@ -207,7 +207,7 @@ describe("localization agent path", () => {
         "out of date",
         "nothing flags",
         "HTML blocks by hand",
-        "locked_by_others",
+        "template_locked",
         "translated from exactly the promoted German text",
         "settings.locales contains en",
       ],

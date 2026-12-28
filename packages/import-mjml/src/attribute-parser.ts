@@ -5,9 +5,11 @@ import type {
   BackgroundSize,
   BorderRadiusValue,
   BorderSideValue,
+  HeroVerticalAlign,
   SectionHero,
   SpacingValue,
 } from "@templatical/types";
+import { parseColor as parseSharedColor } from "@templatical/types/internal";
 
 /**
  * Parses a px-like MJML attribute value (`"12px"`, `"12"`, `12`) into a rounded
@@ -22,79 +24,20 @@ export function parsePxValue(value: string | number | undefined): number {
   return match ? Math.round(parseFloat(match[1])) : 0;
 }
 
-const NAMED_COLORS: Record<string, string> = {
-  black: "#000000",
-  white: "#ffffff",
-  red: "#ff0000",
-  green: "#008000",
-  blue: "#0000ff",
-  yellow: "#ffff00",
-  cyan: "#00ffff",
-  magenta: "#ff00ff",
-  gray: "#808080",
-  grey: "#808080",
-  silver: "#c0c0c0",
-  maroon: "#800000",
-  olive: "#808000",
-  lime: "#00ff00",
-  aqua: "#00ffff",
-  teal: "#008080",
-  navy: "#000080",
-  fuchsia: "#ff00ff",
-  purple: "#800080",
-  orange: "#ffa500",
-  pink: "#ffc0cb",
-};
-
-function rgbToHex(r: number, g: number, b: number): string {
-  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
-  const hex = (n: number) => clamp(n).toString(16).padStart(2, "0");
-  return `#${hex(r)}${hex(g)}${hex(b)}`;
-}
-
 /**
- * Normalizes a colour value to a 6-digit lowercase hex string.
- *
- * Returns `""` for transparent/inherit/none and for anything unrecognised.
- * The empty string is the block model's "unset" — the colour pickers clear to
- * it — so returning it is meaningfully different from returning a default.
+ * Read an MJML colour. Unset, transparent and unrecognised values use the
+ * importer's existing empty-string fallback.
  */
 export function parseColor(value: string | undefined): string {
-  if (!value) return "";
-  const trimmed = value.trim().toLowerCase();
-  if (trimmed === "transparent" || trimmed === "inherit" || trimmed === "none")
-    return "";
-
-  if (/^#[0-9a-f]{6}$/.test(trimmed)) return trimmed;
-
-  if (/^#[0-9a-f]{3}$/.test(trimmed)) {
-    const r = trimmed[1];
-    const g = trimmed[2];
-    const b = trimmed[3];
-    return `#${r}${r}${g}${g}${b}${b}`;
-  }
-
-  const rgbMatch = trimmed.match(
-    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[\d.]+\s*)?\)$/,
-  );
-  if (rgbMatch) {
-    return rgbToHex(
-      parseInt(rgbMatch[1], 10),
-      parseInt(rgbMatch[2], 10),
-      parseInt(rgbMatch[3], 10),
-    );
-  }
-
-  if (NAMED_COLORS[trimmed]) return NAMED_COLORS[trimmed];
-
-  return "";
+  const parsed = parseSharedColor(value);
+  return parsed.kind === "color" ? parsed.value : "";
 }
 
 /**
  * A CSS colour's opacity from 0 to 1: the alpha of a hex (`#rgba`,
  * `#rrggbbaa`) or functional (`rgba()`, `hsl(… / 50%)`, `hwb(… / 0)`) colour, 0 for
- * `transparent`, and 1 for anything else. `parseColor` drops the alpha, so
- * ask this before it.
+ * `transparent`, and 1 for anything else. The divider's drawn check retains
+ * its wider support for hsl()/hwb() alpha.
  */
 export function colorOpacity(value: string | undefined): number {
   if (!value) return 1;
@@ -149,6 +92,7 @@ function alphaComponent(args: string): string | undefined {
 
 /** Whether a CSS colour paints nothing: an opacity of 0 or below. */
 export function isTransparentColor(value: string | undefined): boolean {
+  if (parseSharedColor(value).kind === "transparent") return true;
   return colorOpacity(value) <= 0;
 }
 
@@ -582,7 +526,12 @@ export interface ReadHero {
   notes: string[];
 }
 
-const HERO_ALIGNS = ["top", "middle", "bottom"] as const;
+/** mj-hero's `vertical-align` values; it names the centre `middle`. */
+const HERO_ALIGNS: Readonly<Record<string, HeroVerticalAlign>> = {
+  top: "top",
+  middle: "center",
+  bottom: "bottom",
+};
 
 const HERO_DROPPED_ATTRIBUTES = [
   "inner-padding",
@@ -650,9 +599,12 @@ export function readMjmlHero(
     : null;
 
   const rawAlign = read("vertical-align")?.trim();
-  const verticalAlign =
-    HERO_ALIGNS.find((align) => align === rawAlign?.toLowerCase()) ?? "top";
-  if (rawAlign && verticalAlign !== rawAlign.toLowerCase()) {
+  const alignKey = rawAlign?.toLowerCase();
+  const known = alignKey !== undefined && Object.hasOwn(HERO_ALIGNS, alignKey);
+  const verticalAlign: HeroVerticalAlign = known
+    ? HERO_ALIGNS[alignKey]
+    : "top";
+  if (rawAlign && !known) {
     notes.push(
       `${label} vertical-align "${rawAlign}" has no Templatical equivalent; imported as "top".`,
     );

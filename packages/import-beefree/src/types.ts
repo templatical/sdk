@@ -20,24 +20,24 @@ export interface BeeFreeTemplate {
   /** Read only when `page.head` is absent; Beefree saves the head on the page. */
   head?: BeeFreeHead;
   language?: { label?: string; value: string };
-  page: BeeFreeePage;
+  page: BeeFreePage;
   comments?: Record<string, unknown>;
 }
 
-export interface BeeFreeePage {
+export interface BeeFreePage {
   /** Where the Beefree editor's saved JSON keeps the preheader and its translations. */
   head?: BeeFreeHead;
   language?: { label?: string; value: string };
   title?: string;
   description?: string;
-  rows: BeeFreeeRow[];
-  body?: BeeFreeeBody;
+  rows: BeeFreeRow[];
+  body?: BeeFreeBody;
 }
 
-export interface BeeFreeeBody {
+export interface BeeFreeBody {
   language?: { label?: string; value: string };
   type?: string;
-  webFonts?: BeeFreeeWebFont[];
+  webFonts?: BeeFreeWebFont[];
   content?: {
     style?: Record<string, string>;
     computedStyle?: Record<string, string>;
@@ -47,19 +47,19 @@ export interface BeeFreeeBody {
   };
 }
 
-export interface BeeFreeeWebFont {
+export interface BeeFreeWebFont {
   name: string;
   fontFamily?: string;
   url?: string;
 }
 
-export interface BeeFreeeRow {
+export interface BeeFreeRow {
   uuid?: string;
   type?: string;
   locked?: boolean;
   synced?: boolean;
   empty?: boolean;
-  columns: BeeFreeeColumn[];
+  columns: BeeFreeColumn[];
   container?: {
     style?: Record<string, string>;
   };
@@ -69,22 +69,22 @@ export interface BeeFreeeRow {
   };
 }
 
-export interface BeeFreeeColumn {
+export interface BeeFreeColumn {
   uuid?: string;
   "grid-columns"?: number;
   style?: Record<string, string>;
-  modules: BeeFreeeModule[];
+  modules: BeeFreeModule[];
 }
 
-export interface BeeFreeeModule {
+export interface BeeFreeModule {
   translations?: BeeFreeTranslations;
   type: string;
   locked?: boolean;
   uuid?: string;
-  descriptor: BeeFreeeModuleDescriptor;
+  descriptor: BeeFreeModuleDescriptor;
 }
 
-export interface BeeFreeeModuleDescriptor {
+export interface BeeFreeModuleDescriptor {
   style?: Record<string, string>;
   /** Phone overrides of `style` (padding, font size, alignment); reported as dropped. */
   mobileStyle?: Record<string, unknown>;
@@ -94,38 +94,38 @@ export interface BeeFreeeModuleDescriptor {
    * every reader checks the type it needs.
    */
   computedStyle?: Record<string, unknown>;
-  text?: BeeFreeeTextContent;
-  paragraph?: BeeFreeeTextContent;
-  heading?: BeeFreeeHeadingContent;
-  list?: BeeFreeeTextContent;
-  image?: BeeFreeeImageContent;
-  button?: BeeFreeeButtonContent;
-  divider?: BeeFreeeeDividerContent;
-  spacer?: BeeFreeeSpacerContent;
-  html?: BeeFreeeHtmlContent;
+  text?: BeeFreeTextContent;
+  paragraph?: BeeFreeTextContent;
+  heading?: BeeFreeHeadingContent;
+  list?: BeeFreeTextContent;
+  image?: BeeFreeImageContent;
+  button?: BeeFreeButtonContent;
+  divider?: BeeFreeDividerContent;
+  spacer?: BeeFreeSpacerContent;
+  html?: BeeFreeHtmlContent;
   /** Social icons for the Social module, icon items for the Icons module. */
-  iconsList?: BeeFreeeSocialContent | BeeFreeeIconsContent;
-  video?: BeeFreeeVideoContent;
+  iconsList?: BeeFreeSocialContent | BeeFreeIconsContent;
+  video?: BeeFreeVideoContent;
   /** The Menu module's items; its style is `style` and `computedStyle`. */
-  menuItemsList?: BeeFreeeMenuItemsList;
-  table?: BeeFreeeTableContent;
+  menuItemsList?: BeeFreeMenuItemsList;
+  table?: BeeFreeTableContent;
 }
 
-export interface BeeFreeeTextContent {
+export interface BeeFreeTextContent {
   translations?: BeeFreeTranslations;
   style?: Record<string, string>;
   computedStyle?: Record<string, string>;
   html: string;
 }
 
-export interface BeeFreeeHeadingContent {
+export interface BeeFreeHeadingContent {
   translations?: BeeFreeTranslations;
   title?: string;
   text?: string;
   style?: Record<string, string>;
 }
 
-export interface BeeFreeeImageContent {
+export interface BeeFreeImageContent {
   translations?: BeeFreeTranslations;
   src: string;
   /** Per-recipient image source; `src` is its editor preview fallback. */
@@ -143,35 +143,35 @@ export interface BeeFreeeImageContent {
   style?: Record<string, string>;
 }
 
-export interface BeeFreeeButtonContent {
+export interface BeeFreeButtonContent {
   translations?: BeeFreeTranslations;
   label: string;
   href?: string;
   style?: Record<string, string>;
 }
 
-export interface BeeFreeeeDividerContent {
+export interface BeeFreeDividerContent {
   style?: Record<string, string>;
 }
 
-export interface BeeFreeeSpacerContent {
+export interface BeeFreeSpacerContent {
   style?: Record<string, string>;
 }
 
-export interface BeeFreeeHtmlContent {
+export interface BeeFreeHtmlContent {
   html: string;
 }
 
-export interface BeeFreeeSocialContent {
-  icons: BeeFreeeSocialIcon[];
+export interface BeeFreeSocialContent {
+  icons: BeeFreeSocialIcon[];
 }
 
-export interface BeeFreeeIconsContent {
-  icons: BeeFreeeIconItem[];
+export interface BeeFreeIconsContent {
+  icons: BeeFreeIconItem[];
 }
 
 /** An item of the Icons module (`mailup-bee-newsletter-modules-icons`). */
-export interface BeeFreeeIconItem {
+export interface BeeFreeIconItem {
   /** The icon's image URL. */
   image?: string;
   alt?: string;
@@ -185,7 +185,7 @@ export interface BeeFreeeIconItem {
   height?: string;
 }
 
-export interface BeeFreeeSocialIcon {
+export interface BeeFreeSocialIcon {
   image?: {
     title?: string;
     src?: string;
@@ -208,7 +208,7 @@ export interface BeeFreeeSocialIcon {
  * The width is the module's `style.width` / `computedStyle.width` and the
  * alignment its `computedStyle.class`.
  */
-export interface BeeFreeeVideoContent {
+export interface BeeFreeVideoContent {
   translations?: BeeFreeTranslations;
   src: string;
   /** `thumbnail` carries `thumbSrc`; `embedded` and `custom` play in place. */
@@ -227,22 +227,22 @@ export interface BeeFreeeVideoContent {
 }
 
 /** The Menu module's `menuItemsList` (`IPluginModuleMenu` in `bee.ts`). */
-export interface BeeFreeeMenuItemsList {
+export interface BeeFreeMenuItemsList {
   translations?: BeeFreeTranslations;
-  items: BeeFreeeMenuItem[];
+  items: BeeFreeMenuItem[];
 }
 
-export interface BeeFreeeMenuItem {
+export interface BeeFreeMenuItem {
   text: string;
   link?: { href?: string; target?: string; title?: string };
 }
 
 /** The Table module's `table` (`IPluginModuleTable` in `bee.ts`). */
-export interface BeeFreeeTableContent {
+export interface BeeFreeTableContent {
   content?: {
     /** Header rows; Beefree writes one, or none when the header is off. */
-    headers?: BeeFreeeTableRow[];
-    rows?: BeeFreeeTableRow[];
+    headers?: BeeFreeTableRow[];
+    rows?: BeeFreeTableRow[];
   };
   /** Body text style and the `border-{top,right,bottom,left}` shorthands. */
   style?: Record<string, string>;
@@ -250,58 +250,22 @@ export interface BeeFreeeTableContent {
   computedStyle?: Record<string, string>;
 }
 
-export interface BeeFreeeTableRow {
-  cells: BeeFreeeTableCell[];
+export interface BeeFreeTableRow {
+  cells: BeeFreeTableCell[];
 }
 
-export interface BeeFreeeTableCell {
+export interface BeeFreeTableCell {
   html?: string;
 }
 
 /**
- * Conversion status for each module in the import report.
+ * The report types are the shared contract in `@templatical/types`,
+ * re-exported here for callers and for this package's own imports.
+ * `customFonts` lists web fonts from `page.body.webFonts` that carry a URL.
  */
-export type ConversionStatus =
-  "converted" | "approximated" | "html-fallback" | "skipped";
-
-/**
- * A single entry in the import report.
- */
-export interface ImportReportEntry {
-  beeFreeModuleType: string;
-  templaticalBlockType: string | null;
-  status: ConversionStatus;
-  note?: string;
-}
-
-/**
- * The full import report returned alongside the converted template.
- */
-export interface ImportReport {
-  entries: ImportReportEntry[];
-  warnings: string[];
-  summary: {
-    total: number;
-    converted: number;
-    approximated: number;
-    htmlFallback: number;
-    skipped: number;
-  };
-}
-
-/**
- * The result of a Beefree import operation.
- */
-export interface ImportResult {
-  content: import("@templatical/types").TemplateContent;
-  report: ImportReport;
-  /**
-   * Web fonts to load, taken from `page.body.webFonts` entries that carry a
-   * URL. A host passes them to the editor's `fonts.customFonts` and to
-   * `render`. System stacks and `inherit` are left out. On a
-   * `fonts.googleapis.com` `/css` or `/css2` URL, a family that names no
-   * styles is requested with regular, bold and both italics; any other URL
-   * is kept as written.
-   */
-  customFonts: import("@templatical/types").CustomFont[];
-}
+export type {
+  ConversionStatus,
+  ImportReport,
+  ImportReportEntry,
+  ImportResult,
+} from "@templatical/types";

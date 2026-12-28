@@ -9,15 +9,15 @@ import {
   createVideoBlock,
 } from '@templatical/types';
 import type { Block, TemplateContent } from '@templatical/types';
-import {
-  RenderContext,
-  UNRENDERABLE_MARKER_PREFIX,
-  renderBlock,
-  renderToMjml,
-  renderUnrenderableBlock,
-} from '../src';
+import { UNRENDERABLE_MARKER_PREFIX, renderBlock, renderToMjml, renderUnrenderableBlock } from '../src';
+import { RenderContext } from '../src/render-context';
 
-const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: 'Arial, sans-serif',
+  allowHtmlBlocks: true,
+});
 
 function makeContent(blocks: Block[]): TemplateContent {
   return { ...createDefaultTemplateContent(), blocks };
@@ -103,8 +103,15 @@ describe('blockRenderers overrides', () => {
 
   it('an override owns the hidden-on-all-viewports decision', () => {
     const hidden = createVideoBlock({ visibility: { desktop: false, mobile: false } });
-    const overrideCtx = new RenderContext(600, [], 'Arial, sans-serif', true, new Map(), undefined, {
-      video: () => '<mj-text>rendered anyway</mj-text>',
+    const overrideCtx = new RenderContext({
+      containerWidth: 600,
+      customFonts: [],
+      defaultFallback: 'Arial, sans-serif',
+      allowHtmlBlocks: true,
+      customBlockHtml: new Map(),
+      blockRenderers: {
+        video: () => '<mj-text>rendered anyway</mj-text>',
+      },
     });
 
     // The built-in video renderer returns '' for this block; the override is

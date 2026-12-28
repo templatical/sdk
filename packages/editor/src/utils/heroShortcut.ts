@@ -7,9 +7,10 @@ import {
   type SectionBlock,
   type TitleBlock,
 } from "@templatical/types";
+import type { PaletteEntry } from "./resolvePaletteBlocks";
 
 /** The Hero palette entry's id: a shortcut to a hero-mode section, not a block type. */
-export const HERO_PALETTE_TYPE = "hero";
+export const HERO_PALETTE_TYPE = "hero" as const satisfies PaletteEntry;
 
 /** The fill the starter hero shows until it has an image, and with images off. */
 const HERO_FALLBACK_COLOR = "#1f2937";
@@ -44,7 +45,7 @@ export function createHeroSection(
   return createSectionBlock({
     columns: "1",
     children: [[title, paragraph, button]],
-    hero: { height: "image", verticalAlign: "middle" },
+    hero: { height: "image", verticalAlign: "center" },
     styles: {
       padding: { top: 48, right: 24, bottom: 48, left: 24 },
       backgroundColor: HERO_FALLBACK_COLOR,

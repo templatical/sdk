@@ -1,13 +1,15 @@
 import {
   decodeHtmlEntities,
-  localeCoverage,
-  readPath,
+  isTranslatableHtmlPath,
   replaceMergeTagSpans,
   resolveSyntax,
   scanSyntaxMatches,
+} from "@templatical/types/internal";
+import {
+  localeCoverage,
+  readPath,
   SETTINGS_TRANSLATABLE_FIELDS,
   translatableFields,
-  TRANSLATABLE_HTML_FIELDS,
   type Block,
   type SyntaxPreset,
   type TemplateContent,
@@ -35,8 +37,7 @@ function textFields(
         field,
         target: block,
         format:
-          block.type === "html" ||
-          TRANSLATABLE_HTML_FIELDS[block.type]?.includes(field)
+          block.type === "html" || isTranslatableHtmlPath(block.type, field)
             ? "html"
             : "text",
       });
@@ -150,7 +151,7 @@ const stale: Rule = {
 const mergeTagsDiffer: Rule = {
   meta: {
     id: "localization.merge-tags-differ",
-    severity: "warning",
+    severity: "error",
     reference:
       "https://docs.templatical.com/guide/localized-templates#merge-tags",
   },

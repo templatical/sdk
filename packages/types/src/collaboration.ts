@@ -1,26 +1,28 @@
 import { SdkError } from "./config";
 import type { Operation, OperationErrorCode } from "./operations";
 
+/** Why a writer produced a batch. */
+export type BatchOrigin = "edit" | "undo" | "redo" | "ai" | "migration";
+
 /** A batch an editor submits. */
 export interface OperationBatch {
   /** A UUID the editor generates; resubmitting the same id applies it once. */
   batchId: string;
   /** The last revision the editor had confirmed when it sent the batch. */
   baseRevision: number;
+  /** Template schema version in which the operation payloads were written. */
+  schemaVersion: number;
   /** 1–100 operations, applied in order and all or nothing. */
   ops: Operation[];
-  /**
-   * `"ai"` when an AI turn produced the batch: the editor applied the
-   * operations an `AiProvider` handed it. A backend may broadcast the batch
-   * with `actor.type: "ai"` (the same user and session), and the other
-   * editors then name it "AI (for Ada)". Absent on every other batch.
-   */
-  origin?: "ai";
+  /** Why the batch was written. An `ai` batch may be broadcast with an AI actor. */
+  origin: BatchOrigin;
 }
 
 /** Who made a change. */
+export type ActorType = "user" | "guest" | "mcp" | "api" | "ai";
+
 export interface CollaborationActor {
-  type: "user" | "guest" | "mcp" | "api" | "ai";
+  type: ActorType;
   /**
    * The user id, `guest:{sessionId}` for a guest, `null` for `api`. For `mcp`,
    * the id of the user the agent acts for; for `ai`, of the user who asked.
@@ -46,6 +48,8 @@ export interface CollaborationActor {
 export interface RevisionedBatch {
   revision: number;
   batchId: string;
+  schemaVersion: number;
+  origin: BatchOrigin;
   actor: CollaborationActor;
   ops: Operation[];
   createdAt?: string;
@@ -55,9 +59,9 @@ export interface RevisionedBatch {
 export interface CollaborationMember {
   sessionId: string;
   /** `null` for a guest. */
-  userId: string | null;
+  id: string | null;
   name: string;
-  type: "user" | "guest";
+  type: Extract<ActorType, "user" | "guest">;
   avatarUrl?: string;
   /** A CSS colour the backend picks, so it is the same on every screen. */
   color: string;
@@ -66,7 +70,7 @@ export interface CollaborationMember {
 /** Who holds a lock. */
 export interface BlockLockHolder {
   sessionId: string;
-  type: "user" | "guest" | "mcp";
+  type: Extract<ActorType, "user" | "guest" | "mcp">;
   /** The user id, or `guest:{sessionId}`. */
   id: string;
   name: string;
@@ -99,34 +103,37 @@ function defaultStatus(code: CollaborationConflictCode): number {
 /**
  * A refusal from a collaboration backend. `submit` rejects with one when the
  * batch conflicts (409, or 422 for `invalid_operation`) or is too large (413,
- * `content_too_large`), `acquireLock` with `lock_held`, `renewLock` with
- * `lock_lost`. The editor reads only `code`, `holder` and `holders`, so any
+ * `content_too_large`), `locks.acquire` with `block_locked`, `locks.renew`
+ * with `lock_lost`. The editor reads only `code`, `holder` and `holders`, so any
  * error carrying those works the same.
  */
 export class CollaborationConflict extends SdkError {
   declare readonly code: CollaborationConflictCode;
   /** The operation the backend refused, for a refused batch. */
   readonly opIndex?: number;
-  /** Who holds the block, for `lock_held`. */
+  /** Who holds the block, for `block_locked`. */
   readonly holder?: BlockLockHolder;
-  /** Who holds locks, for `locked_by_others`. */
+  /** Who holds locks, for `template_locked`. */
   readonly holders?: BlockLockHolder[];
 
   constructor(
     message: string,
-    details: {
+    options: {
       code: CollaborationConflictCode;
-      status?: number;
+      statusCode?: number;
       opIndex?: number;
       holder?: BlockLockHolder;
       holders?: BlockLockHolder[];
     },
   ) {
-    super(message, details.status ?? defaultStatus(details.code), details.code);
+    super(message, {
+      statusCode: options.statusCode ?? defaultStatus(options.code),
+      code: options.code,
+    });
     this.name = "CollaborationConflict";
-    if (details.opIndex !== undefined) this.opIndex = details.opIndex;
-    if (details.holder !== undefined) this.holder = details.holder;
-    if (details.holders !== undefined) this.holders = details.holders;
+    if (options.opIndex !== undefined) this.opIndex = options.opIndex;
+    if (options.holder !== undefined) this.holder = options.holder;
+    if (options.holders !== undefined) this.holders = options.holders;
   }
 }
 
@@ -144,9 +151,13 @@ export interface CollaborationHandlers {
    * agent's re-sync (`type: "mcp"`) in a notice ("Claude for Ada updated the
    * template").
    */
-  onResync(revision: number, actor?: CollaborationActor): void;
+  onResync(event: { revision: number; actor?: CollaborationActor }): void;
   onLock(lock: BlockLock): void;
-  onUnlock(blockId: string, sessionId: string, locale?: string | null): void;
+  onUnlock(event: {
+    blockId: string;
+    sessionId: string;
+    locale?: string | null;
+  }): void;
   /** Everyone with the template open, this session included. */
   onMembers(members: CollaborationMember[]): void;
   onConnectionChange(state: CollaborationConnectionState): void;
@@ -164,10 +175,53 @@ export interface CollaborationJoin {
   leave(): void;
 }
 
+/** The session argument of {@link CollaborationProvider.join}. */
+export interface CollaborationJoinSession {
+  /** This editor's session id, a UUID the editor makes. */
+  sessionId: string;
+  /**
+   * Aborted when the editor no longer wants this `join`'s result: it closed
+   * the template (another template is loaded, or the editor is destroyed),
+   * or it called `join` again for the same template (a reconnect) first.
+   * Stop subscribing, skip any remaining request and reject; the editor
+   * ignores the rejection. An abort can still arrive just after `join`
+   * resolves. Once the template is closed, the editor calls a late
+   * result's `leave()` as well, each `leave` at most once, so an abort and
+   * `leave()` must be safe together. While the template is open, a result
+   * the newer `join` replaced is discarded without `leave()`, since the
+   * newer call replaces its subscription. Once the editor has taken a
+   * result, `leave()` alone ends the subscription.
+   */
+  signal: AbortSignal;
+}
+
 /** What {@link CollaborationProvider.operationsAfter} resolves with. */
 export type OperationsAfterResult =
   | { revision: number; batches: RevisionedBatch[] }
   | { revision: number; resync: true };
+
+/** Which block lock a call is about. Each call gets its own copy. */
+export interface BlockLockTarget {
+  /** The template the block belongs to. */
+  templateId: string;
+  /** The block to lock. */
+  blockId: string;
+  /**
+   * The language; absent or `null` means the default language and structure.
+   * A provider that ignores `locale` serializes per block.
+   */
+  locale?: string | null;
+}
+
+/** The block-lock methods of {@link CollaborationProvider.locks}. */
+export interface CollaborationLocks {
+  /** Take the block's lock. Reject with `block_locked` when another session holds it. */
+  acquire(target: BlockLockTarget): Promise<BlockLock>;
+  /** Extend the lock this session holds. Reject with `lock_lost` when it is gone. */
+  renew(target: BlockLockTarget): Promise<BlockLock>;
+  /** Let go of the lock this session holds. */
+  release(target: BlockLockTarget): Promise<void>;
+}
 
 /**
  * The bring-your-own collaboration contract: ordered operations, presence and
@@ -177,13 +231,18 @@ export type OperationsAfterResult =
  * reconnect: answer with the current revision, locks and members without
  * subscribing twice.
  *
- * The three lock methods are optional together: a backend without them gets
- * ordered operations and no locks.
+ * `locks` is required: `false` states that the backend has no block locks,
+ * and the editor then gets ordered operations without them.
+ *
+ * `submit` and `locks.acquire` wait for the session's first `join` to settle,
+ * so a backend can register the session there. After a `join` that rejected,
+ * what waited is sent without a joined session. When the template closes or
+ * the page goes away first, only unsent edits are.
  */
 export interface CollaborationProvider {
   join(
     templateId: string,
-    session: { sessionId: string },
+    session: CollaborationJoinSession,
     handlers: CollaborationHandlers,
   ): Promise<CollaborationJoin>;
   submit(
@@ -195,32 +254,20 @@ export interface CollaborationProvider {
     revision: number,
   ): Promise<OperationsAfterResult>;
   /**
-   * Acquire the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
+   * Block locks, or `false` for none. With `false` the editor never acquires
+   * a lock itself; locks other sessions report through `join()` or `onLock`
+   * still keep their blocks from being selected, and the backend still
+   * refuses edits to blocks other sessions hold, if it tracks any.
+   * A missing `locks`, or one without all three methods, is an
+   * `invalid_config` error at startup.
    */
-  acquireLock?(
-    templateId: string,
-    blockId: string,
-    locale?: string | null,
-  ): Promise<BlockLock>;
+  locks: false | CollaborationLocks;
   /**
-   * Renew the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
+   * A batch of edits from another session landed on the canvas: who made it
+   * and the operations. Not called for this editor's own edits, and not for
+   * a re-sync that reloads the whole template.
    */
-  renewLock?(
-    templateId: string,
-    blockId: string,
-    locale?: string | null,
-  ): Promise<BlockLock>;
-  /**
-   * Release the block's lock in `locale`; absent or `null` means the default
-   * language and structure. A provider that ignores `locale` serializes per block.
-   */
-  releaseLock?(
-    templateId: string,
-    blockId: string,
-    locale?: string | null,
-  ): Promise<void>;
+  onRemoteChange?: (change: CollaborationRemoteChange) => void;
 }
 
 /** What `onRemoteChange` reports: a batch another session made. */
@@ -232,4 +279,34 @@ export interface CollaborationRemoteChange {
    */
   locale: string | null;
   ops: Operation[];
+}
+
+const LOCK_METHODS = ["acquire", "renew", "release"] as const;
+
+/**
+ * Check a collaboration provider's `locks` before the editor uses it: `false`,
+ * or an object with `acquire`, `renew` and `release` functions. Anything else
+ * throws an `invalid_config` SdkError naming what is missing, so a provider
+ * still written with `acquireLock` / `renewLock` / `releaseLock` fails at
+ * startup instead of silently losing block locks.
+ */
+export function assertCollaborationLocks(
+  provider: Pick<CollaborationProvider, "locks">,
+): void {
+  const locks: unknown = provider.locks;
+  if (locks === false) return;
+  if (locks === undefined || locks === null || typeof locks !== "object") {
+    throw new SdkError(
+      "[Templatical] Collaboration: the provider needs `locks`: an object with acquire, renew and release, or `false` for no block locks.",
+      { code: "invalid_config" },
+    );
+  }
+  for (const method of LOCK_METHODS) {
+    if (typeof (locks as Record<string, unknown>)[method] !== "function") {
+      throw new SdkError(
+        `[Templatical] Collaboration: \`locks.${method}\` must be a function. Pass \`locks: false\` for no block locks.`,
+        { code: "invalid_config" },
+      );
+    }
+  }
 }

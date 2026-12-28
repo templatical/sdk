@@ -34,8 +34,10 @@ const content = createDefaultTemplateContent("Arial", { locale: "en" });
 content.settings.locales = ["de"];
 content.blocks = [custom];
 
-const validation = validateTemplate(content, definitions);
-if (!validation.valid) throw new Error(validation.errors.join("\n"));
+const validation = validateTemplate(content, { definitions });
+if (!validation.valid) {
+  throw new Error(validation.issues.map((issue) => issue.message).join("\n"));
+}
 const issues = lintTemplate(content, {
   customBlocks: definitions,
   contentLocale: "de",

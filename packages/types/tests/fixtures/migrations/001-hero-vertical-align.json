@@ -1,0 +1,398 @@
+{
+  "name": "0 → 1 renames a hero's verticalAlign \"middle\" to \"center\", at the top level and inside wrappers, and keeps other values",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": "image",
+          "verticalAlign": "middle"
+        }
+      },
+      {
+        "id": "s2",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": 320,
+          "verticalAlign": "top"
+        }
+      },
+      {
+        "id": "s3",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": "image",
+          "verticalAlign": "center"
+        }
+      },
+      {
+        "id": "s4",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": "image",
+          "verticalAlign": "sideways"
+        }
+      },
+      {
+        "id": "s5",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": "image"
+        }
+      },
+      {
+        "id": "s6",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": "middle"
+      },
+      {
+        "id": "s7",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        }
+      },
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "s8",
+            "type": "section",
+            "columns": "1",
+            "children": [
+              []
+            ],
+            "backgroundImage": {
+              "url": "https://cdn.test/hero.jpg",
+              "size": "cover",
+              "position": {
+                "x": "center",
+                "y": "center"
+              },
+              "repeat": "no-repeat",
+              "naturalWidth": 1200,
+              "naturalHeight": 800
+            },
+            "hero": {
+              "height": 400,
+              "verticalAlign": "middle"
+            }
+          }
+        ]
+      },
+      {
+        "id": "p1",
+        "type": "paragraph",
+        "content": "<p>middle</p>",
+        "hero": {
+          "verticalAlign": "middle"
+        }
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": "image",
+          "verticalAlign": "center"
+        }
+      },
+      {
+        "id": "s2",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": 320,
+          "verticalAlign": "top"
+        }
+      },
+      {
+        "id": "s3",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": "image",
+          "verticalAlign": "center"
+        }
+      },
+      {
+        "id": "s4",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": "image",
+          "verticalAlign": "sideways"
+        }
+      },
+      {
+        "id": "s5",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": "image"
+        }
+      },
+      {
+        "id": "s6",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": "middle"
+      },
+      {
+        "id": "s7",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        }
+      },
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "s8",
+            "type": "section",
+            "columns": "1",
+            "children": [
+              []
+            ],
+            "backgroundImage": {
+              "url": "https://cdn.test/hero.jpg",
+              "size": "cover",
+              "position": {
+                "x": "center",
+                "y": "center"
+              },
+              "repeat": "no-repeat",
+              "naturalWidth": 1200,
+              "naturalHeight": 800
+            },
+            "hero": {
+              "height": 400,
+              "verticalAlign": "center"
+            }
+          }
+        ]
+      },
+      {
+        "id": "p1",
+        "type": "paragraph",
+        "content": "<p>middle</p>",
+        "hero": {
+          "verticalAlign": "middle"
+        }
+      }
+    ],
+    "settings": {
+      "width": 600
+    }
+  }
+}

@@ -25,12 +25,12 @@ describe("readSse", () => {
           ': ping\n\nda',
           'ta: {"type":"text","text":"Hi"}\r\n\r\n',
           "event: ignored\nretry: 10\n\n",
-          'data: not json\n\ndata: {"type":"done","messageId":null}',
+          'data: not json\n\ndata: {"type":"done","kind":"turn","messageId":null}',
         ),
       ),
     ).toEqual([
       { type: "text", text: "Hi" },
-      { type: "done", messageId: null },
+      { type: "done", kind: "turn", messageId: null },
     ]);
   });
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import slugs from "../../src/compatibility/slugs.json";
 import { CANIEMAIL_DATA } from "../../src/compatibility/data/caniemail.generated";
 import { PINNED_NOTES } from "../../src/compatibility/support";
-import { COMPATIBILITY_RULES } from "../../src";
+import { COMPATIBILITY_RULES } from "../../src/internal";
 import { transformCaniemail } from "../../scripts/sync-caniemail.mjs";
 
 describe("caniemail snapshot", () => {

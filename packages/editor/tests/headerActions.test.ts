@@ -85,14 +85,14 @@ describe.each([true, false])(
     it("forwards init header opt-outs to the real editor and freezes them for the session", async () => {
       const header = reactive({
         actions: document.createElement("span"),
-        darkModeToggle: false,
+        darkPreviewToggle: false,
         previewToggle: false,
         viewportToggle: false,
       });
       const { root } = await open(shadowDom, header);
       const center = root.querySelector(".tpl-header-center")!;
       expect(center.children).toHaveLength(0);
-      header.darkModeToggle = true;
+      header.darkPreviewToggle = true;
       header.previewToggle = true;
       header.viewportToggle = true;
       await nextTick();
@@ -105,7 +105,7 @@ describe.each([true, false])(
       const { editor, container } = await open(shadowDom, { actions });
       expect(actions.getAttribute("data-tpl-compact")).toBe("false");
       expect(actions.getAttribute("data-tpl-theme")).toBe("light");
-      editor.setTheme("dark");
+      editor.setUiTheme("dark");
       await nextTick();
       expect(actions.getAttribute("data-tpl-theme")).toBe("dark");
       editor.unmount();

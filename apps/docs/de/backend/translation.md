@@ -1,6 +1,6 @@
 ---
 title: Übersetzung
-description: Verbinden Sie init({ translation }) mit einem TranslationProvider für maskierte Felder oder bedienen Sie POST /templates/{template}/translate mit dem KI-Kit und prüfen Sie mit runTranslationConformance.
+description: Verbinden Sie init({ translation }) mit einem TranslationProvider für maskierte Felder oder bedienen Sie POST /templates/{template}/ai/translate mit dem KI-Kit und prüfen Sie mit runTranslationConformance.
 ---
 
 # Übersetzung
@@ -17,7 +17,7 @@ import { createHttpTranslationProvider } from "@templatical/ai-kit/client";
 const editor = await init({
   container: "#editor",
   localization: { locales: ["en", "de"], doNotTranslate: ["Sable"] },
-  translation: createHttpTranslationProvider({ url: "/api" }),
+  translation: createHttpTranslationProvider({ baseUrl: "/api" }),
 });
 ```
 
@@ -31,7 +31,7 @@ Für eine statische Seite ohne Bundler binden Sie den Editor wie im [Schnellstar
 
 `TranslationRequest.fields` enthält 1–50 Felder mit zusammen höchstens 20,000 UTF-16-Einheiten (`text.length`). IDs sind `<blockId>/<path>` oder `settings/<path>`. `sourceLocale` ist die Standardsprache, `targetLocale` die gewählte Version. `templateId` ist die ID des geladenen Templates oder `null`. Das Kit prüft eindeutige, nichtleere IDs und Sprach-Tags. Ergebnisse dürfen unvollständig sein; ausgelassene Felder behalten ihren bisherigen Wert, unbekannte IDs ignoriert der Editor.
 
-Nur `content` von Titel und Absatz verwendet `format: "html"`; alle anderen geeigneten Felder verwenden `"text"`. HTML-Blöcke sind vom Übersetzen ausgeschlossen und bleiben von Hand bearbeitbar. Leere Standardwerte, `set`-Überschreibungen und ausgeblendete Blöcke werden ebenfalls ausgelassen.
+`content` von Titel und Absatz und der `content` jeder Tabellenzelle verwenden `format: "html"`; alle anderen geeigneten Felder verwenden `"text"`. HTML-Blöcke sind vom Übersetzen ausgeschlossen und bleiben von Hand bearbeitbar. Leere Standardwerte, `set`-Überschreibungen und ausgeblendete Blöcke werden ebenfalls ausgelassen.
 
 Der Editor maskiert ganze Merge-/Logik-Chips in HTML und durch die aktive Syntax erkannte rohe Tags in beiden Formaten. Textinhalt verwendet `<x id="n"/>`, HTML-Attributwerte `__xn__`; beide teilen eine ID-Folge ab 1 in Quellreihenfolge pro Feld. Geben Sie jede ID genau einmal in einem der akzeptierten Formate zurück; `<x id="n"></x>` wird ebenfalls akzeptiert. Platzhalter dürfen ihre Position ändern. Fehlende, doppelte oder zusätzliche IDs erhalten den alten Wert und melden `tags_changed`. Vorhandene Übersetzungen werden mit den Quell-Token-IDs maskiert. Stimmen ihre Tags nicht mehr überein, wird die alte Übersetzung nicht gesendet und das Feld aus dem aktuellen Standard übersetzt. `localeStrings` behält die maskierte aktuelle Quelle und `sourceHash` bei und lässt `text` weg; allein die Abdeckung bestimmt die Auswahl von Lücken oder allen Feldern. Zurückgegebenes HTML durchläuft den DOMPurify-basierten `sanitizeHtml` des Editors mit geschützten Tokens; anschließend werden die ursprünglichen Tags bytegetreu wiederhergestellt. Die reinen Helfer bereinigen HTML nicht; Headless-Aufrufer übernehmen diesen Schritt.
 
@@ -55,13 +55,13 @@ Aufrufe laufen nacheinander. Bei `content_too_large` halbiert der Editor den Bat
 | `content_too_large` | 413 | Mit weniger Feldern erneut versuchen |
 | `translation_failed` | 502 | Kein gültiges Übersetzungsergebnis |
 
-Lehnen Sie mit verständlicher Nachricht und einem dieser String-`code`-Werte ab, etwa `new SdkError("Translation is unavailable.", 502, "translation_failed")` aus `@templatical/types`. Der Editor erkennt Codes über Bundle-Grenzen hinweg, auch beim eigenen `SdkError` eines Integrators; dieselbe Klasseninstanz ist nicht nötig. Ein Abbruch lehnt mit `AbortError` ab. Der editorlokale Code `translation_running` lehnt einen zweiten parallelen Durchlauf ab; er ist kein `TranslationErrorCode` und kein Wire-Routenfehler. Ungültige Kit-Anfragen ergeben 422 `{ message }` ohne Code.
+Lehnen Sie mit verständlicher Nachricht und einem dieser String-`code`-Werte ab, etwa `new SdkError("Translation is unavailable.", { statusCode: 502, code: "translation_failed" })` aus `@templatical/types`. Der Editor erkennt Codes über Bundle-Grenzen hinweg, auch beim eigenen `SdkError` eines Integrators; dieselbe Klasseninstanz ist nicht nötig. Ein Abbruch lehnt mit `AbortError` ab. Der editorlokale Code `translation_running` lehnt einen zweiten parallelen Durchlauf ab; er ist kein `TranslationErrorCode` und kein Wire-Routenfehler. Ungültige Kit-Anfragen ergeben 422 `{ message }`.
 
 ## HTTP-Protokoll
 
-`createHttpTranslationProvider({ url, headers?, fetch? })` verwendet eine Basis-`url`, optional `headers: () => Record<string, string> | Promise<Record<string, string>>` und optional `fetch: typeof fetch`. Dienstschlüssel bleiben im Backend; `headers` dient der Authentifizierung Ihrer Anwendung.
+`createHttpTranslationProvider({ baseUrl, headers?, credentials?, fetch? })` teilt `baseUrl`, `headers` und `credentials` mit `createHttpAiProvider` und hat zusätzlich `fetch` (aber kein `features`): eine `baseUrl`, optional `headers` (`Record<string, string>` oder eine Funktion, die eines liefert, auch asynchron, pro Anfrage aufgerufen), optional `credentials` (die von `fetch`, für Cookie-Authentifizierung) und optional `fetch: typeof fetch`. Der Optionstyp ist `HttpTranslationProviderOptions`. Dienstschlüssel bleiben im Backend; `headers` dient der Authentifizierung Ihrer Anwendung.
 
-Der Routenname ist `translate`: `POST /templates/{template}/translate`, relativ zu `url`. Bei `templateId: null` ist `{template}` gleich `_`. Der JSON-Body ist die vollständige `TranslationRequest`; 200 liefert `TranslationResult` als JSON. Anfragen und Antworten tragen `Templatical-AI-Wire: 1`; diese Route verwendet kein SSE und benötigt keinen Sitzungsheader. Fehler verwenden `{ message, code, ...details }` mit dem obigen Status. Cross-Origin-Server erlauben `Templatical-AI-Wire`, `Content-Type` und ihren Auth-Header und exponieren `Templatical-AI-Wire`.
+Der Routenname ist `translate`: `POST /templates/{template}/ai/translate`, relativ zu `baseUrl`. Bei `templateId: null` ist `{template}` gleich `_`. Der JSON-Body ist die vollständige `TranslationRequest`; 200 liefert `TranslationResult` als JSON. Anfragen und Antworten tragen `Templatical-AI-Wire: 1`; diese Route verwendet kein SSE und benötigt keinen Sitzungsheader. Fehler verwenden `{ message, code, ...details }` mit dem obigen Status. Cross-Origin-Server erlauben `Templatical-AI-Wire`, `Content-Type` und ihren Auth-Header und exponieren `Templatical-AI-Wire`.
 
 ## Server-Implementierung
 

@@ -55,8 +55,8 @@ describe("AiHeaderMenu", () => {
 
     await button.trigger("click");
     expect(button.attributes("aria-pressed")).toBe("true");
-    expect(el.style.backgroundColor).toBe("var(--tpl-primary-light)");
-    expect(el.style.borderColor).toBe("var(--tpl-primary-light)");
+    expect(el.style.backgroundColor).toBe("var(--tpl-primary-subtle)");
+    expect(el.style.borderColor).toBe("var(--tpl-primary-subtle)");
 
     ai.close();
     await nextTick();
@@ -114,12 +114,12 @@ describe("EditorHeader's AI button", () => {
         editor: {
           state: {
             viewport: "desktop",
-            darkMode: false,
+            darkPreview: false,
             previewMode: false,
             isDirty: false,
           },
           setViewport: vi.fn(),
-          setDarkMode: vi.fn(),
+          setDarkPreview: vi.fn(),
           setPreviewMode: vi.fn(),
         },
         core: { t },

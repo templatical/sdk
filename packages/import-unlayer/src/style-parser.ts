@@ -1,3 +1,4 @@
+import { parseColor as parseSharedColor } from "@templatical/types/internal";
 import { canonicalFontStack } from "@templatical/types";
 import type {
   BackgroundImage,
@@ -69,15 +70,6 @@ export function parseImageBorderRadius(
   return px > 0 ? px : undefined;
 }
 
-const RGB_COLOR =
-  /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+%?)\s*)?\)$/;
-
-function rgbToHex(r: number, g: number, b: number): string {
-  const hex = (n: number) =>
-    Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
-  return `#${hex(r)}${hex(g)}${hex(b)}`;
-}
-
 /**
  * A color as lowercase 6-digit hex where it is hex or an opaque rgb()/rgba(),
  * a partly transparent one as `rgba(r, g, b, a)` with a numeric alpha (a
@@ -85,41 +77,10 @@ function rgbToHex(r: number, g: number, b: number): string {
  * transparent and an rgba() alpha of 0.
  */
 export function parseColor(value: string | undefined): string {
-  if (!value || value === "transparent") return "";
-
-  const trimmed = value.trim();
-
-  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase();
-
-  if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
-    const r = trimmed[1];
-    const g = trimmed[2];
-    const b = trimmed[3];
-    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
-  }
-
-  const lower = trimmed.toLowerCase();
-  const rgb = RGB_COLOR.exec(lower);
-  if (rgb) {
-    const raw = rgb[4];
-    const alpha =
-      raw === undefined
-        ? 1
-        : raw.endsWith("%")
-          ? Number(raw.slice(0, -1)) / 100
-          : Number(raw);
-    if (!Number.isFinite(alpha) || alpha === 0) return "";
-    // One spelling per colour, so two writings of it compare equal.
-    if (alpha < 1) {
-      const [r, g, b] = [rgb[1], rgb[2], rgb[3]].map((c) =>
-        Math.min(255, Number(c)),
-      );
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
-    return rgbToHex(Number(rgb[1]), Number(rgb[2]), Number(rgb[3]));
-  }
-
-  return trimmed;
+  const parsed = parseSharedColor(value);
+  if (parsed.kind === "color") return parsed.value;
+  if (parsed.kind === "invalid" && value) return value.trim();
+  return "";
 }
 
 /**
@@ -173,6 +134,7 @@ export function parsePaddingShorthand(value: string | undefined): SpacingValue {
  * hex (`#rgba`, `#rrggbbaa`) or functional (`rgba()`, `hsl(… / 0%)`) colour.
  */
 export function isTransparentColor(value: string | undefined): boolean {
+  if (parseSharedColor(value).kind === "transparent") return true;
   if (!value) return false;
   const color = value.trim().toLowerCase();
   if (color === "transparent") return true;

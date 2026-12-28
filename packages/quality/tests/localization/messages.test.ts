@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import * as quality from "../../src";
+import { SUPPORTED_LOCALIZATION_MESSAGE_LOCALES } from "../../src";
+import { LOCALIZATION_RULES } from "../../src/internal";
+import {
+  formatLocalizationMessage,
+  getLocalizationMessages,
+} from "../../src/localization/messages";
 import en from "../../src/localization/messages/en";
 import { messageMapParityErrors } from "../helpers/messageParity";
 
@@ -18,15 +23,15 @@ describe("localization messages", () => {
   it("checks every discovered locale for keys and placeholders", () => {
     for (const [path, module] of discoveredLocales) {
       expect(messageMapParityErrors(en, module.default), path).toEqual([]);
-      for (const rule of quality.LOCALIZATION_RULES) {
+      for (const rule of LOCALIZATION_RULES) {
         expect(module.default, path).toHaveProperty(rule.meta.id);
       }
     }
   });
   it("has English/German key and placeholder parity for every registered rule", () => {
-    expect(quality.getLocalizationMessages).toBeTypeOf("function");
-    const en = quality.getLocalizationMessages("en");
-    const de = quality.getLocalizationMessages("de");
+    expect(getLocalizationMessages).toBeTypeOf("function");
+    const en = getLocalizationMessages("en");
+    const de = getLocalizationMessages("de");
     expect(Object.keys(en).sort()).toEqual([
       "localization.merge-tags-differ",
       "localization.stale",
@@ -37,7 +42,7 @@ describe("localization messages", () => {
       [...(value.message + " " + value.suggestion).matchAll(/\{(\w+)\}/g)]
         .map((match) => match[1])
         .sort();
-    for (const rule of quality.LOCALIZATION_RULES) {
+    for (const rule of LOCALIZATION_RULES) {
       const key = rule.meta.id as keyof typeof en;
       expect(en[key]).toBeDefined();
       expect(placeholders(de[key])).toEqual(placeholders(en[key]));
@@ -45,23 +50,23 @@ describe("localization messages", () => {
   });
 
   it("falls back by language and interpolates fields while preserving missing placeholders", () => {
-    expect(quality.formatLocalizationMessage).toBeTypeOf("function");
-    expect(quality.getLocalizationMessages("de-AT")).toBe(
-      quality.getLocalizationMessages("de"),
+    expect(formatLocalizationMessage).toBeTypeOf("function");
+    expect(getLocalizationMessages("de-AT")).toBe(
+      getLocalizationMessages("de"),
     );
-    expect(quality.getLocalizationMessages("xx")).toBe(
-      quality.getLocalizationMessages("en"),
+    expect(getLocalizationMessages("xx")).toBe(
+      getLocalizationMessages("en"),
     );
-    expect(quality.SUPPORTED_LOCALIZATION_MESSAGE_LOCALES.sort()).toEqual(
+    expect(SUPPORTED_LOCALIZATION_MESSAGE_LOCALES.sort()).toEqual(
       localeCodes.sort(),
     );
     expect(
-      quality.formatLocalizationMessage("en", "localization.untranslated", {
+      formatLocalizationMessage("en", "localization.untranslated", {
         field: "alt",
       }).message,
     ).toBe("The field alt has no translation.");
     expect(
-      quality.formatLocalizationMessage("de", "localization.stale").message,
+      formatLocalizationMessage("de", "localization.stale").message,
     ).toContain("{field}");
   });
 });

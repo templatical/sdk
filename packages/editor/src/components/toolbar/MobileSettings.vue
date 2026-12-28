@@ -4,12 +4,11 @@ import { AlignCenter, AlignLeft, AlignRight, RotateCcw } from "@lucide/vue";
 import {
   generateId,
   isSection,
-  mobileOverrideFields,
-  resolveHero,
   type Block,
   type MobileOverrides,
   type SpacingValue,
 } from "@templatical/types";
+import { mobileOverrideFields, resolveHero } from "@templatical/types/internal";
 import CollapsibleSection from "./CollapsibleSection.vue";
 import SlidingPillSelect from "../SlidingPillSelect.vue";
 import SpacingControl from "../SpacingControl.vue";

@@ -1,4 +1,5 @@
-import { isSection, resolveBackgroundImage } from "@templatical/types";
+import { isSection } from "@templatical/types";
+import { resolveBackgroundImage } from "@templatical/types/internal";
 import type { Rule, RuleMeta, WalkContext } from "../../types";
 import { enclosingBand, isPaintedColor } from "../band";
 

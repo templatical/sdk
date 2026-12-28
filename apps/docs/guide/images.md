@@ -11,23 +11,25 @@ When a user adds an image block, the editor shows a text field where they can pa
 
 ## Browse and pick {#browse-and-pick}
 
-A browse button appears alongside the URL input when **either** a [`media`](/backend/media) provider **or** `onRequestMedia` is configured.
+A browse button appears alongside the URL input when **either** a [`media`](/backend/media) provider **or** `media.onRequest` is configured.
 
 <img src="/images/image-picker.png" alt="Media picker button" style="max-width: 360px;" />
 
-`media` opens the built-in library modal. `onRequestMedia` is a **UI override** (Bynder, Cloudinary widget, a host modal): the editor calls it instead of opening the library, and it wins when both are set. Return a `MediaResult`, or `null` if the user cancels. When `alt` is provided, the editor fills in the image's alt text.
+`media` opens the built-in library modal. `media.onRequest` is a **UI override** (Bynder, Cloudinary widget, a host modal): the editor calls it instead of opening the library, and it wins when both are set. Return a `MediaResult`, or `null` if the user cancels. When `alt` is provided, the editor fills in the image's alt text.
 
 ```ts
 import { init } from '@templatical/editor';
 
 const editor = await init({
   container: '#editor',
-  async onRequestMedia() {
+  media: {
+    async onRequest() {
     // Open your own modal, file browser, or asset manager
     const image = await openMyMediaModal();
     if (!image) return null;
 
     return { url: image.url, alt: image.alt };
+    },
   },
 });
 ```
@@ -64,12 +66,13 @@ type OnRequestMedia = (context?: MediaRequestContext) => Promise<MediaResult | n
 
 Users can drag an image file from their computer straight onto an image block (empty or filled), the sidebar image field, or a custom block's image field.
 
-With `onRequestMedia`, the editor calls that handler with the dropped file in `context.files`:
+With `media.onRequest`, the editor calls that handler with the dropped file in `context.files`:
 
 ```ts
 const editor = await init({
   container: '#editor',
-  async onRequestMedia(context) {
+  media: {
+    async onRequest(context) {
     // A file was dropped — upload it and return its hosted URL.
     if (context?.files?.length) {
       const url = await uploadToMyBackend(context.files[0]);
@@ -79,6 +82,7 @@ const editor = await init({
     // No file — the user clicked "Browse Media". Open your picker.
     const image = await openMyMediaModal();
     return image ? { url: image.url, alt: image.alt } : null;
+    },
   },
 });
 ```
@@ -89,15 +93,15 @@ A few notes:
 
 - **One file per drop.** `files` is an array for forward-compatibility, but the editor currently sends a single file (`files[0]`).
 - **Images only.** The editor pre-filters dropped files to image MIME types before calling you.
-- **No picker, no drop.** Without `onRequestMedia` and without a `media` provider whose `create` is a function, the drop affordance doesn't appear and drops are ignored.
+- **No picker, no drop.** Without `media.onRequest` and without a `media` provider whose `create` is a function, the drop affordance doesn't appear and drops are ignored.
 - **A late upload never replaces a newer URL.** If the field's URL changes while the upload runs (the user types or picks another URL, or drops a file on the same image's other drop zone, on the canvas or in the sidebar), the editor ignores the result and keeps the newer URL. The upload itself isn't undone: the file stays wherever your handler stored it.
 - **Don't return a `blob:` URL.** `URL.createObjectURL(file)` is session-local and breaks export. Upload the file and return a durable URL. [Base64 images fail in Gmail](https://www.caniemail.com/features/image-base64/).
 
-With a `media` provider whose `create` is a function, dropped files upload through that provider — no `onRequestMedia` needed. A custom handler still takes precedence.
+With a `media` provider whose `create` is a function, dropped files upload through that provider — no `media.onRequest` needed. A custom handler still takes precedence.
 
 ## Display-only URL resolution
 
-Some integrations store canonical image references that aren't directly displayable — for example, an offline-capable app whose templates reference images by plain file name (`logo.png`), displayable only via ephemeral `blob:` URLs created from local storage. `onRequestMedia` covers the media-browser path, but when a user types or pastes such a value into the `src` input, the canvas has nothing to show.
+Some integrations store canonical image references that aren't directly displayable — for example, an offline-capable app whose templates reference images by plain file name (`logo.png`), displayable only via ephemeral `blob:` URLs created from local storage. `media.onRequest` covers the media-browser path, but when a user types or pastes such a value into the `src` input, the canvas has nothing to show.
 
 The `resolveImageUrl` callback closes that gap. It maps a src value to a **preview URL for the canvas only** — the content model keeps the canonical value, and `toMjml()` exports it untouched:
 
@@ -127,7 +131,7 @@ How the editor calls it:
 - **Merge-tag srcs are skipped.** A src like <code v-pre>{{product.image}}</code> is never passed to the resolver; its `placeholderUrl` (if set) is resolved instead.
 - **Video thumbnails are covered too.** An explicit video `thumbnailUrl` (and a video block's `placeholderUrl`) resolves the same way. Thumbnails auto-derived from a YouTube/Vimeo URL are already real URLs and are never passed to the resolver.
 - **Background images are covered too.** The `backgroundImage.url` of a section, a section wrapper or a layout wrapper band resolves the same way, for the canvas only. A merge-tag background URL is never passed to the resolver, and the canvas shows the element's fallback color for it.
-- **Display-only, by design.** Unlike returning a `blob:` URL from `onRequestMedia` (which would end up in the export — see above), a URL from `resolveImageUrl` never enters the template content.
+- **Display-only, by design.** Unlike returning a `blob:` URL from `media.onRequest` (which would end up in the export — see above), a URL from `resolveImageUrl` never enters the template content.
 
 ## Image Block Properties
 
@@ -157,7 +161,7 @@ Setting both `width` and `height` **stretches** the image to that box. It does n
 
 When the image file's size is known, the Height row in the image settings has a link toggle that keeps the image's proportions, on by default. Under the lock, typing a height sets the width (the height times the file's ratio) and the stored `height` stays unset, so the image keeps its ratio on every screen. A height that would make the image wider than its column sets the width to Full, and the field notes the height the image lands at.
 
-The file's size is `naturalWidth` / `naturalHeight` on the block. A media pick fills them from the asset's `width` / `height`, or from the `width` / `height` an `onRequestMedia` result returns. The Unlayer and Beefree importers fill them from the source file. Otherwise the editor measures the image while it is selected, and stores the size only with the edit that uses it. A merge-tag `src` names no file, so it gets no lock unless the block already stores a size. An image whose stored `height` stretches it opens unlocked, and turning the lock on clears that height.
+The file's size is `naturalWidth` / `naturalHeight` on the block. A media pick fills them from the asset's `width` / `height`, or from the `width` / `height` a `media.onRequest` result returns. The Unlayer and Beefree importers fill them from the source file. Otherwise the editor measures the image while it is selected, and stores the size only with the edit that uses it. A merge-tag `src` names no file, so it gets no lock unless the block already stores a size. An image whose stored `height` stretches it opens unlocked, and turning the lock on clears that height.
 
 ::: tip
 A stored height under a px width squashes the image on any phone narrower than that width: MJML shrinks the width to fit and keeps the stated height. That is why the lock leaves the height on Auto.

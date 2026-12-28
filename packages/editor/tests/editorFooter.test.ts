@@ -87,7 +87,7 @@ describe("config.branding on the real Editor.vue", () => {
 
   it.each([
     ["no branding key", {}],
-    ["branding: true", { branding: true }],
+    ["chrome.branding: true", { chrome: { branding: true } }],
   ])(
     "renders the credit and one link to templatical.com with %s",
     async (_label, config) => {
@@ -111,7 +111,7 @@ describe("config.branding on the real Editor.vue", () => {
   });
 
   it("renders no footer for branding: false", async () => {
-    const wrapper = await mountRealEditor({ branding: false });
+    const wrapper = await mountRealEditor({ chrome: { branding: false } });
     expect(wrapper.findComponent(EditorFooter).exists()).toBe(false);
     expect(wrapper.text()).not.toContain("Powered by");
     expect(wrapper.findAll('a[href="https://templatical.com"]')).toHaveLength(

@@ -2,8 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { resolveInsertPosition } from "../src/utils/resolveInsertPosition";
 
 type Location = {
-  targetSectionId?: string;
-  columnIndex?: number;
+  parent: { sectionId: string; column: number } | null;
   index: number;
 };
 
@@ -34,7 +33,7 @@ describe("resolveInsertPosition", () => {
     // A selection can outlive its block — a collaborator removes it, or an
     // undo drops it — and `findBlockLocation` returns null. Appending is the
     // only safe answer; deriving an index from a stale id would misplace it.
-    const findBlockLocation = locator({ "block-a": { index: 3 } });
+    const findBlockLocation = locator({ "block-a": { parent: null, index: 3 } });
 
     expect(
       resolveInsertPosition({
@@ -52,7 +51,7 @@ describe("resolveInsertPosition", () => {
       resolveInsertPosition({
         blockType: "divider",
         selectedBlockId: "block-a",
-        findBlockLocation: locator({ "block-a": { index: 4 } }),
+        findBlockLocation: locator({ "block-a": { parent: null, index: 4 } }),
         isBlockLocked: nothingLocked,
       }),
     ).toEqual({ index: 5 });
@@ -64,7 +63,7 @@ describe("resolveInsertPosition", () => {
       resolveInsertPosition({
         blockType: "paragraph",
         selectedBlockId: "first",
-        findBlockLocation: locator({ first: { index: 0 } }),
+        findBlockLocation: locator({ first: { parent: null, index: 0 } }),
         isBlockLocked: nothingLocked,
       }),
     ).toEqual({ index: 1 });
@@ -76,11 +75,11 @@ describe("resolveInsertPosition", () => {
         blockType: "divider",
         selectedBlockId: "child",
         findBlockLocation: locator({
-          child: { targetSectionId: "sec-1", columnIndex: 1, index: 2 },
+          child: { parent: { sectionId: "sec-1", column: 1 }, index: 2 },
         }),
         isBlockLocked: nothingLocked,
       }),
-    ).toEqual({ targetSectionId: "sec-1", columnIndex: 1, index: 3 });
+    ).toEqual({ parent: { sectionId: "sec-1", column: 1 }, index: 3 });
   });
 
   it("preserves columnIndex 0 for a nested selection", () => {
@@ -91,17 +90,16 @@ describe("resolveInsertPosition", () => {
       blockType: "paragraph",
       selectedBlockId: "child",
       findBlockLocation: locator({
-        child: { targetSectionId: "sec-1", columnIndex: 0, index: 0 },
+        child: { parent: { sectionId: "sec-1", column: 0 }, index: 0 },
       }),
       isBlockLocked: nothingLocked,
     });
 
     expect(position).toEqual({
-      targetSectionId: "sec-1",
-      columnIndex: 0,
+      parent: { sectionId: "sec-1", column: 0 },
       index: 1,
     });
-    expect(Object.hasOwn(position, "columnIndex")).toBe(true);
+    expect(Object.hasOwn(position, "parent")).toBe(true);
   });
 
   it("places a section after the parent section when the selection is nested", () => {
@@ -114,8 +112,8 @@ describe("resolveInsertPosition", () => {
         blockType: "section",
         selectedBlockId: "child",
         findBlockLocation: locator({
-          child: { targetSectionId: "sec-1", columnIndex: 0, index: 2 },
-          "sec-1": { index: 6 },
+          child: { parent: { sectionId: "sec-1", column: 0 }, index: 2 },
+          "sec-1": { parent: null, index: 6 },
         }),
         isBlockLocked: nothingLocked,
       }),
@@ -128,7 +126,7 @@ describe("resolveInsertPosition", () => {
         blockType: "section",
         selectedBlockId: "child",
         findBlockLocation: locator({
-          child: { targetSectionId: "sec-1", columnIndex: 0, index: 2 },
+          child: { parent: { sectionId: "sec-1", column: 0 }, index: 2 },
           // "sec-1" deliberately absent
         }),
         isBlockLocked: nothingLocked,
@@ -146,7 +144,7 @@ describe("resolveInsertPosition", () => {
         blockType: "divider",
         selectedBlockId: "child",
         findBlockLocation: locator({
-          child: { targetSectionId: "sec-1", columnIndex: 0, index: 2 },
+          child: { parent: { sectionId: "sec-1", column: 0 }, index: 2 },
         }),
         isBlockLocked,
       }),
@@ -163,7 +161,7 @@ describe("resolveInsertPosition", () => {
       resolveInsertPosition({
         blockType: "divider",
         selectedBlockId: "block-a",
-        findBlockLocation: locator({ "block-a": { index: 1 } }),
+        findBlockLocation: locator({ "block-a": { parent: null, index: 1 } }),
         isBlockLocked,
       }),
     ).toEqual({ index: 2 });
@@ -177,7 +175,7 @@ describe("resolveInsertPosition", () => {
       resolveInsertPosition({
         blockType: "paragraph",
         selectedBlockId: "sec-1",
-        findBlockLocation: locator({ "sec-1": { index: 3 } }),
+        findBlockLocation: locator({ "sec-1": { parent: null, index: 3 } }),
         isBlockLocked: nothingLocked,
       }),
     ).toEqual({ index: 4 });
@@ -188,7 +186,7 @@ describe("resolveInsertPosition", () => {
       resolveInsertPosition({
         blockType: "section",
         selectedBlockId: "sec-1",
-        findBlockLocation: locator({ "sec-1": { index: 3 } }),
+        findBlockLocation: locator({ "sec-1": { parent: null, index: 3 } }),
         isBlockLocked: nothingLocked,
       }),
     ).toEqual({ index: 4 });
@@ -200,10 +198,10 @@ describe("resolveInsertPosition", () => {
         blockType: "custom:testimonial",
         selectedBlockId: "child",
         findBlockLocation: locator({
-          child: { targetSectionId: "sec-1", columnIndex: 1, index: 0 },
+          child: { parent: { sectionId: "sec-1", column: 1 }, index: 0 },
         }),
         isBlockLocked: nothingLocked,
       }),
-    ).toEqual({ targetSectionId: "sec-1", columnIndex: 1, index: 1 });
+    ).toEqual({ parent: { sectionId: "sec-1", column: 1 }, index: 1 });
   });
 });

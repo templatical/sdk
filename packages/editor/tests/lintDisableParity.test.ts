@@ -3,11 +3,26 @@ import type { LintOptions } from "@templatical/quality";
 import { isLintFullyDisabled as qualityIsLintFullyDisabled } from "@templatical/quality";
 import { isLintFullyDisabled as editorIsLintFullyDisabled } from "../src/composables/useTemplateLint";
 
-const keys = ["accessibility", "structure", "links", "deliverability", "compatibility", "localization"] as const;
+const keys = [
+  "a11y",
+  "structure",
+  "link",
+  "deliverability",
+  "compat",
+  "localization",
+] as const;
 
 describe("editor lint disable parity", () => {
   it("matches quality for every absent/false key combination, with and without disabled", () => {
-    expect(editorIsLintFullyDisabled({ accessibility: false, structure: false, links: false, deliverability: false, compatibility: false })).toBe(false);
+    expect(
+      editorIsLintFullyDisabled({
+        a11y: false,
+        structure: false,
+        link: false,
+        deliverability: false,
+        compat: false,
+      }),
+    ).toBe(false);
     for (let mask = 0; mask < 1 << keys.length; mask++) {
       for (const disabled of [undefined, true]) {
         const options: LintOptions = {};
@@ -16,9 +31,10 @@ describe("editor lint disable parity", () => {
         }
         if (disabled !== undefined) options.disabled = disabled;
 
-        expect(editorIsLintFullyDisabled(options), JSON.stringify(options)).toBe(
-          qualityIsLintFullyDisabled(options),
-        );
+        expect(
+          editorIsLintFullyDisabled(options),
+          JSON.stringify(options),
+        ).toBe(qualityIsLintFullyDisabled(options));
       }
     }
   });

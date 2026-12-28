@@ -5,12 +5,12 @@ import {
   messageMapParityErrors,
   messageParityErrors,
 } from "../helpers/messageParity";
+import { SUPPORTED_DELIVERABILITY_MESSAGE_LOCALES } from "../../src";
+import { DELIVERABILITY_RULES } from "../../src/internal";
 import {
-  DELIVERABILITY_RULES,
   formatDeliverabilityMessage,
   getDeliverabilityMessages,
-  SUPPORTED_DELIVERABILITY_MESSAGE_LOCALES,
-} from "../../src";
+} from "../../src/deliverability/messages";
 
 const localeModules = import.meta.glob<{ default: typeof en }>(
   "../../src/deliverability/messages/*.ts",

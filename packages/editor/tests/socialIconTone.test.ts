@@ -3,14 +3,18 @@ import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import {
   SOCIAL_ICON_GLYPHS,
+} from "@templatical/types/internal";
+import {
   SOCIAL_ICON_TONE_COLORS,
+} from "../../types/src/social";
+import {
   type SocialIconTone,
   type SocialIconStyle,
 } from "@templatical/types";
 import SocialIconSvg from "../src/components/blocks/SocialIconSvg.vue";
-import SocialIconsBlock from "../src/components/blocks/SocialIconsBlock.vue";
+import SocialBlock from "../src/components/blocks/SocialBlock.vue";
 import { mountEditor } from "./helpers/mount";
-import { createSocialIconsBlock } from "@templatical/types";
+import { createSocialBlock } from "@templatical/types";
 
 /**
  * The canvas draws icons as CSS plus an inline SVG glyph; the renderer sends
@@ -107,14 +111,14 @@ describe("SocialIconSvg colors", () => {
   });
 });
 
-describe("SocialIconsBlock", () => {
+describe("SocialBlock", () => {
   it("hands the block's tone to every icon it draws", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [{ platform: "github", url: "https://github.com" }],
       iconStyle: "plain",
       iconTone: "light",
     });
-    const wrapper = mountEditor(SocialIconsBlock, {
+    const wrapper = mountEditor(SocialBlock, {
       props: { block, viewport: "desktop" },
     });
 

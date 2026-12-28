@@ -1,6 +1,7 @@
 {
   "name": "locale-default-removed-parent",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "s1",
@@ -63,6 +64,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "s1",
@@ -80,6 +82,20 @@
             }
           },
           "l10n": {
+            "fr": {
+              "set": {
+                "styles.backgroundColor": "#dbeafe",
+                "backgroundImage": {
+                  "url": "https://example.com/fr.png",
+                  "size": "cover",
+                  "position": {
+                    "x": "left",
+                    "y": "center"
+                  },
+                  "repeat": false
+                }
+              }
+            },
             "en": {
               "set": {
                 "backgroundImage": {
@@ -91,20 +107,6 @@
                   },
                   "repeat": false
                 }
-              }
-            },
-            "fr": {
-              "set": {
-                "backgroundImage": {
-                  "url": "https://example.com/fr.png",
-                  "size": "cover",
-                  "position": {
-                    "x": "left",
-                    "y": "center"
-                  },
-                  "repeat": false
-                },
-                "styles.backgroundColor": "#dbeafe"
               }
             }
           }

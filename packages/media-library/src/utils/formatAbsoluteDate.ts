@@ -5,7 +5,7 @@
  * browser's or the OS's — not the one that reached this package as
  * `MediaLibraryModal`'s `locale` prop. So the library's captions read in the
  * browser's language while every string around them was translated from the
- * editor's `init({ locale })`.
+ * editor's `init({ uiLocale })`.
  *
  * Two guards, both reachable from consumer input:
  *

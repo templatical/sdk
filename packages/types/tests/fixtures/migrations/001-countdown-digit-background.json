@@ -1,0 +1,169 @@
+{
+  "name": "0 → 1 renames a countdown's backgroundColor to digitBackgroundColor in sections and wrappers, leaving styles.backgroundColor and the new name alone",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "cd1",
+        "type": "countdown",
+        "targetDate": "2027-01-01T18:00",
+        "timezone": "Europe/Berlin",
+        "digitColor": "#1a1a1a",
+        "backgroundColor": "#ffeecc",
+        "labelColor": "#6b7280",
+        "styles": {
+          "backgroundColor": "#000000"
+        }
+      },
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "2",
+        "children": [
+          [
+            {
+              "id": "cd2",
+              "type": "countdown",
+              "targetDate": "2027-01-01T18:00",
+              "timezone": "Europe/Berlin",
+              "digitColor": "#1a1a1a",
+              "backgroundColor": "#111111"
+            }
+          ],
+          []
+        ],
+        "backgroundColor": "#222222"
+      },
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "cd3",
+            "type": "countdown",
+            "targetDate": "2027-01-01T18:00",
+            "timezone": "Europe/Berlin",
+            "digitColor": "#1a1a1a",
+            "backgroundColor": "#333333"
+          }
+        ]
+      },
+      {
+        "id": "cd4",
+        "type": "countdown",
+        "targetDate": "2027-01-01T18:00",
+        "timezone": "Europe/Berlin",
+        "digitColor": "#1a1a1a",
+        "digitBackgroundColor": "#444444"
+      },
+      {
+        "id": "cd5",
+        "type": "countdown",
+        "targetDate": "2027-01-01T18:00",
+        "timezone": "Europe/Berlin",
+        "digitColor": "#1a1a1a",
+        "backgroundColor": "#555555",
+        "digitBackgroundColor": "#666666"
+      },
+      {
+        "id": "cd6",
+        "type": "countdown",
+        "targetDate": "2027-01-01T18:00",
+        "timezone": "Europe/Berlin",
+        "digitColor": "#1a1a1a"
+      },
+      {
+        "id": "b1",
+        "type": "button",
+        "text": "Go",
+        "backgroundColor": "#777777"
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "backgroundColor": "#ffffff"
+    }
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "cd1",
+        "type": "countdown",
+        "targetDate": "2027-01-01T18:00",
+        "timezone": "Europe/Berlin",
+        "digitColor": "#1a1a1a",
+        "digitBackgroundColor": "#ffeecc",
+        "labelColor": "#6b7280",
+        "styles": {
+          "backgroundColor": "#000000"
+        }
+      },
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "2",
+        "children": [
+          [
+            {
+              "id": "cd2",
+              "type": "countdown",
+              "targetDate": "2027-01-01T18:00",
+              "timezone": "Europe/Berlin",
+              "digitColor": "#1a1a1a",
+              "digitBackgroundColor": "#111111"
+            }
+          ],
+          []
+        ],
+        "backgroundColor": "#222222"
+      },
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "cd3",
+            "type": "countdown",
+            "targetDate": "2027-01-01T18:00",
+            "timezone": "Europe/Berlin",
+            "digitColor": "#1a1a1a",
+            "digitBackgroundColor": "#333333"
+          }
+        ]
+      },
+      {
+        "id": "cd4",
+        "type": "countdown",
+        "targetDate": "2027-01-01T18:00",
+        "timezone": "Europe/Berlin",
+        "digitColor": "#1a1a1a",
+        "digitBackgroundColor": "#444444"
+      },
+      {
+        "id": "cd5",
+        "type": "countdown",
+        "targetDate": "2027-01-01T18:00",
+        "timezone": "Europe/Berlin",
+        "digitColor": "#1a1a1a",
+        "digitBackgroundColor": "#666666"
+      },
+      {
+        "id": "cd6",
+        "type": "countdown",
+        "targetDate": "2027-01-01T18:00",
+        "timezone": "Europe/Berlin",
+        "digitColor": "#1a1a1a"
+      },
+      {
+        "id": "b1",
+        "type": "button",
+        "text": "Go",
+        "backgroundColor": "#777777"
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "backgroundColor": "#ffffff"
+    }
+  }
+}

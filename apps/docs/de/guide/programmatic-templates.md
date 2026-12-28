@@ -134,7 +134,7 @@ createHtmlBlock({
 ### Social Icons
 
 ```ts
-createSocialIconsBlock({
+createSocialBlock({
   iconStyle: 'circle',
   iconSize: 'large',
   icons: [
@@ -245,7 +245,7 @@ if (isImage(block)) {
 }
 ```
 
-Jeder Blocktyp hat einen entsprechenden Guard: `isTitle()`, `isParagraph()`, `isImage()`, `isButton()`, `isDivider()`, `isSpacer()`, `isHtml()`, `isSocialIcons()`, `isMenu()`, `isTable()`, `isVideo()`, `isSection()`, `isCountdown()`, `isCustomBlock()`.
+Jeder Blocktyp hat einen entsprechenden Guard: `isTitle()`, `isParagraph()`, `isImage()`, `isButton()`, `isDivider()`, `isSpacer()`, `isHtml()`, `isSocial()`, `isMenu()`, `isTable()`, `isVideo()`, `isSection()`, `isCountdown()`, `isCustom()`.
 
 ## Template-Einstellungen
 

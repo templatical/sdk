@@ -6,7 +6,7 @@ import type {
   MediaRequestContext,
   MediaResult,
 } from "@templatical/types";
-import type { OnRequestMedia } from "../index";
+import type { OnRequestMedia } from "@templatical/types";
 import { toNaturalSize } from "../utils/imageNaturalSize";
 import { mediaLibraryModalChunk } from "../lazyChunks";
 
@@ -17,7 +17,7 @@ export interface UseMediaFeatureOptions {
    * UI override. Wins over {@link provider} when both are set — the host
    * brought a widget, so the built-in modal never opens.
    */
-  onRequestMedia?: OnRequestMedia;
+  onRequest?: OnRequestMedia;
   /**
    * Current template id, read at request time. Passed on `create` when a
    * template is loaded; omitted on a blank canvas. Media is not gated on it.
@@ -36,7 +36,7 @@ export interface UseMediaFeatureReturn {
   /**
    * Starts downloading the built-in library for a Browse button's hover or
    * focus. Null when Browse never opens it: no provider, or a host
-   * `onRequestMedia` that wins over it.
+   * `onRequest` that wins over it.
    */
   prefetch: (() => void) | null;
   /**
@@ -97,7 +97,7 @@ function dropFileError(
 /**
  * Synthesizes the function image fields inject as `ON_REQUEST_MEDIA_KEY`.
  *
- * `onRequestMedia` is the UI override (a host widget) and wins when both
+ * `onRequest` is the UI override (a host widget) and wins when both
  * are set. Otherwise a configured `media` provider opens the lazy library
  * modal, except on drop: a `create` function uploads the file without
  * opening, and `create: false` refuses the drop. Size/type after the
@@ -106,7 +106,7 @@ function dropFileError(
 export function useMediaFeature(
   options: UseMediaFeatureOptions,
 ): UseMediaFeatureReturn {
-  const { provider, onRequestMedia, getTemplateId, onError } = options;
+  const { provider, onRequest, getTemplateId, onError } = options;
 
   const isModalOpen = ref(false);
   const accept = ref<MediaCategory[] | undefined>(undefined);
@@ -114,7 +114,7 @@ export function useMediaFeature(
   // Callback present ⇒ drop goes to the host widget. Otherwise only a
   // `create` function uploads; `create: false` is a read-only library.
   const canDrop = computed(
-    () => !!onRequestMedia || typeof provider?.create === "function",
+    () => !!onRequest || typeof provider?.create === "function",
   );
 
   let pending: ((result: MediaResult | null) => void) | null = null;
@@ -138,10 +138,10 @@ export function useMediaFeature(
   });
 
   const requestMedia: OnRequestMedia | null =
-    onRequestMedia || provider
+    onRequest || provider
       ? async (context?: MediaRequestContext): Promise<MediaResult | null> => {
-          if (onRequestMedia) {
-            return onRequestMedia(context);
+          if (onRequest) {
+            return onRequest(context);
           }
 
           if (!provider) return null;
@@ -189,9 +189,7 @@ export function useMediaFeature(
   return {
     requestMedia,
     prefetch:
-      provider && !onRequestMedia
-        ? () => mediaLibraryModalChunk.prefetch()
-        : null,
+      provider && !onRequest ? () => mediaLibraryModalChunk.prefetch() : null,
     canDrop,
     isModalOpen,
     accept,

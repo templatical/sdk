@@ -1,10 +1,10 @@
 import type {
-  AiAppliedBatch,
   AiMergeTags,
-  AiOperationsResult,
-  AiTurnHandlers,
   Operation,
   TemplateContent,
+  AiAppliedBatch,
+  AiOperationsResult,
+  AiTurnHandlers,
 } from "@templatical/types";
 import {
   applyOperations,

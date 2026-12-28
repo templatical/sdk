@@ -38,6 +38,17 @@ export interface ParsedArgs {
   flags: Record<string, string | true>;
 }
 
+/**
+ * An empty operand (`--flag=` or `--flag ""`) is the same mistake as a
+ * missing one. Callers treat `""` as absent and apply a default, including
+ * writing into whatever directory the process is in.
+ */
+function rejectEmptyValue(flag: string, value: string): void {
+  if (value === "") {
+    throw new UsageError(`${flag} needs a value.`);
+  }
+}
+
 export function parseArgs(argv: string[]): ParsedArgs {
   const positional: string[] = [];
   const flags: Record<string, string | true> = {};
@@ -53,7 +64,12 @@ export function parseArgs(argv: string[]): ParsedArgs {
     const bare = arg.replace(/^--?/, "");
     const eq = bare.indexOf("=");
     if (eq !== -1) {
-      flags[bare.slice(0, eq)] = bare.slice(eq + 1);
+      const name = bare.slice(0, eq);
+      const value = bare.slice(eq + 1);
+      if (VALUE_FLAGS.has(name)) {
+        rejectEmptyValue(arg.slice(0, arg.indexOf("=")), value);
+      }
+      flags[name] = value;
       continue;
     }
     if (bare === "json") {
@@ -76,7 +92,9 @@ export function parseArgs(argv: string[]): ParsedArgs {
         }
         throw new UsageError(`${arg} needs a value.`);
       }
-      flags[bare] = argv[++i];
+      const value = argv[++i];
+      rejectEmptyValue(arg, value);
+      flags[bare] = value;
       continue;
     }
     flags[bare] = true;

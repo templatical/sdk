@@ -14,7 +14,8 @@ import {
 } from "../src/i18n";
 import { useI18n } from "../src/composables/useI18n";
 import { TRANSLATIONS_KEY } from "../src/keys";
-import { isPluralString, type PluralString } from "@templatical/types";
+import type { PluralString } from "@templatical/types";
+import { isPluralString } from "@templatical/types/internal";
 
 function withProvide<T>(
   setup: () => T,

@@ -60,10 +60,10 @@ const provider: MediaProvider = {
       ...patch,
     }),
     delete: async () => {},
-    move: async (ids, folderId) => ids.map((id) => ({ ...byId(id), folderId })),
+    moveAssets: async (ids, folderId) => ids.map((id) => ({ ...byId(id), folderId })),
   },
   replace: async (id, file) => ({ ...byId(id), filename: file.name }),
-  importFromUrl: async (url) => ({ ...assets[1], id: "imported", url }),
+  importFromUrl: async ({ url }) => ({ ...assets[1], id: "imported", url }),
   // Every asset is in use, so the delete and replace warnings list usage.
   checkUsage: async (ids) =>
     Object.fromEntries(

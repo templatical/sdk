@@ -21,13 +21,19 @@ describe("deliverability in the aggregate linter", () => {
     expect(ids).toContain("structure.empty-section");
     expect(ids).toContain("link.relative-url");
     expect(ids).toContain("deliverability.url-shortener");
-    expect(ids.indexOf("a11y.img-missing-alt")).toBeLessThan(ids.indexOf("structure.empty-section"));
-    expect(ids.indexOf("structure.empty-section")).toBeLessThan(ids.indexOf("link.relative-url"));
-    expect(ids.indexOf("link.relative-url")).toBeLessThan(ids.indexOf("deliverability.url-shortener"));
-    expect(lintTemplate(content, { accessibility: false, structure: false, links: false })
-      .map((issue) => issue.ruleId)).toEqual([
-      "deliverability.url-shortener",
-      "deliverability.low-text",
-    ]);
+    expect(ids.indexOf("a11y.img-missing-alt")).toBeLessThan(
+      ids.indexOf("structure.empty-section"),
+    );
+    expect(ids.indexOf("structure.empty-section")).toBeLessThan(
+      ids.indexOf("link.relative-url"),
+    );
+    expect(ids.indexOf("link.relative-url")).toBeLessThan(
+      ids.indexOf("deliverability.url-shortener"),
+    );
+    expect(
+      lintTemplate(content, { a11y: false, structure: false, link: false }).map(
+        (issue) => issue.ruleId,
+      ),
+    ).toEqual(["deliverability.url-shortener", "deliverability.low-text"]);
   });
 });

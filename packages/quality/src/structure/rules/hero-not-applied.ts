@@ -1,4 +1,5 @@
-import { isSection, resolveHero } from "@templatical/types";
+import { isSection } from "@templatical/types";
+import { resolveHero } from "@templatical/types/internal";
 import type { Rule, RuleMeta } from "../../types";
 
 export const meta: RuleMeta = {

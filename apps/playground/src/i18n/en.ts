@@ -126,7 +126,7 @@ export default {
     i18n: {
       title: "Internationalization",
       seeIt:
-        "Pick a language from `locale`: the editor's chrome and the blocks you drag in follow it.",
+        "Pick a language from `uiLocale`: the editor's chrome and the blocks you drag in follow it.",
       note: "pick a language",
     },
     languages: {

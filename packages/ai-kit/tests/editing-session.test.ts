@@ -3,6 +3,7 @@ import { createEditingSession, EDITING_SESSION_LIMITS } from "../src/server";
 
 const content = () =>
   ({
+    schemaVersion: 1,
     blocks: [
       { id: "t1", type: "title", content: "<p>Hi</p>", level: 1 },
       {
@@ -226,6 +227,7 @@ describe("createEditingSession (D30)", () => {
 
   it("accepts keeping an existing custom block unchanged", () => {
     const start = {
+      schemaVersion: 1,
       blocks: [{ id: "c1", type: "custom", customType: "qr" }],
       settings: { width: 600 },
     };
@@ -241,6 +243,7 @@ describe("createEditingSession (D30)", () => {
 
   it("refuses replacing an existing custom block with a different customType", () => {
     const start = {
+      schemaVersion: 1,
       blocks: [{ id: "c1", type: "custom", customType: "qr" }],
       settings: { width: 600 },
     };

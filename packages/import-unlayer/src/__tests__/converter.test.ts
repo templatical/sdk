@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import { elementIdIssues } from "@templatical/types";
 import { describe, it, expect } from "vitest";
 import { convertUnlayerTemplate } from "../converter";
@@ -446,8 +447,8 @@ describe("convertUnlayerTemplate", () => {
       "converted",
     ]);
     expect(report.entries[2]).toEqual({
-      unlayerContentType: "divider",
-      templaticalBlockType: null,
+      sourceType: "divider",
+      blockType: null,
       status: "skipped",
       note: "The divider draws no line and takes no space.",
     });
@@ -797,12 +798,10 @@ describe("convertUnlayerTemplate", () => {
 
   it("marks form as skipped with null block type", () => {
     const { report } = convertUnlayerTemplate(template);
-    const formEntry = report.entries.find(
-      (e) => e.unlayerContentType === "form",
-    );
+    const formEntry = report.entries.find((e) => e.sourceType === "form");
     expect(formEntry).toBeDefined();
     expect(formEntry?.status).toBe("skipped");
-    expect(formEntry?.templaticalBlockType).toBeNull();
+    expect(formEntry?.blockType).toBeNull();
     expect(formEntry?.note).toBe(
       "Unlayer forms have no Templatical equivalent and are skipped. Most email clients block form submission anyway.",
     );
@@ -837,7 +836,7 @@ describe("convertUnlayerTemplate", () => {
       { type: "paragraph", content: "<p>After</p>" },
     ]);
     expect(
-      report.entries.map((entry) => [entry.unlayerContentType, entry.status]),
+      report.entries.map((entry) => [entry.sourceType, entry.status]),
     ).toEqual([
       ["text", "converted"],
       ["form", "skipped"],
@@ -854,11 +853,9 @@ describe("convertUnlayerTemplate", () => {
 
   it("marks timer as html-fallback", () => {
     const { report } = convertUnlayerTemplate(template);
-    const timerEntry = report.entries.find(
-      (e) => e.unlayerContentType === "timer",
-    );
+    const timerEntry = report.entries.find((e) => e.sourceType === "timer");
     expect(timerEntry?.status).toBe("html-fallback");
-    expect(timerEntry?.templaticalBlockType).toBe("html");
+    expect(timerEntry?.blockType).toBe("html");
   });
 
   it("resolves [1,2] cells to '1-2' layout", () => {
@@ -1400,18 +1397,18 @@ describe("convertUnlayerTemplate", () => {
     ).toEqual([["40%"], ["full", "full"]]);
     expect(report.entries).toEqual([
       {
-        unlayerContentType: "button",
-        templaticalBlockType: "button",
+        sourceType: "button",
+        blockType: "button",
         status: "converted",
       },
       {
-        unlayerContentType: "button",
-        templaticalBlockType: "button",
+        sourceType: "button",
+        blockType: "button",
         status: "converted",
       },
       {
-        unlayerContentType: "button",
-        templaticalBlockType: "button",
+        sourceType: "button",
+        blockType: "button",
         status: "approximated",
         note: "Button width 120% was clamped to 100%.",
       },
@@ -1466,13 +1463,13 @@ describe("convertUnlayerTemplate", () => {
     ]);
     expect(report.entries).toEqual([
       {
-        unlayerContentType: "button",
-        templaticalBlockType: "button",
+        sourceType: "button",
+        blockType: "button",
         status: "converted",
       },
       {
-        unlayerContentType: "button",
-        templaticalBlockType: "button",
+        sourceType: "button",
+        blockType: "button",
         status: "approximated",
         note: 'Button width 150% was clamped to 100%. Button line-height "auto" could not be read; imported at 1.2.',
       },
@@ -1619,4 +1616,15 @@ describe("partly transparent colours", () => {
     expect(section.styles.backgroundColor).toBe("#0a141e");
     expect(section.wrapper).toBeUndefined();
   });
+});
+
+it("codes invalid import-unlayer source input", () => {
+  let refusal: unknown;
+  try {
+    convertUnlayerTemplate({} as never);
+  } catch (error) {
+    refusal = error;
+  }
+  expect(refusal).toBeInstanceOf(SdkError);
+  expect(refusal).toMatchObject({ code: "invalid_source" });
 });

@@ -4,7 +4,7 @@ import type {
   CustomBlock,
   TemplateContent,
 } from "@templatical/types";
-import { defaultLocaleOf } from "@templatical/types";
+import { defaultLocaleOf, SdkError } from "@templatical/types";
 import type { RenderFonts } from "./renderProvider";
 
 /**
@@ -17,7 +17,7 @@ export interface ToMjmlSource {
   renderCustomBlock(block: CustomBlock): Promise<string>;
   /**
    * Optional. The fonts the editor is rendering with, forwarded to the renderer's
-   * `customFonts` / `defaultFallbackFont`. Without it a template using a custom
+   * `customFonts` / `defaultFallback`. Without it a template using a custom
    * face exports with no `<mj-font>` declaration and no fallback stack — i.e. the
    * mail client silently substitutes. Provided by both editors, and by anything
    * that has a fonts manager; a source that omits it produces byte-identical
@@ -92,8 +92,9 @@ export async function toMjmlForInstance(
 ): Promise<string> {
   const renderer = await tryLoadRenderer();
   if (!renderer) {
-    throw new Error(
+    throw new SdkError(
       "[Templatical] toMjml() requires the @templatical/renderer package. Please install it.",
+      { code: "render_unavailable" },
     );
   }
   const stylesheetResolver = instance.getCustomBlockStylesheet;
@@ -117,7 +118,7 @@ export async function toMjmlForInstance(
     ...(fonts
       ? {
           customFonts: fonts.customFonts,
-          defaultFallbackFont: fonts.defaultFallback,
+          defaultFallback: fonts.defaultFallback,
         }
       : {}),
     ...(instance.socialIconsBaseUrl

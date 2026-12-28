@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   COUNTDOWN_BLOCK_DEFAULTS,
   VIDEO_BLOCK_DEFAULTS,
-  COUNTDOWN_ALT_LOCALES,
 } from "@templatical/types";
+import {
+  COUNTDOWN_ALT_LOCALES,
+} from "../../types/src/countdown";
 import {
   CONTENT_DEFAULT_LOCALES,
   localizedContentDefaults,

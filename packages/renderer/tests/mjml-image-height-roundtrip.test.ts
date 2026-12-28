@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import mjml2html from "mjml";
 import { createImageBlock, createVideoBlock } from "@templatical/types";
-import { renderBlock, RenderContext } from "../src";
+import { renderBlock } from "../src";
+import { RenderContext } from "../src/render-context";
 
 /**
  * `height` on `mj-image` is a Unit attribute that accepts only `px` or `auto`.
@@ -15,7 +16,12 @@ import { renderBlock, RenderContext } from "../src";
  * it in `result.errors` rather than throwing.
  */
 
-const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 
 async function compile(mjml: string): Promise<string> {
   const result = await mjml2html(mjml);

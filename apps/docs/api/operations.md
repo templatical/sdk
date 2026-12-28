@@ -72,8 +72,8 @@ Any operation but `addBlock` and `setContent` can carry `expect`, which must hol
 
 A backend passes the locks it holds and the acting session: `applyOperations(content, ops, { locks, session })`, with `locks` as `[{ blockId, sessionId }]`.
 
-- `updateBlock`, `moveBlock` and `deleteBlock` on a block another session holds are refused with `lock_held`. Moving or deleting a section or wrapper also checks every descendant, including nested sections and wrapper children. `addBlock` checks no locks; `updateBlock` checks only its own id.
-- `setContent` is refused with `locked_by_others` while any other session holds a lock.
+- `updateBlock`, `moveBlock` and `deleteBlock` on a block another session holds are refused with `block_locked`. Moving or deleting a section or wrapper also checks every descendant, including nested sections and wrapper children. `addBlock` checks no locks; `updateBlock` checks only its own id.
+- `setContent` is refused with `template_locked` while any other session holds a lock.
 - With `session` set to `null` (a server-side change), every lock belongs to someone else.
 
 <!-- locale-operations:start -->
@@ -81,6 +81,8 @@ A backend passes the locks it holds and the acting session: `applyOperations(con
 ## Locale operations
 
 `addLocale`, `removeLocale`, `setDefaultLocale`, `updateBlockLocale` and `updateSettingsLocale` manage language versions in the SDK's shared tree. Upgrade the renderer, validator and collaboration backend before storing localized content.
+
+An older batch's language-layer operations are refused with `schema_version_unsupported` as follows. Step 1 refuses every `updateBlockLocale` on a table and every `removeLocale` guard whose `expect.blocks` names a table, whatever the layer holds. For a section's `hero` and a countdown's `backgroundColor`, it refuses an `updateBlockLocale` whose `text`, `set`, `unset` or `expect` names that field, and a `removeLocale` guard whose layer does. A wrapper's language path through `children` (an `updateBlockLocale` `text`, `set`, `unset` or `expect` key, or a `removeLocale` guard layer key that is `children` or starts with `children.`) is refused whichever child or field it names; a field such as `fieldValues.children…` is not such a path. Rebuild the guard from current content and resend the batch with `schemaVersion: CURRENT_SCHEMA_VERSION`; resending it at the older version is refused again. Any other guard or language patch passes the version check and is then validated as usual; it can still fail there.
 
 The following batch starts with paragraph `b1` containing `<p>Original</p>`, default locale `en`, direction `ltr` and no language versions. It adds German, writes a German value, hides the block in German, overrides the direction, then removes German and its layers. `sourceHash` is `sourceHash("<p>Original</p>")`.
 
@@ -95,7 +97,7 @@ The following batch starts with paragraph `b1` containing `<p>Original</p>`, def
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `addLocale`            | `locale: string`; `position?: number` inserts into `settings.locales`, defaulting to the end. Position must be an integer from 0 through the current length. The default (`settings.locale ?? "en"`) and existing versions are refused case-insensitively.                                                                                                                                                                                                                              |
 | `removeLocale`         | `locale: string`; `expect?: { blocks: Record<string, BlockLocaleLayer>; settings?: SettingsLocaleLayer }` compares every layer exactly. `blocks` holds layers by block id; an absent id means no layer. The separate `settings` member holds the settings layer; absent means none. `expect: { blocks: {} }` requires no block or settings layers, including for a block named `"settings"`. Removes the locale and all its block and settings layers, including blocks inside columns. |
-| `setDefaultLocale`     | `locale: string`; an exact tag already in `settings.locales`. Promotes its text and property overrides to the base; the former default takes its list position and gets a layer for changed values and nonempty translatable text, including gaps. Missing fields keep their base values and a current text copy for the former default. Conflicts with every other session’s lock (`locked_by_others`).                                                                                |
+| `setDefaultLocale`     | `locale: string`; an exact tag already in `settings.locales`. Promotes its text and property overrides to the base; the former default takes its list position and gets a layer for changed values and nonempty translatable text, including gaps. Missing fields keep their base values and a current text copy for the former default. Conflicts with every other session’s lock (`template_locked`).                                                                                |
 | `updateBlockLocale`    | `blockId: string`; `locale: string`; `text?: Record<string, LocalizedText>`; `set?: Record<string, unknown>`; `unset?: string[]`; `hidden?: boolean`; `expect?: LocaleLayerExpect`. At least one change member must be present.                                                                                                                                                                                                                                                         |
 | `updateSettingsLocale` | `locale: string`; `text?: Record<string, LocalizedText>`; `set?: Record<string, unknown>`; `unset?: string[]`; `expect?: Omit<LocaleLayerExpect, "hidden">`. At least one change member must be present. No hidden state or locks.                                                                                                                                                                                                                                                      |
 
@@ -119,9 +121,11 @@ Other languages' current text is re-stamped against the new base. Stale text kee
 
 `localeHiddenBlocks(content, locale): string[]` lists, depth first, the ids of blocks whose own `l10n[locale].hidden` is `true`; it also looks inside hidden blocks, so a hidden child of a hidden section is listed separately and needs its own `hidden: false`. It returns `[]` for the default or an unknown locale. `defaultLocaleGaps(content, locale, definitions?): string[]` lists translatable field ids with a nonempty default that keep the old base because the version has neither text nor an applicable property override. Stale text is promoted and is not a gap; neither is an empty default, as in `localeCoverage`. Both helpers are pure; pass custom-block definitions to count their text fields.
 
-An unknown version or the current default is `invalid_operation`: `"<locale>" is not a language version of this template.` Hidden blocks refuse with `invalid_operation`, the first hidden `blockId`, and a message that counts them, for the version `de`: `1 block is hidden in "de". Show it before making it the default.` or `2 blocks are hidden in "de". Show them before making it the default.` Any other session's lock refuses it with `locked_by_others`, as for `setContent`; `onRemoteChange.locale` is `null` for this operation. The checks run in that order: the tag, the version, hidden blocks, then locks, so hidden blocks win over a lock. AI batches in a language view refuse it.
+An unknown version or the current default is `invalid_operation`: `"<locale>" is not a language version of this template.` Hidden blocks refuse with `invalid_operation`, the first hidden `blockId`, and a message that counts them, for the version `de`: `1 block is hidden in "de". Show it before making it the default.` or `2 blocks are hidden in "de". Show them before making it the default.` Any other session's lock refuses it with `template_locked`, as for `setContent`; `collaboration.onRemoteChange` reports `locale: null` for this operation. The checks run in that order: the tag, the version, hidden blocks, then locks, so hidden blocks win over a lock. AI batches in a language view refuse it.
 
-`invertOperations` uses `setContent` to restore the exact prior content, including hashes, the promoted layer and cached HTML. Undo therefore has the same whole-template lock rule. A snapshot can't expect what it overwrites, so under collaboration the editor also records the content each such undo or redo step applies to, and skips the step (`undoSkipped`, `precondition_failed`) once this editor has received another session's batch after it, locked or not. A batch the backend committed but hasn't delivered yet is caught by the backend: it refuses a batch with a `setContent` whose `baseRevision` isn't the current revision ([Collaboration](/backend/collaboration#submit)). The undo of a `setContent` works the same way. Without other sessions' batches, undo and redo restore the content exactly. Submit the explicit operation through collaboration; a snapshot diff emits `setContent` for a default change.
+`applyOperations` and `applyOperationsInPlace` prepare older or unversioned documents before applying a batch. Every successful document has `CURRENT_SCHEMA_VERSION`. A `setContent` snapshot with an explicit older `schemaVersion` is migrated from that version even in a current batch; without a content version, migration starts at the batch version. An explicit current snapshot stays as written.
+
+`invertOperations` uses `setContent` to restore the prior content in the schema shape the engine applied, including hashes, the promoted layer and cached HTML. For an older stored document, it migrates the document before recording the inverse; undo restores the migrated content and its current stamp. An inverse of an explicit-version `setContent` records the current stamp of the document that operation ran on, including after earlier operations in the batch. Undo has the same whole-template lock rule. A snapshot can't expect what it overwrites, so under collaboration the editor also records the content each such undo or redo step applies to, and skips the step (`undoSkipped`, `precondition_failed`) once this editor has received another session's batch after it, locked or not. A batch the backend committed but hasn't delivered yet is caught by the backend: it refuses a batch with a `setContent` whose `baseRevision` isn't the current revision ([Collaboration](/backend/collaboration#submit)). The undo of a `setContent` works the same way. Without other sessions' batches, undo and redo restore the applied content exactly. Submit the explicit operation through collaboration; a snapshot diff emits `setContent` for a default change.
 
 ### Clearing overrides
 
@@ -136,7 +140,7 @@ This separate batch starts with German already in `settings.locales`, block `b1`
 
 `LocaleLayerExpect` is `{ text?: Record<string, LocalizedText | null>; set?: Record<string, unknown>; hidden?: boolean }`. Text and override guards compare the current layer's value, with absent values read as `null`. A hidden guard compares `layer.hidden === true`. A mismatch produces `precondition_failed`. Block locale updates check shape, the named block (`block_missing`), paths, locks, guards, then the change, which includes the slot rule.
 
-A lock can carry `locale?: string | null`. An absent or `null` locale holds the default and structure. A block locale update conflicts with another session's lock on the same block and locale, or on its structure (`lock_held`, with `blockId`). Different locales coexist. Structural block updates, moves and deletes conflict with every locale lock on the affected blocks. Adding and removing locales and settings locale updates ignore locks.
+A lock can carry `locale?: string | null`. An absent or `null` locale holds the default and structure. A block locale update conflicts with another session's lock on the same block and locale, or on its structure (`block_locked`, with `blockId`). Different locales coexist. Structural block updates, moves and deletes conflict with every locale lock on the affected blocks. Adding and removing locales and settings locale updates ignore locks.
 
 Only the locale operations edit existing localization containers: `updateBlock` refuses `l10n` in `set` or `unset`; `updateSettings` refuses `locales` and `l10n`, and refuses setting or unsetting `locale` while versions exist (`invalid_operation`). `addBlock` may carry `l10n`, and `setContent` replaces everything.
 
@@ -151,23 +155,26 @@ Run `pnpm --filter @templatical/types exec vitest run tests/operations.test.ts t
 
 A refused batch throws an `OperationError` with `code` and `opIndex`, the 0-based index of the refused operation.
 
-| Code                  | When                                                                               |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| `block_exists`        | A new block's id, or an id inside it, is already in the template                   |
-| `block_missing`       | The block, parent section, or parent wrapper isn't there                           |
-| `anchor_missing`      | The `after` block isn't in the target container                                    |
-| `precondition_failed` | `expect` doesn't hold                                                              |
-| `lock_held`           | Another session holds the block                                                    |
-| `locked_by_others`    | Another session holds a lock, for `setContent` or a change of the default language |
-| `invalid_operation`   | The operation is malformed or can never apply                                      |
+| Code                         | When                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `block_exists`               | A new block's id, or an id inside it, is already in the template                                 |
+| `block_missing`              | The block, parent section, or parent wrapper isn't there                                         |
+| `anchor_missing`             | The `after` block isn't in the target container                                                  |
+| `precondition_failed`        | `expect` doesn't hold                                                                            |
+| `block_locked`               | Another session holds the block                                                                  |
+| `template_locked`            | Another session holds a lock, for `setContent` or a change of the default language               |
+| `invalid_operation`          | The operation is malformed or can never apply                                                    |
+| `schema_version_unsupported` | The batch version is newer than this SDK, or an older batch patches a field changed by migration |
 
 ### Which error wins
 
 When one operation breaks several rules, the first failing check decides:
 
+Before operation checks, `applyOperations` checks the batch's `schemaVersion`; a newer version is refused with `schema_version_unsupported` before it examines the document. It then prepares the stored document, refusing an unsupported document version. For an older batch, step 1 refuses an `updateBlock` on a table that carries `set` (one with only `unset` or `expect` passes the version check and is then validated as usual), and an `updateBlock` whose `set`, `unset` or `expect` names a section's `hero` or a countdown's `backgroundColor` (a patch to their other fields passes the version check and is then validated as usual). A settings patch, when a migration changed settings, is refused too. Each is refused with `schema_version_unsupported` before the operation's shape is validated. The checks below follow that refusal.
+
 1. Its shape (`invalid_operation`): a malformed operation, a missing required key, a new section with a parent, `id`/`type`/`children` in `set` or `unset`, a section's `columns` in `unset`.
 2. The blocks it names (`block_missing`, `block_exists`).
-3. Locks (`lock_held`, `locked_by_others`).
+3. Locks (`block_locked`, `template_locked`).
 4. Preconditions (`precondition_failed`).
 5. Placement (`invalid_operation`): a section into a column, a wrapper into a column or wrapper, a move into its own descendants, or a block after itself.
 6. The target container: `block_missing` for a missing parent section or wrapper; `invalid_operation` for the wrong container type or a column out of range.

@@ -5,7 +5,7 @@ import DividerBlock from "./blocks/DividerBlock.vue";
 import HtmlBlock from "./blocks/HtmlBlock.vue";
 import ImageBlock from "./blocks/ImageBlock.vue";
 import MenuBlock from "./blocks/MenuBlock.vue";
-import SocialIconsBlock from "./blocks/SocialIconsBlock.vue";
+import SocialBlock from "./blocks/SocialBlock.vue";
 import SpacerBlock from "./blocks/SpacerBlock.vue";
 import TableBlock from "./blocks/TableBlock.vue";
 import TitleBlock from "./blocks/TitleBlock.vue";
@@ -43,12 +43,13 @@ import { isEmptyInEmail } from "../utils/emptyInEmail";
 import { mobileTextPresentation } from "../utils/mobileTextPresentation";
 import {
   SYNTAX_PRESETS,
-  applyMobileOverrides,
   resolveContentDirection,
   type Block,
   type TemplateSettings,
   type ViewportSize,
+  CURRENT_SCHEMA_VERSION,
 } from "@templatical/types";
+import { applyMobileOverrides } from "@templatical/types/internal";
 import { computed, inject, provide, type Component } from "vue";
 
 const props = withDefaults(
@@ -190,7 +191,7 @@ const documentStyle = computed(() =>
  * the same binding the editing canvas carries, so a preview is checked by the
  * same rules as the block it mirrors.
  *
- * From `settings.locale`, never `config.locale`: the chrome's language says
+ * From `settings.locale`, never `config.uiLocale`: the chrome's language says
  * nothing about the content's. Read from the *current* template for the same
  * reason `documentStyle` is — a saved block stores only `Block[]`. Undefined
  * rather than `""`, which would declare "unknown language" and suppress
@@ -241,7 +242,7 @@ const previewComponentMap: Record<string, Component> = {
   video: VideoBlock,
   button: ButtonBlock,
   divider: DividerBlock,
-  social: SocialIconsBlock,
+  social: SocialBlock,
   menu: MenuBlock,
   table: TableBlock,
   spacer: SpacerBlock,
@@ -266,7 +267,13 @@ function previewBlockStyle(block: Block): Record<string, string> {
     mergeTagSyntax,
     matchImageBoxWidth(
       block,
-      settings ? { blocks: props.blocks, settings } : undefined,
+      settings
+        ? {
+            schemaVersion: CURRENT_SCHEMA_VERSION,
+            blocks: props.blocks,
+            settings,
+          }
+        : undefined,
     ),
   );
 }

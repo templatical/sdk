@@ -1,5 +1,6 @@
 import {
   applyLocaleStrings,
+  CURRENT_SCHEMA_VERSION,
   applyOperations,
   defaultLocaleOf,
   isLocaleTag,
@@ -7,7 +8,6 @@ import {
   localeStrings,
   readPath,
   resolveLocale,
-  resolveSyntax,
   SYNTAX_PRESETS,
   SETTINGS_TRANSLATABLE_FIELDS,
   sourceHash,
@@ -19,7 +19,9 @@ import {
   type SyntaxPresetName,
   type TemplateContent,
 } from "@templatical/types";
+import { resolveSyntax } from "@templatical/types/internal";
 import { validateTemplate } from "../../validate";
+import { readAtCurrentVersion } from "../../current-version";
 import { flagValue, type ParsedArgs } from "../args";
 import { readDefinitions, readDoNotTranslate } from "../definitions";
 import {
@@ -28,13 +30,15 @@ import {
   isSafeTranslationText,
 } from "../html-safety";
 import {
+  currentTemplate,
   EXIT,
+  InputError,
   InvalidTemplateError,
   readTemplateFile,
   UsageError,
   writeTemplateFile,
 } from "../io";
-import { emit, note } from "../output";
+import { emitResult, note } from "../output";
 
 /** A strings file entry; `previous` is never read on import. */
 type StringsFileEntry = LocaleString & {
@@ -69,7 +73,7 @@ function readStringsFile(file: string, cwd: string): StringsFile {
         (entry.text !== undefined && typeof entry.text !== "string"),
     )
   ) {
-    throw new UsageError(
+    throw new InputError(
       `${file} must be a strings/1 file with sourceLocale, targetLocale and LocaleString entries.`,
     );
   }
@@ -128,17 +132,19 @@ export function runStrings(args: ParsedArgs): number {
   }
   const syntax = resolveSyntax(presetName);
   const out = valueFlag(args, "out") ?? valueFlag(args, "o");
-  const content = readTemplateFile(file, cwd);
+  const { data: content, migratedFrom } = readAtCurrentVersion(
+    readTemplateFile(file, cwd),
+  );
   const assertValid = (data: unknown) => {
-    const result = validateTemplate(data, definitions);
+    const result = validateTemplate(data, { definitions });
     if (!result.valid)
       throw new InvalidTemplateError(
         `${file} is not structurally valid.`,
-        result.errors,
+        result.issues.map((item) => item.message),
       );
   };
   assertValid(content);
-  const template = content as TemplateContent;
+  const template = currentTemplate(content, file) as TemplateContent;
 
   if (command === "export") {
     const locale = valueFlag(args, "locale");
@@ -174,7 +180,7 @@ export function runStrings(args: ParsedArgs): number {
     if (out) {
       const path = writeTemplateFile(out, data, cwd);
       note(`Wrote ${path}`);
-      emit(
+      emitResult(
         {
           file: path,
           sourceLocale: data.sourceLocale,
@@ -184,7 +190,7 @@ export function runStrings(args: ParsedArgs): number {
         () => `Exported ${strings.length} strings to ${path}`,
       );
     } else {
-      emit(data, () => JSON.stringify(data, null, 2));
+      emitResult(data, () => JSON.stringify(data, null, 2));
     }
     return EXIT.ok;
   }
@@ -299,18 +305,47 @@ export function runStrings(args: ParsedArgs): number {
     operations.push(...result.operations);
     applied++;
   }
+  const accepted = rejected.length === 0;
+  const report = () => [
+    ...rejected.flatMap((entry) => [
+      `  - ${entry.id}: ${entry.reason}`,
+      ...(lessThanHints.has(entry.id) ? [`    ${LESS_THAN_HINT}`] : []),
+    ]),
+    ...skipped.map((entry) => `  Skipped ${entry.id}: ${entry.reason}`),
+  ];
+  // Writing a file stored at an older schemaVersion stores it at the current
+  // one, which a stack before 1.0 can't read. With nothing to apply, the file
+  // stays as it is.
+  if (migratedFrom !== undefined && applied === 0) {
+    emitResult(
+      { applied, rejected, skipped, migratedFrom },
+      () =>
+        [
+          `Applied 0 strings; ${file} is stored at schemaVersion ${migratedFrom} and was not written`,
+          ...report(),
+        ].join("\n"),
+      accepted,
+    );
+    return accepted ? EXIT.ok : EXIT.invalid;
+  }
   const updated = applyOperations(template, operations);
   assertValid(updated);
   const path = writeTemplateFile(out ?? file, updated, cwd);
-  emit({ applied, rejected, skipped, file: path }, () =>
-    [
-      `Applied ${applied} strings to ${path}`,
-      ...rejected.flatMap((entry) => [
-        `  - ${entry.id}: ${entry.reason}`,
-        ...(lessThanHints.has(entry.id) ? [`    ${LESS_THAN_HINT}`] : []),
-      ]),
-      ...skipped.map((entry) => `  Skipped ${entry.id}: ${entry.reason}`),
-    ].join("\n"),
+  if (migratedFrom !== undefined) {
+    note(
+      `${path} is now stored at schemaVersion ${CURRENT_SCHEMA_VERSION} (it was ${migratedFrom}).`,
+    );
+  }
+  emitResult(
+    {
+      applied,
+      rejected,
+      skipped,
+      file: path,
+      ...(migratedFrom !== undefined ? { migratedFrom } : {}),
+    },
+    () => [`Applied ${applied} strings to ${path}`, ...report()].join("\n"),
+    accepted,
   );
-  return rejected.length ? EXIT.invalid : EXIT.ok;
+  return accepted ? EXIT.ok : EXIT.invalid;
 }

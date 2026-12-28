@@ -3,7 +3,8 @@ import type {
   OperationError,
   TemplateContent,
 } from "@templatical/types";
-import { applyOperations, deepEqual } from "@templatical/types";
+import { applyOperations } from "@templatical/types";
+import { deepEqual } from "@templatical/types/internal";
 
 /** "updateBlock b-1", "addBlock b-9", "updateSettings", or "unknown". */
 export function describeOp(op: unknown): string {
@@ -190,10 +191,10 @@ export function engineRefusal(
   }
   const others = locks.filter((lock) => lock.sessionId !== sessionId);
   let reason: string;
-  if (error.code === "lock_held") {
+  if (error.code === "block_locked") {
     const holder = others.find((lock) => lock.blockId === error.blockId);
     reason = `${holder?.name ?? "someone"} is editing this block`;
-  } else if (error.code === "locked_by_others") {
+  } else if (error.code === "template_locked") {
     const names = [...new Set(others.map((lock) => lock.name))];
     reason =
       names.length === 0

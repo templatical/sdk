@@ -82,6 +82,7 @@ function twoTemplates(name: string) {
     join: (id, session, handlers) => providers[id].join(id, session, handlers),
     submit: (id, batch) => providers[id].submit(id, batch),
     operationsAfter: (id, after) => providers[id].operationsAfter(id, after),
+    locks: false,
   };
   const templates: TemplatesProvider = {
     load: async (id) => servers[id].template(),
@@ -147,7 +148,7 @@ describe("useCollaboration at the edges", () => {
         "d1\u0000",
       ]);
       // The late unlock of the block Grace moved off changes nothing.
-      a.handlers().onUnlock("p1", GRACE.sessionId);
+      a.handlers().onUnlock({ blockId: "p1", sessionId: GRACE.sessionId });
       expect([...a.collaboration.locks.value.keys()]).toEqual([
         "b1\u0000",
         "d1\u0000",
@@ -158,7 +159,7 @@ describe("useCollaboration at the edges", () => {
       const a = await openClient(server, "Ada");
       a.handlers().onLock(lock("p1", GRACE));
 
-      a.handlers().onUnlock("p1", LINUS.sessionId);
+      a.handlers().onUnlock({ blockId: "p1", sessionId: LINUS.sessionId });
 
       expect(a.collaboration.locks.value.get("p1\u0000")?.holder).toEqual(
         GRACE,
@@ -169,7 +170,7 @@ describe("useCollaboration at the edges", () => {
       const a = await openClient(server, "Ada");
       const member = (holder: BlockLockHolder) => ({
         sessionId: holder.sessionId,
-        userId: holder.id,
+        id: holder.id,
         name: holder.name,
         type: "user" as const,
         color: holder.color,
@@ -250,7 +251,7 @@ describe("useCollaboration at the edges", () => {
     it("lets go of the block it held when the next one is refused", async () => {
       const a = await openClient(server, "Ada");
       const c = await openClient(server, "Linus");
-      const release = vi.spyOn(a.provider, "releaseLock");
+      const release = vi.spyOn(a.provider.locks, "release");
       a.editor.selectBlock("p1");
       await settle();
       c.editor.selectBlock("b1"); // a hasn't heard about this lock
@@ -259,7 +260,11 @@ describe("useCollaboration at the edges", () => {
       a.editor.selectBlock("b1");
       await settle();
 
-      expect(release).toHaveBeenCalledWith(server.templateId, "p1", null);
+      expect(release).toHaveBeenCalledWith({
+        templateId: server.templateId,
+        blockId: "p1",
+        locale: null,
+      });
       expect([...server.locks.keys()]).toEqual(["b1"]);
       expect(a.editor.state.selectedBlockId).toBe(null);
       expect(a.notices).toEqual([
@@ -271,14 +276,37 @@ describe("useCollaboration at the edges", () => {
       ]);
     });
 
+    it("releases the lock it took even when the provider rewrote its argument", async () => {
+      const a = await openClient(server, "Ada");
+      const acquire = a.provider.locks.acquire.bind(a.provider.locks);
+      a.provider.locks.acquire = async (target) => {
+        const granted = await acquire(target);
+        (target as { blockId: string }).blockId = "rewritten";
+        return granted;
+      };
+      const release = vi.spyOn(a.provider.locks, "release");
+      a.editor.selectBlock("p1");
+      await settle();
+
+      a.editor.selectBlock(null);
+      await settle();
+
+      expect(release).toHaveBeenCalledWith({
+        templateId: server.templateId,
+        blockId: "p1",
+        locale: null,
+      });
+      expect([...server.locks.keys()]).toEqual([]);
+    });
+
     it("says nothing when the selection moved on before a refusal arrived", async () => {
       const a = await openClient(server, "Ada");
       const c = await openClient(server, "Linus");
       c.editor.selectBlock("b1"); // a hasn't heard about this lock
       await settle();
       const answer = gate();
-      const acquire = a.provider.acquireLock!.bind(a.provider);
-      vi.spyOn(a.provider, "acquireLock").mockImplementationOnce(
+      const acquire = a.provider.locks.acquire.bind(a.provider.locks);
+      vi.spyOn(a.provider.locks, "acquire").mockImplementationOnce(
         async (templateId, blockId) => {
           await answer.wait;
           return acquire(templateId, blockId);
@@ -310,8 +338,8 @@ describe("useCollaboration at the edges", () => {
         },
       );
       const granted = gate();
-      const acquire = provider.acquireLock!.bind(provider);
-      vi.spyOn(provider, "acquireLock").mockImplementationOnce(
+      const acquire = provider.locks.acquire.bind(provider.locks);
+      vi.spyOn(provider.locks, "acquire").mockImplementationOnce(
         async (templateId, blockId) => {
           await granted.wait;
           return acquire(templateId, blockId);
@@ -339,7 +367,7 @@ describe("useCollaboration at the edges", () => {
       const a = await openClient(server, "Ada");
       const offline = new TypeError("Failed to fetch");
       const acquire = vi
-        .spyOn(a.provider, "acquireLock")
+        .spyOn(a.provider.locks, "acquire")
         .mockRejectedValueOnce(offline);
 
       a.editor.selectBlock("p1");
@@ -359,7 +387,7 @@ describe("useCollaboration at the edges", () => {
     it("doesn't try again for a block deselected before the retry", async () => {
       const a = await openClient(server, "Ada");
       const acquire = vi
-        .spyOn(a.provider, "acquireLock")
+        .spyOn(a.provider.locks, "acquire")
         .mockRejectedValueOnce(new TypeError("Failed to fetch"));
 
       a.editor.selectBlock("p1");
@@ -374,7 +402,7 @@ describe("useCollaboration at the edges", () => {
 
     it("takes a lapsed lock again", async () => {
       const a = await openClient(server, "Ada");
-      const acquire = vi.spyOn(a.provider, "acquireLock");
+      const acquire = vi.spyOn(a.provider.locks, "acquire");
       a.editor.selectBlock("p1");
       await settle();
 
@@ -417,7 +445,7 @@ describe("useCollaboration at the edges", () => {
       const a = await openClient(server, "Ada");
       const offline = new TypeError("Failed to fetch");
       const renew = vi
-        .spyOn(a.provider, "renewLock")
+        .spyOn(a.provider.locks, "renew")
         .mockRejectedValueOnce(offline);
       a.editor.selectBlock("p1");
       await settle();
@@ -435,7 +463,7 @@ describe("useCollaboration at the edges", () => {
 
     it("doesn't renew a lock it is letting go of", async () => {
       const a = await openClient(server, "Ada");
-      const renew = vi.spyOn(a.provider, "renewLock");
+      const renew = vi.spyOn(a.provider.locks, "renew");
       a.editor.selectBlock("p1");
       await settle();
       await vi.advanceTimersByTimeAsync(COLLABORATION_LOCK_RENEW_MS - 1);
@@ -558,11 +586,11 @@ describe("useCollaboration at the edges", () => {
       vi.spyOn(provider, "join").mockRejectedValueOnce(refused);
 
       const a = await openClient(server, "Ada", { provider });
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       expect(a.errors).toEqual([refused]);
-      expect(a.collaboration.connection.value).toBe(null);
+      expect(a.collaboration.connection.value).toBe("offline");
       expect(a.collaboration.members.value).toEqual([]);
       expect(ids(server.content)).toEqual(["t1", "s1"]);
       expect(a.collaboration.revision.value).toBe(1);
@@ -572,7 +600,7 @@ describe("useCollaboration at the edges", () => {
   describe("switching templates", () => {
     it("keeps the session when the open template is saved", async () => {
       const a = await openClient(server, "Ada");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       const join = vi.spyOn(a.provider, "join");
 
@@ -681,7 +709,7 @@ describe("useCollaboration at the edges", () => {
           return operationsAfter(id, after);
         },
       );
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await a.editor.load("tpl-2");
       answer.open();
       await settle();
@@ -709,7 +737,7 @@ describe("useCollaboration at the edges", () => {
         resync: true,
       });
 
-      a.handlers().onResync(3);
+      a.handlers().onResync({ revision: 3 });
       await settle();
       await a.editor.load("tpl-2");
       answer.open();
@@ -736,12 +764,14 @@ describe("useCollaboration at the edges", () => {
       left.onBatch({
         revision: 1,
         batchId: "late",
+        schemaVersion: 1,
+        origin: "edit",
         actor: AGENT,
         ops: [{ op: "deleteBlock", blockId: "x1" }],
       });
-      left.onResync(5, AGENT);
+      left.onResync({ revision: 5, actor: AGENT });
       left.onLock(lock("x1", GRACE));
-      left.onUnlock("x1", GRACE.sessionId);
+      left.onUnlock({ blockId: "x1", sessionId: GRACE.sessionId });
       left.onMembers([]);
       left.onConnectionChange("reconnecting");
       await vi.advanceTimersByTimeAsync(COLLABORATION_GAP_TIMEOUT_MS);
@@ -773,9 +803,9 @@ describe("useCollaboration at the edges", () => {
         },
       );
 
-      a.editor.removeBlock("d1"); // revision 1; its answer is held
+      a.editor.deleteBlock("d1"); // revision 1; its answer is held
       await settle();
-      b.editor.removeBlock("t1"); // revision 2, waits behind a's own
+      b.editor.deleteBlock("t1"); // revision 2, waits behind a's own
       await settle();
       t.first.deliver(a.collaboration.sessionId);
       await settle();
@@ -794,10 +824,10 @@ describe("useCollaboration at the edges", () => {
   describe("before a template is open", () => {
     it("takes no lock and sends nothing", async () => {
       const a = await openClient(server, "Ada", { load: false });
-      const acquire = vi.spyOn(a.provider, "acquireLock");
+      const acquire = vi.spyOn(a.provider.locks, "acquire");
 
       a.editor.selectBlock("t1");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       a.collaboration.flush();
 
@@ -810,7 +840,7 @@ describe("useCollaboration at the edges", () => {
     it("suspends, resumes, outlives the page hiding and is destroyed without one", async () => {
       vi.stubGlobal("window", new EventTarget());
       const a = await openClient(server, "Ada", { load: false });
-      const release = vi.spyOn(a.provider, "releaseLock");
+      const release = vi.spyOn(a.provider.locks, "release");
 
       a.collaboration.suspend();
       a.collaboration.resume();
@@ -865,9 +895,9 @@ describe("useCollaboration at the edges", () => {
       server.deliverAll();
       await settle();
       const operationsAfter = vi.spyOn(a.provider, "operationsAfter");
-      b.editor.removeBlock("d1");
+      b.editor.deleteBlock("d1");
       await settle();
-      b.editor.removeBlock("t1");
+      b.editor.deleteBlock("t1");
       await settle();
       b.editor.updateBlock("p1", { content: "Right" } as Partial<Block>);
       b.collaboration.flush();
@@ -892,7 +922,7 @@ describe("useCollaboration at the edges", () => {
   describe("history", () => {
     it("neither undoes nor redoes while suspended", async () => {
       const a = await openClient(server, "Ada");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       a.collaboration.suspend();
@@ -923,7 +953,7 @@ describe("useCollaboration at the edges", () => {
     it("keeps at most maxUndo steps", async () => {
       const a = await openClient(server, "Ada", { maxUndo: 2 });
       for (const id of ["d1", "t1", "s1"]) {
-        a.editor.removeBlock(id);
+        a.editor.deleteBlock(id);
         await settle();
       }
 
@@ -940,9 +970,9 @@ describe("useCollaboration at the edges", () => {
 
     it("clears both stacks", async () => {
       const a = await openClient(server, "Ada");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
-      a.editor.removeBlock("t1");
+      a.editor.deleteBlock("t1");
       await settle();
       a.collaboration.undo();
       await settle();
@@ -1007,7 +1037,7 @@ describe("useCollaboration at the edges", () => {
       a.collaboration.destroy();
       await a.editor.load(server.templateId);
       await settle();
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
 
       expect(server.clients.size).toBe(0);
@@ -1057,7 +1087,7 @@ describe("useCollaboration at the edges", () => {
     it("stops listening to the page once destroyed, and a second destroy does nothing", async () => {
       const page = stubWindow();
       const a = await openClient(server, "Ada");
-      const release = vi.spyOn(a.provider, "releaseLock");
+      const release = vi.spyOn(a.provider.locks, "release");
       a.editor.selectBlock("t1");
       await settle();
       const ownTypes = (type: string) => type === "pagehide" || type === "blur";

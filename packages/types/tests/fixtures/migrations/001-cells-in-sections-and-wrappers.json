@@ -1,0 +1,122 @@
+{
+  "name": "0 → 1 converts tables inside sections and wrappers",
+  "step": 1,
+  "before": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          [
+            {
+              "id": "tb1",
+              "type": "table",
+              "hasHeaderRow": true,
+              "rows": [
+                {
+                  "id": "r1",
+                  "cells": [
+                    {
+                      "id": "c1",
+                      "content": "1 < 2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "tb2",
+            "type": "table",
+            "hasHeaderRow": true,
+            "rows": [
+              {
+                "id": "r1",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "3 > 2"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "backgroundColor": "#ffffff",
+      "textColor": "#1a1a1a",
+      "linkUnderline": true,
+      "fontFamily": "Arial",
+      "locale": "en"
+    }
+  },
+  "after": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          [
+            {
+              "id": "tb1",
+              "type": "table",
+              "hasHeaderRow": true,
+              "rows": [
+                {
+                  "id": "r1",
+                  "cells": [
+                    {
+                      "id": "c1",
+                      "content": "1 &lt; 2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "tb2",
+            "type": "table",
+            "hasHeaderRow": true,
+            "rows": [
+              {
+                "id": "r1",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "3 &gt; 2"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "backgroundColor": "#ffffff",
+      "textColor": "#1a1a1a",
+      "linkUnderline": true,
+      "fontFamily": "Arial",
+      "locale": "en"
+    }
+  }
+}

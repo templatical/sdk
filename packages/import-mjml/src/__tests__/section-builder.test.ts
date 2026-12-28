@@ -288,7 +288,7 @@ describe("buildSection", () => {
     expect(section.columnWidths).toBeUndefined();
     expect(section.children).toHaveLength(1);
     expect(entries[0]).toMatchObject({
-      sourceTag: "mj-section",
+      sourceType: "mj-section",
       status: "approximated",
       note: 'Column widths 50% have no exact Templatical layout; resolved to "1".',
     });
@@ -304,7 +304,7 @@ describe("buildSection", () => {
     expect(section.columnWidths).toBeUndefined();
     expect(section.children).toHaveLength(2);
     expect(entries[0]).toMatchObject({
-      sourceTag: "mj-section",
+      sourceType: "mj-section",
       status: "approximated",
       note: 'Column widths 100%, 0% have no exact Templatical layout; resolved to "2".',
     });
@@ -320,7 +320,7 @@ describe("buildSection", () => {
     expect(section.columnWidths).toBeUndefined();
     expect(section.children).toHaveLength(2);
     expect(entries[0]).toMatchObject({
-      sourceTag: "mj-section",
+      sourceType: "mj-section",
       status: "approximated",
       note: 'Column widths 45%, 45% have no exact Templatical layout; resolved to "2".',
     });
@@ -336,7 +336,7 @@ describe("buildSection", () => {
     expect(section.columns).toBe("1-2");
     expect(section.columnWidths).toBeUndefined();
     expect(entries[0]).toMatchObject({
-      sourceTag: "mj-section",
+      sourceType: "mj-section",
       status: "approximated",
       note: 'Column widths 180px, 360px have no exact Templatical layout; resolved to "1-2".',
     });
@@ -361,7 +361,7 @@ describe("buildSection", () => {
     expect(section.children).toHaveLength(1);
     expect(section.children[0]).toHaveLength(1);
     expect(section.children[0][0].type).toBe("spacer");
-    expect(entries.map((e) => e.sourceTag)).toEqual([
+    expect(entries.map((e) => e.sourceType)).toEqual([
       "mj-section",
       "mj-spacer",
     ]);
@@ -371,7 +371,7 @@ describe("buildSection", () => {
     const { entries } = build(
       "<mj-section><mj-column /><mj-column /></mj-section>",
     );
-    expect(entries.filter((e) => e.sourceTag === "mj-column")).toEqual([]);
+    expect(entries.filter((e) => e.sourceType === "mj-column")).toEqual([]);
   });
 
   it("reads border radius", () => {
@@ -405,8 +405,8 @@ describe("buildSection", () => {
     );
     expect("borderRadius" in blocks[0]).toBe(false);
     expect(entries[0]).toEqual({
-      sourceTag: "mj-section",
-      templaticalBlockType: "section",
+      sourceType: "mj-section",
+      blockType: "section",
       status: "approximated",
       note: 'Section border-radius "5%" could not be read; imported as square corners.',
     });
@@ -439,8 +439,8 @@ describe("buildSection", () => {
     expect(section.columns).toBe("2");
     expect(section.columnWidths).toEqual([40, 60]);
     expect(entries[0]).toEqual({
-      sourceTag: "mj-section",
-      templaticalBlockType: "section",
+      sourceType: "mj-section",
+      blockType: "section",
       status: "approximated",
       note: 'Section border "2px inset #000000" uses style inset; imported as solid.',
     });
@@ -463,7 +463,7 @@ describe("buildSection", () => {
         <mj-column width="40%" />
       </mj-section>`);
     const section = blocks[0] as SectionBlock;
-    const entry = entries.find((item) => item.sourceTag === "mj-section")!;
+    const entry = entries.find((item) => item.sourceType === "mj-section")!;
 
     expect(section.columns).toBe("3");
     expect(section.columnWidths).toEqual([30, 30, 40]);
@@ -644,7 +644,7 @@ describe("buildSection", () => {
         </mj-column>
       </mj-section>`);
     const section = blocks[0] as SectionBlock;
-    const entry = entries.find((e) => e.sourceTag === "mj-section")!;
+    const entry = entries.find((e) => e.sourceType === "mj-section")!;
 
     expect(section.columns).toBe("3-1");
     expect(
@@ -665,7 +665,7 @@ describe("buildSection", () => {
     const { blocks, entries } = build(
       '<mj-section><mj-column width="25%" /><mj-column width="75%" /></mj-section>',
     );
-    const entry = entries.find((e) => e.sourceTag === "mj-section")!;
+    const entry = entries.find((e) => e.sourceType === "mj-section")!;
     const section = blocks[0] as SectionBlock;
 
     expect(section.columns).toBe("1-3");
@@ -678,7 +678,7 @@ describe("buildSection", () => {
     const { blocks, entries } = build(
       '<mj-section><mj-column width="20%" /><mj-column width="60%" /><mj-column width="20%" /></mj-section>',
     );
-    const entry = entries.find((e) => e.sourceTag === "mj-section")!;
+    const entry = entries.find((e) => e.sourceType === "mj-section")!;
     const section = blocks[0] as SectionBlock;
 
     expect(section.columns).toBe("3");
@@ -712,7 +712,7 @@ describe("buildSection", () => {
     });
     for (const result of [quarters, uneven, split]) {
       const entry = result.entries.find(
-        (item) => item.sourceTag === "mj-section",
+        (item) => item.sourceType === "mj-section",
       );
       expect(entry?.status).toBe("converted");
       expect(entry?.note).toBeUndefined();
@@ -724,7 +724,7 @@ describe("buildSection", () => {
       '<mj-section><mj-column width="200px" /><mj-column /></mj-section>',
     );
     const section = blocks[0] as SectionBlock;
-    const entry = entries.find((e) => e.sourceTag === "mj-section")!;
+    const entry = entries.find((e) => e.sourceType === "mj-section")!;
 
     // 200px is 33.33% of the 600px container. The absent column is 50, not
     // the leftover 66.67, so the row is scaled and approximated.
@@ -741,7 +741,7 @@ describe("buildSection", () => {
       '<mj-section><mj-column width="100px" /><mj-column /></mj-section>',
     );
     const section = blocks[0] as SectionBlock;
-    const entry = entries.find((e) => e.sourceTag === "mj-section")!;
+    const entry = entries.find((e) => e.sourceType === "mj-section")!;
 
     expect(section.columns).toBe("1-3");
     expect(section.columnWidths).toBeUndefined();
@@ -767,7 +767,7 @@ describe("buildSection", () => {
       columnWidths: [37.5, 62.5],
     });
     expect(absent.entries[0]).toMatchObject({
-      sourceTag: "mj-section",
+      sourceType: "mj-section",
       status: "approximated",
       note: 'Column widths 30%, auto have no exact Templatical layout; resolved to "2".',
     });
@@ -819,7 +819,7 @@ describe("buildSection", () => {
         <mj-column><mj-spacer height="4px" /></mj-column>
       </mj-section>`);
     const section = blocks[0] as SectionBlock;
-    const entry = entries.find((e) => e.sourceTag === "mj-section")!;
+    const entry = entries.find((e) => e.sourceType === "mj-section")!;
 
     expect(section.columns).toBe("4");
     expect(section.children).toHaveLength(4);
@@ -842,7 +842,7 @@ describe("buildSection", () => {
         <mj-column width="20%"><mj-spacer height="5px" /></mj-column>
       </mj-section>`);
     const section = blocks[0] as SectionBlock;
-    const entry = entries.find((e) => e.sourceTag === "mj-section")!;
+    const entry = entries.find((e) => e.sourceType === "mj-section")!;
 
     expect(section.columns).toBe("4");
     expect(section.children).toHaveLength(4);
@@ -874,8 +874,8 @@ describe("buildSection", () => {
     expect(section.children[0][0].type).toBe("html");
     const entry = entries.find((e) => e.status === "html-fallback")!;
     expect(entry).toEqual({
-      sourceTag: "mj-wrapper",
-      templaticalBlockType: "html",
+      sourceType: "mj-wrapper",
+      blockType: "html",
       status: "html-fallback",
       note: "MJML forbids <mj-wrapper> inside <mj-column>; the nested wrapper is an html block, with <mj-wrapper>, <mj-section>, <mj-column> flattened into HTML.",
     });
@@ -903,7 +903,7 @@ describe("buildSection", () => {
       section.children[0].map((b) => (b.type === "divider" ? b.width : null)),
     ).toEqual(["full", 250]);
     expect(
-      entries.filter((e) => e.sourceTag === "mj-divider").map((e) => e.status),
+      entries.filter((e) => e.sourceType === "mj-divider").map((e) => e.status),
     ).toEqual(["converted", "converted"]);
   });
 
@@ -948,7 +948,7 @@ describe("buildSection", () => {
       buildSection($(el) as unknown as Cheerio<Element>, ctx, entries);
     }
 
-    expect(entries.map((e) => e.sourceTag)).toEqual([
+    expect(entries.map((e) => e.sourceType)).toEqual([
       "mj-section",
       "mj-spacer",
       "mj-section",
@@ -975,14 +975,14 @@ describe("convertColumnChildren display conditions", () => {
     ).toEqual(["A"]);
     expect(
       entries
-        .filter((entry) => entry.sourceTag === "mj-text")
+        .filter((entry) => entry.sourceType === "mj-text")
         .map((entry) => ({
-          templaticalBlockType: entry.templaticalBlockType,
+          blockType: entry.blockType,
           status: entry.status,
         })),
     ).toEqual([
-      { templaticalBlockType: "table", status: "converted" },
-      { templaticalBlockType: "paragraph", status: "converted" },
+      { blockType: "table", status: "converted" },
+      { blockType: "paragraph", status: "converted" },
     ]);
   });
 
@@ -1026,7 +1026,7 @@ describe("convertColumnChildren display conditions", () => {
       "<mj-section><mj-column><mj-raw>{% if pro %}</mj-raw><mj-text><p>Only for pro</p></mj-text><mj-raw>{% endif %}</mj-raw></mj-column></mj-section>",
     );
 
-    expect(entries.filter((e) => e.sourceTag === "mj-raw")).toEqual([]);
+    expect(entries.filter((e) => e.sourceType === "mj-raw")).toEqual([]);
   });
 
   it("still converts an unpaired logic mj-raw inside a column to an html block", () => {
@@ -1040,10 +1040,10 @@ describe("convertColumnChildren display conditions", () => {
       type: "html",
       content: "{% if pro %}",
     });
-    const rawEntry = entries.find((e) => e.sourceTag === "mj-raw")!;
+    const rawEntry = entries.find((e) => e.sourceType === "mj-raw")!;
     expect(rawEntry).toEqual({
-      sourceTag: "mj-raw",
-      templaticalBlockType: "html",
+      sourceType: "mj-raw",
+      blockType: "html",
       status: "converted",
     });
   });
@@ -1168,10 +1168,12 @@ describe("buildWrapper", () => {
       type: "paragraph",
       content: "<p>Hi</p>",
     });
-    expect(entries.filter((entry) => entry.sourceTag === "mj-raw")).toEqual([]);
-    expect(entries.find((entry) => entry.sourceTag === "mj-section")).toEqual({
-      sourceTag: "mj-section",
-      templaticalBlockType: "section",
+    expect(entries.filter((entry) => entry.sourceType === "mj-raw")).toEqual(
+      [],
+    );
+    expect(entries.find((entry) => entry.sourceType === "mj-section")).toEqual({
+      sourceType: "mj-section",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -1206,9 +1208,9 @@ describe("buildWrapper", () => {
       after: "{% endif %}",
     });
     expect((blocks[1] as SectionBlock).displayCondition).toBeUndefined();
-    expect(entries.find((entry) => entry.sourceTag === "mj-wrapper")).toEqual({
-      sourceTag: "mj-wrapper",
-      templaticalBlockType: "section",
+    expect(entries.find((entry) => entry.sourceType === "mj-wrapper")).toEqual({
+      sourceType: "mj-wrapper",
+      blockType: "section",
       status: "approximated",
       note: "An <mj-wrapper> holding 2 sections was applied to each of them — Templatical has no multi-section band.",
     });
@@ -1240,7 +1242,7 @@ describe("buildWrapper", () => {
       padding: { top: 30, right: 30, bottom: 30, left: 30 },
       borderRadius: 16,
     });
-    expect(entries.some((e) => e.sourceTag === "mj-wrapper")).toBe(false);
+    expect(entries.some((e) => e.sourceType === "mj-wrapper")).toBe(false);
   });
 
   it("applies the wrapper to every section and reports the approximation", () => {
@@ -1257,10 +1259,10 @@ describe("buildWrapper", () => {
       "#111111",
     );
 
-    const entry = entries.find((e) => e.sourceTag === "mj-wrapper")!;
+    const entry = entries.find((e) => e.sourceType === "mj-wrapper")!;
     expect(entry).toEqual({
-      sourceTag: "mj-wrapper",
-      templaticalBlockType: "section",
+      sourceType: "mj-wrapper",
+      blockType: "section",
       status: "approximated",
       note: "An <mj-wrapper> holding 2 sections was applied to each of them — Templatical has no multi-section band.",
     });
@@ -1269,7 +1271,7 @@ describe("buildWrapper", () => {
     // `buildSection` once per section, and each of those pushes its own
     // entry immediately — so the wrapper leads, followed by both sections in
     // document order.
-    expect(entries.map((e) => e.sourceTag)).toEqual([
+    expect(entries.map((e) => e.sourceType)).toEqual([
       "mj-wrapper",
       "mj-section",
       "mj-section",
@@ -1310,7 +1312,7 @@ describe("buildWrapper", () => {
       bottomRight: 0,
       bottomLeft: 16,
     });
-    expect(entries.some((e) => e.sourceTag === "mj-wrapper")).toBe(false);
+    expect(entries.some((e) => e.sourceType === "mj-wrapper")).toBe(false);
   });
 
   it("reports a border radius it cannot read in an entry of its own", () => {
@@ -1322,13 +1324,13 @@ describe("buildWrapper", () => {
       backgroundColor: "#111111",
       padding: { top: 0, right: 0, bottom: 0, left: 0 },
     });
-    expect(entries.map((e) => e.sourceTag)).toEqual([
+    expect(entries.map((e) => e.sourceType)).toEqual([
       "mj-wrapper",
       "mj-section",
     ]);
     expect(entries[0]).toEqual({
-      sourceTag: "mj-wrapper",
-      templaticalBlockType: "section",
+      sourceType: "mj-wrapper",
+      blockType: "section",
       status: "approximated",
       note: 'Wrapper border-radius "2em" could not be read; imported as square corners.',
     });
@@ -1341,8 +1343,8 @@ describe("buildWrapper", () => {
     );
     expect("border" in (blocks[0] as SectionBlock).wrapper!).toBe(false);
     expect(entries[0]).toEqual({
-      sourceTag: "mj-wrapper",
-      templaticalBlockType: "section",
+      sourceType: "mj-wrapper",
+      blockType: "section",
       status: "approximated",
       note:
         'Wrapper border "1px solid #000000" has no Templatical equivalent; dropped. ' +
@@ -1355,10 +1357,10 @@ describe("buildWrapper", () => {
       '<mj-wrapper border-radius="50%"><mj-section><mj-column /></mj-section><mj-section><mj-column /></mj-section></mj-wrapper>',
       "wrapper",
     );
-    expect(entries.filter((e) => e.sourceTag === "mj-wrapper")).toEqual([
+    expect(entries.filter((e) => e.sourceType === "mj-wrapper")).toEqual([
       {
-        sourceTag: "mj-wrapper",
-        templaticalBlockType: "section",
+        sourceType: "mj-wrapper",
+        blockType: "section",
         status: "approximated",
         note:
           "An <mj-wrapper> holding 2 sections was applied to each of them — Templatical has no multi-section band. " +
@@ -1381,8 +1383,8 @@ describe("buildSection background image", () => {
       repeat: false,
     });
     expect(entries[0]).toEqual({
-      sourceTag: "mj-section",
-      templaticalBlockType: "section",
+      sourceType: "mj-section",
+      blockType: "section",
       status: "converted",
     });
   });
@@ -1394,8 +1396,8 @@ describe("buildSection background image", () => {
     );
     expect((blocks[0] as SectionBlock).backgroundImage?.size).toBe("cover");
     expect(entries[0]).toEqual({
-      sourceTag: "mj-section",
-      templaticalBlockType: "section",
+      sourceType: "mj-section",
+      blockType: "section",
       status: "approximated",
       note: 'Section background-size "100% auto" has no exact Templatical equivalent; imported as "cover".',
     });
@@ -1433,7 +1435,7 @@ describe("buildWrapper background image", () => {
       position: { x: "left", y: "bottom" },
       repeat: true,
     });
-    expect(entries.map((entry) => entry.sourceTag)).toEqual([
+    expect(entries.map((entry) => entry.sourceType)).toEqual([
       "mj-section",
       "mj-text",
     ]);
@@ -1446,8 +1448,8 @@ describe("buildWrapper background image", () => {
       "wrapper",
     );
     expect(entries[0]).toEqual({
-      sourceTag: "mj-wrapper",
-      templaticalBlockType: "section",
+      sourceType: "mj-wrapper",
+      blockType: "section",
       status: "approximated",
       note: 'Wrapper background-repeat "repeat-y" has no exact Templatical equivalent; imported as "repeat".',
     });
@@ -1465,13 +1467,13 @@ describe("omitted section and wrapper children", () => {
       { type: "paragraph", content: "<p>After</p>" },
     ]);
     expect(entries).toMatchObject([
-      { sourceTag: "mj-section", status: "converted" },
+      { sourceType: "mj-section", status: "converted" },
       {
-        sourceTag: "mj-include",
+        sourceType: "mj-include",
         status: "skipped",
-        templaticalBlockType: null,
+        blockType: null,
       },
-      { sourceTag: "mj-text", status: "converted" },
+      { sourceType: "mj-text", status: "converted" },
     ]);
   });
 
@@ -1484,8 +1486,8 @@ describe("omitted section and wrapper children", () => {
     expect(blocks).toEqual([]);
     expect(entries).toEqual([
       {
-        sourceTag: "mj-wrapper",
-        templaticalBlockType: null,
+        sourceType: "mj-wrapper",
+        blockType: null,
         status: "skipped",
         note: "An <mj-wrapper> with no <mj-section> or <mj-hero> children produces nothing.",
       },

@@ -67,7 +67,7 @@ describe("config.media reaches Browse through Editor.vue", () => {
   it("renders Browse when only onRequestMedia is configured", async () => {
     const translations = await loadTranslations("en");
     const wrapper = await mountEditor({
-      onRequestMedia: vi.fn().mockResolvedValue(null),
+      media: { onRequest: vi.fn().mockResolvedValue(null) },
     });
 
     const browse = wrapper
@@ -113,7 +113,7 @@ describe("config.media reaches Browse through Editor.vue", () => {
 
   it("enables drop when only onRequestMedia is configured", async () => {
     const wrapper = await mountEditor({
-      onRequestMedia: vi.fn().mockResolvedValue(null),
+      media: { onRequest: vi.fn().mockResolvedValue(null) },
     });
     expect(
       wrapper

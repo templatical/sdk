@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { fillEmptyParagraphs, isBlankRichText } from "../src";
+import {
+  fillEmptyParagraphs,
+} from "../src/internal";
+import {
+  isBlankRichText,
+} from "../src";
 import { expectLinear } from "./helpers/expectLinear";
 
 describe("isBlankRichText", () => {

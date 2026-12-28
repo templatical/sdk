@@ -14,7 +14,11 @@ const leaf = (id: string): Block =>
 const section = (id: string, children: unknown[]): Block =>
   ({ id, type: "section", columns: "2", children }) as unknown as Block;
 const content = (blocks: Block[]): TemplateContent =>
-  ({ blocks, settings: { width: 600 } }) as unknown as TemplateContent;
+  ({
+    schemaVersion: 1,
+    blocks,
+    settings: { width: 600 },
+  }) as unknown as TemplateContent;
 
 describe("diffContent on a column that isn't a list", () => {
   it("deletes the blocks of a column that stopped being a list", () => {

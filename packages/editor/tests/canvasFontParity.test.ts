@@ -9,14 +9,17 @@ import {
   createTableBlock,
   createTitleBlock,
   generateId,
-  parseFontFamilies,
 } from "@templatical/types";
+import {
+  parseFontFamilies,
+} from "@templatical/types/internal";
 import { useEditor } from "@templatical/core";
 import {
   createDefaultTemplateContent,
   createParagraphBlock,
 } from "@templatical/types";
-import { RenderContext, renderBlock } from "@templatical/renderer";
+import { renderBlock } from "@templatical/renderer";
+import { RenderContext } from "../../renderer/src/render-context";
 import BlockPreviewCanvas from "../src/components/BlockPreviewCanvas.vue";
 import Canvas from "../src/components/Canvas.vue";
 import ButtonBlock from "../src/components/blocks/ButtonBlock.vue";
@@ -114,7 +117,12 @@ function canvasFontFamilies(component: Component, block: Block): string[][] {
 }
 
 describe("canvas font parity with the renderer", () => {
-  const renderer = new RenderContext(600, CUSTOM_FONTS, DEFAULT_FALLBACK, true);
+  const renderer = new RenderContext({
+    containerWidth: 600,
+    customFonts: CUSTOM_FONTS,
+    defaultFallback: DEFAULT_FALLBACK,
+    allowHtmlBlocks: true,
+  });
 
   describe.each(BLOCKS)("%s block", (_, component, build) => {
     it.each(FONTS)("applies %s as the email emits it", (fontFamily) => {
@@ -131,7 +139,12 @@ describe("canvas font parity with the renderer", () => {
 });
 
 describe("inline rich-text font parity", () => {
-  const renderer = new RenderContext(600, CUSTOM_FONTS, DEFAULT_FALLBACK, true);
+  const renderer = new RenderContext({
+    containerWidth: 600,
+    customFonts: CUSTOM_FONTS,
+    defaultFallback: DEFAULT_FALLBACK,
+    allowHtmlBlocks: true,
+  });
 
   it.each([
     ["paragraph", ParagraphBlock, "Inter"],
@@ -167,7 +180,12 @@ describe("inline rich-text font parity", () => {
 });
 
 describe("button weight parity with the renderer", () => {
-  const renderer = new RenderContext(600, [], "Arial, sans-serif", true);
+  const renderer = new RenderContext({
+    containerWidth: 600,
+    customFonts: [],
+    defaultFallback: "Arial, sans-serif",
+    allowHtmlBlocks: true,
+  });
 
   function canvasWeight(fontWeight?: "regular" | "medium" | "bold"): string {
     const block = createButtonBlock(
@@ -208,7 +226,12 @@ describe("button weight parity with the renderer", () => {
 });
 
 describe("canvas template font parity with the renderer", () => {
-  const renderer = new RenderContext(600, CUSTOM_FONTS, DEFAULT_FALLBACK, true);
+  const renderer = new RenderContext({
+    containerWidth: 600,
+    customFonts: CUSTOM_FONTS,
+    defaultFallback: DEFAULT_FALLBACK,
+    allowHtmlBlocks: true,
+  });
 
   function fontsManager() {
     return useFonts({

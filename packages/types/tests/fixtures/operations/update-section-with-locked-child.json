@@ -1,6 +1,7 @@
 {
   "name": "updateBlock of a section checks only the section itself",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "t1",
@@ -57,6 +58,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "t1",

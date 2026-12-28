@@ -41,7 +41,7 @@ const GUEST: BlockLockHolder = {
 function member(holder: BlockLockHolder): CollaborationMember {
   return {
     sessionId: holder.sessionId,
-    userId: holder.type === "guest" ? null : holder.id,
+    id: holder.type === "guest" ? null : holder.id,
     name: holder.name,
     type: holder.type === "guest" ? "guest" : "user",
     color: holder.color,
@@ -72,7 +72,7 @@ function setup() {
       members: [
         {
           sessionId: session.sessionId,
-          userId: "u-1",
+          id: "u-1",
           name: "Ada",
           type: "user" as const,
           color: "#3b82f6",
@@ -84,14 +84,16 @@ function setup() {
     })),
     submit: vi.fn(async () => ({ revision: 1 })),
     operationsAfter: vi.fn(async () => ({ revision: 0, batches: [] })),
-    acquireLock: vi.fn(async () => {
-      throw new CollaborationConflict("Someone else is editing this block.", {
-        code: "lock_held",
-        holder: GUEST,
-      });
-    }),
-    renewLock: vi.fn(),
-    releaseLock: vi.fn(async () => {}),
+    locks: {
+      acquire: vi.fn(async () => {
+        throw new CollaborationConflict("Someone else is editing this block.", {
+          code: "block_locked",
+          holder: GUEST,
+        });
+      }),
+      renew: vi.fn(),
+      release: vi.fn(async () => {}),
+    },
   };
   return { title, paragraph, content, provider };
 }
@@ -166,7 +168,7 @@ describe("Editor.vue with a collaboration provider", () => {
       ),
     );
 
-    expect(provider.acquireLock).toHaveBeenCalledWith("tpl-1", title.id, null);
+    expect(provider.locks.acquire).toHaveBeenCalledWith({ templateId: "tpl-1", blockId: title.id, locale: null });
     expect(wrapper.get('[data-kind="selectionRefused"]').text()).toContain(
       "Guest is editing this block.",
     );
@@ -213,7 +215,10 @@ describe("Editor.vue with a collaboration provider", () => {
 
     expect(provider.join).toHaveBeenCalledWith(
       "tpl-1",
-      { sessionId: expect.stringMatching(/^[0-9a-f-]{36}$/) },
+      {
+        sessionId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        signal: expect.any(AbortSignal),
+      },
       expect.any(Object),
     );
   });
@@ -243,6 +248,8 @@ describe("Editor.vue with an agent's batch", () => {
     handlers.onBatch({
       revision: 1,
       batchId: "agent-1",
+      schemaVersion: 1,
+      origin: "edit",
       actor: AGENT,
       ops: [{ op: "addBlock", block, parent: null, after: mounted.title.id }],
     });
@@ -293,7 +300,7 @@ describe("Editor.vue with an agent's batch", () => {
     const { wrapper, provider } = await mountEditor({ mergeTags: MERGE_TAGS });
     const handlers = vi.mocked(provider.join).mock.calls[0][2];
 
-    handlers.onResync(1, AGENT);
+    handlers.onResync({ revision: 1, actor: AGENT });
     for (let i = 0; i < 5; i++) await flushPromises();
 
     await vi.waitFor(() =>

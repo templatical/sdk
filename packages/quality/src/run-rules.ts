@@ -1,9 +1,9 @@
 import type { TemplateContent } from "@templatical/types";
 import type {
-  AccessibilityLintOptions,
-  CompatibilityLintOptions,
+  A11yLintOptions,
+  CompatLintOptions,
   DeliverabilityLintOptions,
-  LinksLintOptions,
+  LinkLintOptions,
   LintIssue,
   ResolvedOptions,
   Rule,
@@ -19,6 +19,7 @@ import {
   DEFAULT_NON_PRODUCTION_HOSTS,
 } from "./types";
 import { DEFAULT_SHORTENER_HOSTS } from "./deliverability/shorteners";
+import { knownRuleOverrides } from "./rule-ids";
 import { walkBlocks } from "./walk";
 
 export type MessageFormatter = (
@@ -54,6 +55,7 @@ export function runRules(
     return {
       blockId: hit.blockId,
       ruleId,
+      category: ruleId.split(".")[0] as LintIssue["category"],
       severity,
       ...formatted,
       reference: rules.find((rule) => rule.meta.id === ruleId)!.meta.reference,
@@ -104,7 +106,7 @@ export function resolveOptions(args: {
   shortenerHosts?: string[];
   compatibilityThresholds?: Partial<import("./types").CompatibilityThresholds>;
 }): ResolvedOptions {
-  const overrides = args.overrides ?? {};
+  const overrides = knownRuleOverrides(args.overrides);
   const thresholds = {
     ...DEFAULT_A11Y_THRESHOLDS,
     ...(args.thresholds ?? {}),
@@ -149,11 +151,12 @@ export function resolveDeliverabilityOptions(
   locale: string | undefined,
   tool: DeliverabilityLintOptions,
   rules: Rule[],
+  overrides?: RuleOverrides,
 ): ResolvedOptions {
   return resolveOptions({
     locale,
     rules,
-    overrides: tool.rules,
+    overrides,
     thresholds: undefined,
     nonProductionHosts: undefined,
     deliverabilityThresholds: tool.thresholds,
@@ -164,13 +167,14 @@ export function resolveDeliverabilityOptions(
 /** Resolver for pass-through compatibility checks. */
 export function resolveCompatibilityOptions(
   locale: string | undefined,
-  tool: CompatibilityLintOptions,
+  tool: CompatLintOptions,
   rules: Rule[],
+  overrides?: RuleOverrides,
 ): ResolvedOptions {
   return resolveOptions({
     locale,
     rules,
-    overrides: tool.rules,
+    overrides,
     thresholds: undefined,
     nonProductionHosts: undefined,
     compatibilityThresholds: tool.thresholds,
@@ -178,17 +182,18 @@ export function resolveCompatibilityOptions(
 }
 
 /**
- * Resolver for the accessibility linter — reads `options.accessibility`.
+ * Resolver for the accessibility linter — reads `options.a11y`.
  */
 export function resolveAccessibilityOptions(
   locale: string | undefined,
-  tool: AccessibilityLintOptions,
+  tool: A11yLintOptions,
   rules: Rule[],
+  overrides?: RuleOverrides,
 ): ResolvedOptions {
   return resolveOptions({
     locale,
     rules,
-    overrides: tool.rules,
+    overrides,
     thresholds: tool.thresholds,
     nonProductionHosts: undefined,
   });
@@ -201,28 +206,30 @@ export function resolveStructureOptions(
   locale: string | undefined,
   tool: StructureLintOptions,
   rules: Rule[],
+  overrides?: RuleOverrides,
 ): ResolvedOptions {
   return resolveOptions({
     locale,
     rules,
-    overrides: tool.rules,
+    overrides,
     thresholds: undefined,
     nonProductionHosts: undefined,
   });
 }
 
 /**
- * Resolver for the links linter — reads `options.links`.
+ * Resolver for the links linter — reads `options.link`.
  */
 export function resolveLinksOptions(
   locale: string | undefined,
-  tool: LinksLintOptions,
+  tool: LinkLintOptions,
   rules: Rule[],
+  overrides?: RuleOverrides,
 ): ResolvedOptions {
   return resolveOptions({
     locale,
     rules,
-    overrides: tool.rules,
+    overrides,
     thresholds: undefined,
     nonProductionHosts: tool.nonProductionHosts,
   });

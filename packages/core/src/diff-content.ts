@@ -7,7 +7,8 @@ import type {
   SectionBlock,
   TemplateContent,
 } from "@templatical/types";
-import { deepEqual, safeClone } from "@templatical/types";
+import { deepEqual } from "@templatical/types/internal";
+import { safeClone } from "@templatical/types";
 
 /** Where a block sits, with its container as a comparable key. */
 interface Placement {

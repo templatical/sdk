@@ -115,15 +115,13 @@ describe(RULE, () => {
 
     it("raises to error", () => {
       const issues = hits([colored()], {
-        structure: { rules: { [RULE]: "error" } },
+        rules: { [RULE]: "error" },
       });
       expect(issues[0].severity).toBe("error");
     });
 
     it("turns off", () => {
-      expect(
-        hits([colored()], { structure: { rules: { [RULE]: "off" } } }),
-      ).toEqual([]);
+      expect(hits([colored()], { rules: { [RULE]: "off" } })).toEqual([]);
     });
 
     it("is silent when linting is disabled", () => {

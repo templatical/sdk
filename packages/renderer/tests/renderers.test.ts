@@ -7,20 +7,28 @@ import {
   createDividerBlock,
   createSpacerBlock,
   createHtmlBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createMenuBlock,
   createTableBlock,
   createSectionBlock,
   createCountdownBlock,
   createVideoBlock,
+} from '@templatical/types';
+import {
   HEADING_LEVEL_FONT_SIZE,
   TITLE_FONT_WEIGHT,
   TITLE_LINE_HEIGHT,
-} from '@templatical/types';
+} from "@templatical/types/internal";
 import type { Block, CustomBlock } from '@templatical/types';
-import { renderBlock, RenderContext } from '../src';
+import { renderBlock } from '../src';
+import { RenderContext } from '../src/render-context';
 
-const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: 'Arial, sans-serif',
+  allowHtmlBlocks: true,
+});
 
 describe('renderBlock', () => {
   it('renders title block with heading tag and font size from level', () => {
@@ -294,14 +302,19 @@ describe('renderBlock', () => {
   });
 
   it('returns empty for html block when not allowed', () => {
-    const noHtmlCtx = new RenderContext(600, [], 'Arial, sans-serif', false);
+    const noHtmlCtx = new RenderContext({
+      containerWidth: 600,
+      customFonts: [],
+      defaultFallback: 'Arial, sans-serif',
+      allowHtmlBlocks: false,
+    });
     const block = createHtmlBlock({ content: '<div>Custom</div>' });
     const result = renderBlock(block, noHtmlCtx);
     expect(result).toBe('');
   });
 
   it('renders social icons block', () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         { id: '1', platform: 'facebook', url: 'https://facebook.com' },
         { id: '2', platform: 'twitter', url: 'https://twitter.com' },
@@ -676,7 +689,12 @@ describe('renderBlock', () => {
   });
 
   it('section filters out html blocks when html is not allowed', () => {
-    const noHtmlCtx = new RenderContext(600, [], 'Arial, sans-serif', false);
+    const noHtmlCtx = new RenderContext({
+      containerWidth: 600,
+      customFonts: [],
+      defaultFallback: 'Arial, sans-serif',
+      allowHtmlBlocks: false,
+    });
     const htmlChild = createHtmlBlock({ content: '<div>Custom</div>' });
     const textChild = createParagraphBlock({ content: '<p>Visible</p>' });
     const block = createSectionBlock({

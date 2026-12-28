@@ -89,6 +89,7 @@ export function createLocalStorageSavedBlocksProvider(
         id: generateId(),
         name: input.name,
         content: input.content,
+        schemaVersion: input.schemaVersion,
         ...(input.category ? { category: input.category } : {}),
         createdAt: now,
         updatedAt: now,

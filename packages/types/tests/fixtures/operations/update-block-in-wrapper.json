@@ -1,6 +1,7 @@
 {
   "name": "update block in wrapper",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "A",
@@ -36,6 +37,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "A",

@@ -30,7 +30,7 @@ export interface AiRequestBase {
   content: TemplateContent;
   /** The collaboration revision `content` is at, or `null` without collaboration. */
   revision: number | null;
-  /** The editor session (`X-Templatical-Session` on the wire). */
+  /** The editor session (`Templatical-Session` on the wire). */
   sessionId: string;
   /** The editor syntax and declared tags; `tags` is empty when none are declared. */
   mergeTags: AiMergeTags;
@@ -81,7 +81,7 @@ export interface AiRewriteRequest extends AiRequestBase {
   html: string;
   preset: AiRewritePreset | null;
   /** A BCP 47 tag; set when `preset` is `translate`. */
-  language: string | null;
+  targetLocale: string | null;
   /** ≤ 500 characters. At least one of `preset` and `instruction` is set. */
   instruction: string | null;
 }
@@ -163,6 +163,20 @@ export interface AiChatMessage {
   createdAt: string;
 }
 
+export interface AiConversationListParams {
+  /** At most this many, plus `nextCursor` when more remain. Absent: every message. */
+  limit?: number;
+  /** Opaque cursor from a previous result's `nextCursor`. */
+  cursor?: string;
+}
+
+export interface AiConversationListResult {
+  /** Oldest first. Every message when the call passed no `limit`. */
+  messages: AiChatMessage[];
+  /** Only with `limit` and more remaining; at most 1,000 code points behind `readAiRequest`. */
+  nextCursor?: string;
+}
+
 export interface AiConversationProvider {
   /** Settle an editor-applied replay, idempotently, after applying or refusing it. */
   settleReplay(
@@ -170,8 +184,11 @@ export interface AiConversationProvider {
     messageId: string,
     outcome: AiReplayOutcome,
   ): Promise<void>;
-  /** Oldest first. */
-  list(templateId: string): Promise<AiChatMessage[]>;
+  /** Oldest first. No `limit` (the editor's call): every message, no `nextCursor`. */
+  list(
+    templateId: string,
+    params?: AiConversationListParams,
+  ): Promise<AiConversationListResult>;
   /** New chat; `false` hides the button. */
   clear: false | ((templateId: string) => Promise<void>);
   undo:
@@ -207,7 +224,7 @@ export type AiErrorCode =
   | "rate_limited"
   | "ai_turn_running"
   | "content_too_large"
-  | "ai_output_invalid"
+  | "invalid_ai_output"
   | "ai_provider_error";
 
 export interface AiLimitDetails extends Readonly<Record<string, unknown>> {

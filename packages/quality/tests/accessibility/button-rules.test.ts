@@ -29,9 +29,9 @@ describe("a11y.button-vague-label", () => {
   });
 
   it("fires for 'Submit'", () => {
-    expect(lintButton({ text: "Submit" }, "a11y.button-vague-label")).toHaveLength(
-      1,
-    );
+    expect(
+      lintButton({ text: "Submit" }, "a11y.button-vague-label"),
+    ).toHaveLength(1);
   });
 
   it("does not fire for descriptive label", () => {
@@ -42,7 +42,9 @@ describe("a11y.button-vague-label", () => {
 
   it("uses German dictionary when locale=de", () => {
     expect(
-      lintButton({ text: "Senden" }, "a11y.button-vague-label", { locale: "de" }),
+      lintButton({ text: "Senden" }, "a11y.button-vague-label", {
+        messageLocale: "de",
+      }),
     ).toHaveLength(1);
   });
 

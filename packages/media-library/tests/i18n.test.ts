@@ -4,7 +4,8 @@ import de from "../src/i18n/locales/de";
 import ptBR from "../src/i18n/locales/pt-BR";
 import { loadMediaTranslations } from "../src/i18n";
 import { useI18n } from "../src/composables/useI18n";
-import { isPluralString, type PluralString } from "@templatical/types";
+import type { PluralString } from "@templatical/types";
+import { isPluralString } from "@templatical/types/internal";
 
 const newLocalePluralForms = {
   pl: ["one", "few", "many", "other"],

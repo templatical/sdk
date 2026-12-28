@@ -5,4 +5,4 @@ export type {
   ImportReport,
   ImportReportEntry,
   ConversionStatus,
-} from "./types";
+} from "@templatical/types";

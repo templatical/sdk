@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  CURRENT_SCHEMA_VERSION,
   createDefaultTemplateContent,
   createParagraphBlock,
   type Template,
@@ -284,6 +285,54 @@ describe("headless history after document replacement", () => {
     expect(editor.state.isLoading).toBe(false);
     expect(text()).toBe("<p>X1</p>");
   });
+
+  it("create with content stored before 1.0 sends and opens the migrated content", async () => {
+    const storage = provider();
+    const { editor, text } = open(storage);
+    const legacy: Partial<TemplateContent> = content("L1");
+    delete legacy.schemaVersion;
+
+    await editor.create({ content: legacy as TemplateContent });
+
+    const sent = vi.mocked(
+      storage.create as Exclude<TemplatesProvider["create"], false>,
+    ).mock.calls[0][0];
+    expect(sent.content.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(editor.content.value.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(text()).toBe("<p>L1</p>");
+    expect("schemaVersion" in legacy).toBe(false);
+  });
+
+  it("create with content from a newer schema reports it and leaves the open document", async () => {
+    const onError = vi.fn();
+    const storage = provider();
+    const editor = useEditor({
+      content: content("draft"),
+      templates: storage,
+      onError,
+    });
+    const newer = {
+      ...content("N1"),
+      schemaVersion: CURRENT_SCHEMA_VERSION + 1,
+    };
+
+    await expect(editor.create({ content: newer })).rejects.toMatchObject({
+      code: "schema_version_unsupported",
+    });
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0]).toMatchObject({
+      code: "schema_version_unsupported",
+    });
+    expect(storage.create).not.toHaveBeenCalled();
+    expect(editor.state.isLoading).toBe(false);
+    expect(
+      (
+        editor.content.value.blocks[0] as ReturnType<
+          typeof createParagraphBlock
+        >
+      ).content,
+    ).toBe("<p>draft</p>");
+  });
 });
 
 /** A provider call that answers only when the test says so. */
@@ -462,6 +511,36 @@ describe("overlapping create and load", () => {
     expect(text()).toBe("<p>Y1</p>");
     expect(editor.loadVersion.value).toBe(version);
   });
+
+  it.each([
+    ["migrated", true],
+    ["current", false],
+  ])(
+    "a superseded load of the same template keeps the open answer's migrated state (%s)",
+    async (_label, openIsMigrated) => {
+      const answers: ReturnType<typeof pending<Template>>[] = [];
+      const { editor } = open(
+        provider({
+          load: vi.fn(() => {
+            const call = pending<Template>();
+            answers.push(call);
+            return call.promise;
+          }),
+        }),
+      );
+      const stored = template("y", "Y1");
+      const { schemaVersion: _omitted, ...beforeVersions } = stored.content;
+      const old = { ...stored, content: beforeVersions as TemplateContent };
+      const older = editor.load("y");
+      const newer = editor.load("y");
+      answers[1].settle(openIsMigrated ? old : stored);
+      await newer;
+      answers[0].settle(openIsMigrated ? stored : old);
+      await older;
+
+      expect(editor.takeMigratedTemplate("y")).toBe(openIsMigrated);
+    },
+  );
 
   it("a superseded load keeps an edit made on the newer template", async () => {
     const { editor, text, edit, answerLoad } = overlapping();

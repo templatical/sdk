@@ -1,20 +1,20 @@
 // @vitest-environment happy-dom
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { createSocialIconsBlock } from '@templatical/types';
-import type { SocialIconsBlock } from '@templatical/types';
+import { createSocialBlock } from '@templatical/types';
+import type { SocialBlock } from '@templatical/types';
 import SocialToolbar from '../src/components/toolbar/SocialToolbar.vue';
 import MergeTagInput from '../src/components/MergeTagInput.vue';
 import { socialPlatformOptions } from '../src/constants/socialIcons';
 import { ON_REQUEST_MEDIA_KEY } from '../src/keys';
 import { mountEditor } from './helpers/mount';
 
-function mountIt(block: SocialIconsBlock) {
+function mountIt(block: SocialBlock) {
   return mountEditor(SocialToolbar, { props: { block } });
 }
 
-function withIcons(icons: any[]): SocialIconsBlock {
-  return { ...createSocialIconsBlock(), icons } as SocialIconsBlock;
+function withIcons(icons: any[]): SocialBlock {
+  return { ...createSocialBlock(), icons } as SocialBlock;
 }
 
 describe('SocialToolbar CRUD', () => {
@@ -56,7 +56,7 @@ describe('SocialToolbar CRUD', () => {
 
     await addButton.trigger('click');
 
-    const [update] = wrapper.emitted('update')![0] as [Partial<SocialIconsBlock>];
+    const [update] = wrapper.emitted('update')![0] as [Partial<SocialBlock>];
     expect(update.icons).toHaveLength(1);
     expect(update.icons![0].platform).toBe('facebook');
     expect(update.icons![0].url).toBe('');
@@ -74,7 +74,7 @@ describe('SocialToolbar CRUD', () => {
     (select.element as HTMLSelectElement).value = 'instagram';
     await select.trigger('change');
 
-    const [update] = wrapper.emitted('update')![0] as [Partial<SocialIconsBlock>];
+    const [update] = wrapper.emitted('update')![0] as [Partial<SocialBlock>];
     expect(update.icons![0]).toEqual(block.icons[0]);
     expect(update.icons![1].platform).toBe('instagram');
     expect(update.icons![1].url).toBe('x');
@@ -94,7 +94,7 @@ describe('SocialToolbar CRUD', () => {
 
     await removeButtons[0].trigger('click');
 
-    const [update] = wrapper.emitted('update')![0] as [Partial<SocialIconsBlock>];
+    const [update] = wrapper.emitted('update')![0] as [Partial<SocialBlock>];
     expect(update.icons).toHaveLength(1);
     expect(update.icons![0].id).toBe('b');
   });
@@ -112,7 +112,7 @@ describe('SocialToolbar style and color', () => {
   it('shows brand for a block with no color and emits the chosen tone', async () => {
     // Content saved before iconTone existed has no such field.
     const { iconTone: _absent, ...legacy } = withIcons([]);
-    const wrapper = mountIt(legacy as SocialIconsBlock);
+    const wrapper = mountIt(legacy as SocialBlock);
     const select = wrapper.find('[data-testid="social-tone-select"]');
     expect((select.element as HTMLSelectElement).value).toBe('brand');
     expect(
@@ -121,7 +121,7 @@ describe('SocialToolbar style and color', () => {
 
     await select.setValue('light');
     const [update] = wrapper.emitted('update')!.at(-1) as [
-      Partial<SocialIconsBlock>,
+      Partial<SocialBlock>,
     ];
     expect(update).toEqual({ iconTone: 'light' });
   });
@@ -154,7 +154,7 @@ describe('SocialToolbar custom icons', () => {
     await select.trigger('change');
 
     const [update] = wrapper.emitted('update')![0] as [
-      Partial<SocialIconsBlock>,
+      Partial<SocialBlock>,
     ];
     expect(update.icons).toEqual([
       {
@@ -185,7 +185,7 @@ describe('SocialToolbar custom icons', () => {
     await select.trigger('change');
 
     const [update] = wrapper.emitted('update')![0] as [
-      Partial<SocialIconsBlock>,
+      Partial<SocialBlock>,
     ];
     expect(update.icons![0]).toEqual({
       id: 'a',
@@ -207,7 +207,7 @@ describe('SocialToolbar custom icons', () => {
     await select.trigger('change');
 
     const [update] = wrapper.emitted('update')![0] as [
-      Partial<SocialIconsBlock>,
+      Partial<SocialBlock>,
     ];
     expect(update.icons).toEqual([
       { id: 'a', platform: 'instagram', url: 'https://fb.example' },
@@ -340,7 +340,7 @@ describe('SocialToolbar custom icons', () => {
 
     expect(onRequestMedia).toHaveBeenCalledWith({ accept: ['images'] });
     const [update] = wrapper.emitted('update')!.at(-1) as [
-      Partial<SocialIconsBlock>,
+      Partial<SocialBlock>,
     ];
     expect(update.icons).toEqual([
       {
@@ -379,7 +379,7 @@ describe('SocialToolbar custom icons', () => {
     await flushPromises();
 
     const [update] = wrapper.emitted('update')!.at(-1) as [
-      Partial<SocialIconsBlock>,
+      Partial<SocialBlock>,
     ];
     expect(update.icons).toEqual([
       {
@@ -435,7 +435,7 @@ describe('SocialToolbar custom icons', () => {
       files: [file],
     });
     const [update] = wrapper.emitted('update')!.at(-1) as [
-      Partial<SocialIconsBlock>,
+      Partial<SocialBlock>,
     ];
     expect(update.icons).toEqual([
       {
@@ -509,7 +509,7 @@ describe('SocialToolbar custom icons', () => {
     await flushPromises();
 
     const updates = wrapper.emitted('update')!.map(
-      ([u]) => (u as Partial<SocialIconsBlock>).icons!,
+      ([u]) => (u as Partial<SocialBlock>).icons!,
     );
     expect(updates).toEqual([
       [builtIn, { ...own, imageUrl: 'https://cdn.example/new.png' }],

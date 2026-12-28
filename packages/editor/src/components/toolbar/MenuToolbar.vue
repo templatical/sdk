@@ -11,7 +11,7 @@ import {
   removeItemBtnClass,
   addItemBtnClass,
 } from "../../constants/styleConstants";
-import type { MenuBlock, MenuItemData } from "@templatical/types";
+import type { MenuBlock, MenuItem } from "@templatical/types";
 import { generateId } from "@templatical/types";
 import { AlignCenter, AlignLeft, AlignRight, Plus, X } from "@lucide/vue";
 import { computed } from "vue";
@@ -45,7 +45,7 @@ function updateField(field: keyof MenuBlock, value: unknown): void {
 }
 
 function addMenuItem(): void {
-  const newItem: MenuItemData = {
+  const newItem: MenuItem = {
     id: generateId(),
     text: "",
     url: "",
@@ -58,7 +58,7 @@ function addMenuItem(): void {
 
 function updateMenuItem(
   itemId: string,
-  field: keyof MenuItemData,
+  field: keyof MenuItem,
   value: unknown,
 ): void {
   const updatedItems = props.block.items.map((item) =>

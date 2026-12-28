@@ -4,24 +4,24 @@ description: MIT-licensed linter for Templatical templates — accessibility, st
 
 # Quality
 
-`@templatical/quality` is the umbrella package for Templatical's template-quality tooling — deterministic linters that catch authoring mistakes inside the editor and in headless / CI checks. MIT-licensed, ESM, no Vue, no DOM.
+`@templatical/quality` is the umbrella package for Templatical's template-quality tooling — deterministic linters that catch authoring mistakes inside the editor and in headless / CI checks. MIT-licensed, ESM, no Vue, no DOM. `@templatical/quality/internal` serves Templatical's own packages and is not covered by semver.
 
 ## Linters
 
-| Linter | What it catches | Default severities |
-|---|---|---|
-| **[Accessibility](./accessibility/)** | Missing alt text, low contrast, vague CTAs, heading-skip, undersized touch targets, ALL CAPS body, target=_blank missing rel, missing preheader, … | mostly error/warning |
-| **[Structure](./structure/)** | Duplicate block IDs, sections with the wrong column count, nested sections, empty sections, empty columns, heroes that render as regular sections, background images Outlook on Windows can't layer | mostly error; some warning |
-| **[Links](./links/)** | Dangerous URL schemes (`javascript:`), unsupported protocols, malformed `mailto:` / `tel:`, relative URLs, staging / localhost URLs leaking into a template | mostly warning; `link.javascript-protocol` is error |
-| **[Deliverability](./deliverability/)** | Mismatched URL-shaped link text, shortener links, IP-address links, and image-led emails with little text | warning or info |
-| **[Compatibility](./compatibility/)** | Client-breaking pass-through HTML and CSS, plus compiled Gmail size | warning or info |
-| **[Localization](/guide/localized-templates)** | Missing translations, stale source hashes and differing merge tags | warning |
+| Linter                                         | What it catches                                                                                                                                                                                     | Default severities                                  |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **[Accessibility](./accessibility/)**          | Missing alt text, low contrast, vague CTAs, heading-skip, undersized touch targets, ALL CAPS body, target=_blank missing rel, missing preheader, …                                                  | mostly error/warning                                |
+| **[Structure](./structure/)**                  | Duplicate block IDs, sections with the wrong column count, nested sections, empty sections, empty columns, heroes that render as regular sections, background images Outlook on Windows can't layer | mostly error; some warning                          |
+| **[Links](./links/)**                          | Dangerous URL schemes (`javascript:`), unsupported protocols, malformed `mailto:` / `tel:`, relative URLs, staging / localhost URLs leaking into a template                                         | mostly warning; `link.javascript-protocol` is error |
+| **[Deliverability](./deliverability/)**        | Mismatched URL-shaped link text, shortener links, IP-address links, and image-led emails with little text                                                                                           | warning or info                                     |
+| **[Compatibility](./compatibility/)**          | Client-breaking pass-through HTML and CSS, plus compiled Gmail size                                                                                                                                 | warning or info                                     |
+| **[Localization](/guide/localized-templates)** | Missing translations, stale source hashes and differing merge tags                                                                                                                                  | warning                                             |
 
-All linters return the same `LintIssue` shape and share the same options surface (`LintOptions`) — so consumers can run them in any combination, merge results, and filter by `ruleId` prefix (`a11y.*`, `structure.*`, `link.*`, `deliverability.*`, `compat.*`, `localization.*`) when grouping. Each linter's per-rule severities and tool-specific knobs live under its own namespace (`accessibility`, `structure`, `links`, `deliverability`, `compatibility`, `localization`); set any of them to `false` to disable that linter entirely.
+All linters return the same `LintIssue` shape and share the same options surface (`LintOptions`) — so consumers can run them in any combination, merge results, and filter by `ruleId` prefix (`a11y.*`, `structure.*`, `link.*`, `deliverability.*`, `compat.*`, `localization.*`) when grouping. Per-rule severities go in one top-level `rules` map keyed by rule id. Each linter's thresholds and host lists live under its own key (`a11y`, `structure`, `link`, `deliverability`, `compat`, `localization`); set a key to `false` to disable that linter entirely.
 
 **Run everything in one call.** `lintTemplate(content, options?)` is the single aggregate entry point — it runs all linters and returns the merged `LintIssue[]` (accessibility, then structure, then links, then deliverability, then compatibility, then localization). Reach for it by default; the per-linter functions stay exported for when you want to run just a subset. To skip a category, set its key to `false`: `lintTemplate(content, { structure: false })`. See [Headless usage](./headless-usage).
 
-`contentLocale` selects the version to lint; `locale` selects messages. Dictionaries remain a union across languages. The three `localization.*` rules are listed in [Options](./options#localization), with their [fallback, staleness and merge-tag behavior](/guide/localized-templates).
+`contentLocale` selects the version to lint; `messageLocale` selects messages. Dictionaries remain a union across languages. The three `localization.*` rules are listed in [Options](./options#localization), with their [fallback, staleness and merge-tag behavior](/guide/localized-templates).
 
 ## Architecture
 
@@ -85,21 +85,24 @@ The package has no opinion on UI. The editor's `useTemplateLint` composable lazy
 `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. For headless use or to add it back, install it explicitly:
 
 ::: code-group
+
 ```bash [npm]
 npm install @templatical/quality
 ```
+
 ```bash [pnpm]
 pnpm add @templatical/quality
 ```
+
 ```bash [yarn]
 yarn add @templatical/quality
 ```
+
 ```bash [bun]
 bun add @templatical/quality
 ```
+
 :::
-
-
 
 ::: tip CDN users
 If you load Templatical via CDN, there's nothing to install. The editor's CDN bundle ships `@templatical/quality` as a separate code-split chunk that lazy-loads automatically when linting is enabled.
@@ -116,39 +119,33 @@ const editor = init({
   container: "#editor",
   locale: "en",
   lint: {
-    accessibility: {
-      rules: {
-        "a11y.img-missing-alt": "warning",   // soften from default 'error'
-        "a11y.text-all-caps": "off",         // turn off entirely
-      },
-      thresholds: { minFontSize: 16 },
+    rules: {
+      "a11y.img-missing-alt": "warning",
+      "a11y.text-all-caps": "off",
+      "structure.empty-column": "info",
+      "link.localhost-or-staging": "error",
     },
-    structure: {
-      rules: { "structure.empty-column": "info" }, // demote to info
-    },
-    links: {
-      rules: { "link.localhost-or-staging": "error" }, // promote before send
-      nonProductionHosts: ["*.staging.*", "*.preview.*"],
-    },
+    a11y: { thresholds: { minFontSize: 16 } },
+    link: { nonProductionHosts: ["*.staging.*", "*.preview.*"] },
     deliverability: { thresholds: { minTextLength: 250 } },
-    compatibility: { thresholds: { maxHtmlBytes: 92_160 } },
+    compat: { thresholds: { maxHtmlBytes: 92_160 } },
   },
 });
 ```
 
 [Open in playground](https://play.templatical.com/scenes/issues)
 
-The Issues tab and inline canvas badges appear automatically once the quality package is available. When `lint.disabled === true` — or when every per-tool key (`accessibility`, `structure`, `links`, `deliverability`, `compatibility`) is `false` — the editor never lazy-loads the package: no chunk download, no UI surface.
+The Issues tab and inline canvas badges appear automatically once the quality package is available. When `lint === false` — or when every per-tool key (`a11y`, `structure`, `link`, `deliverability`, `compat`, `localization`) is `false` — the editor never lazy-loads the package: no chunk download, no UI surface.
 
 Set any single linter to `false` to drop just that tool's rules:
 
 ```ts
-init({ container: "#editor", lint: { links: false } });
+init({ container: "#editor", lint: { link: false } });
 ```
 
 ## Quick links
 
-- [Options](./options) — `disabled`, `locale`, per-tool `accessibility` / `structure` / `links` / `deliverability` / `compatibility` namespaces.
+- [Options](./options) — `rules`, `messageLocale`, per-tool `a11y` / `structure` / `link` / `deliverability` / `compat` / `localization` namespaces.
 - [Severity & fixes](./severity-and-fixes) — severity model + how auto-fix patches land in the editor.
 - [Headless usage](./headless-usage) — `lintTemplate` + validating stored templates in CI / server save handlers.
 - [Contributing locales](./contributing-locales) — adding rule messages + vague-text dictionaries.

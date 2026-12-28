@@ -2,9 +2,31 @@ import { describe, expect, it } from "vitest";
 import { SdkError } from "../src/config";
 
 describe("SdkError", () => {
+  it("maps options to fields, preserves cause, and omits empty details", () => {
+    const cause = new Error("origin");
+    const error = new SdkError("Refused", {
+      code: "invalid_config",
+      statusCode: 422,
+      details: { field: "translation" },
+      cause,
+    });
+    expect(error.code).toBe("invalid_config");
+    expect(error.statusCode).toBe(422);
+    expect(error.details).toEqual({ field: "translation" });
+    expect(error.cause).toBe(cause);
+    expect("details" in new SdkError("Empty", { details: {} })).toBe(false);
+  });
+
+  it("does not expose the removed status getters", () => {
+    const error = new SdkError("Missing", { statusCode: 404 });
+    expect("isNotFound" in error).toBe(false);
+    expect("isUnauthorized" in error).toBe(false);
+    expect("isServerError" in error).toBe(false);
+    expect(error.statusCode).toBe(404);
+  });
   describe("constructor", () => {
     it("sets message and statusCode", () => {
-      const error = new SdkError("Not found", 404);
+      const error = new SdkError("Not found", { statusCode: 404 });
       expect(error.message).toBe("Not found");
       expect(error.statusCode).toBe(404);
     });
@@ -15,19 +37,27 @@ describe("SdkError", () => {
       expect(error.statusCode).toBeUndefined();
     });
 
-    it("sets code from the third argument", () => {
-      const error = new SdkError("Storage is full.", 403, "limit_reached");
+    it("sets code from options", () => {
+      const error = new SdkError("Storage is full.", {
+        statusCode: 403,
+        code: "limit_reached",
+      });
       expect(error.code).toBe("limit_reached");
       expect(error.statusCode).toBe(403);
     });
 
     it("keeps a code the known list does not name", () => {
-      const error = new SdkError("Later.", 403, "provider_custom_refusal");
+      const error = new SdkError("Later.", {
+        statusCode: 403,
+        code: "provider_custom_refusal",
+      });
       expect(error.code).toBe("provider_custom_refusal");
     });
 
     it("defaults code to undefined when not provided", () => {
-      expect(new SdkError("Invalid.", 422).code).toBeUndefined();
+      expect(
+        new SdkError("Invalid.", { statusCode: 422 }).code,
+      ).toBeUndefined();
     });
 
     it('sets name to "SdkError"', () => {
@@ -36,7 +66,7 @@ describe("SdkError", () => {
     });
 
     it("is instanceof Error", () => {
-      const error = new SdkError("test", 500);
+      const error = new SdkError("test", { statusCode: 500 });
       expect(error).toBeInstanceOf(Error);
     });
 
@@ -47,58 +77,18 @@ describe("SdkError", () => {
     });
   });
 
-  describe("isNotFound", () => {
-    it("returns true for 404", () => {
-      expect(new SdkError("nf", 404).isNotFound).toBe(true);
-    });
-
-    it("returns false for non-404 status codes", () => {
-      expect(new SdkError("", 401).isNotFound).toBe(false);
-      expect(new SdkError("", 500).isNotFound).toBe(false);
-      expect(new SdkError("", 200).isNotFound).toBe(false);
-    });
-
-    it("returns false when statusCode is undefined", () => {
-      expect(new SdkError("").isNotFound).toBe(false);
-    });
-  });
-
-  describe("isUnauthorized", () => {
-    it("returns true for 401", () => {
-      expect(new SdkError("unauth", 401).isUnauthorized).toBe(true);
-    });
-
-    it("returns false for non-401 status codes", () => {
-      expect(new SdkError("", 404).isUnauthorized).toBe(false);
-      expect(new SdkError("", 500).isUnauthorized).toBe(false);
-      expect(new SdkError("", 403).isUnauthorized).toBe(false);
-    });
-
-    it("returns false when statusCode is undefined", () => {
-      expect(new SdkError("").isUnauthorized).toBe(false);
-    });
-  });
-
-  describe("isServerError", () => {
-    it("returns true for 500", () => {
-      expect(new SdkError("", 500).isServerError).toBe(true);
-    });
-
-    it("returns true for 503", () => {
-      expect(new SdkError("", 503).isServerError).toBe(true);
-    });
-
-    it("returns false for 499 (boundary)", () => {
-      expect(new SdkError("", 499).isServerError).toBe(false);
-    });
-
-    it("returns false for client errors", () => {
-      expect(new SdkError("", 400).isServerError).toBe(false);
-      expect(new SdkError("", 404).isServerError).toBe(false);
-    });
-
-    it("returns false when statusCode is undefined", () => {
-      expect(new SdkError("").isServerError).toBe(false);
-    });
+  it("uses statusCode for HTTP classification", () => {
+    expect(
+      new SdkError("Missing", { statusCode: 404 }).statusCode === 404,
+    ).toBe(true);
+    expect(
+      new SdkError("Unauthorized", { statusCode: 401 }).statusCode === 401,
+    ).toBe(true);
+    expect(
+      (new SdkError("Server", { statusCode: 503 }).statusCode ?? 0) >= 500,
+    ).toBe(true);
+    expect(
+      (new SdkError("Client", { statusCode: 499 }).statusCode ?? 0) >= 500,
+    ).toBe(false);
   });
 });

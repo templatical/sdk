@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { createTableBlock } from '@templatical/types';
-import type { TableRowData } from '@templatical/types';
-import { renderBlock, RenderContext } from '../src';
+import { createDefaultTemplateContent, createParagraphBlock, createTableBlock } from '@templatical/types';
+import mjml2html from 'mjml';
+import type { TableRow } from '@templatical/types';
+import { renderBlock, renderToMjml } from '../src';
+import { RenderContext } from '../src/render-context';
 
-const ctx = new RenderContext(600, [], 'Arial, sans-serif', true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: 'Arial, sans-serif',
+  allowHtmlBlocks: true,
+});
 
-function makeRows(data: string[][]): TableRowData[] {
+function makeRows(data: string[][]): TableRow[] {
   return data.map((cells, ri) => ({
     id: `row-${ri}`,
     cells: cells.map((content, ci) => ({
@@ -162,28 +169,42 @@ describe('renderTable', () => {
   });
 
   describe('edge cases', () => {
-    it('escapes HTML special characters in cell content', () => {
+    it('keeps escaped characters in cell content escaped', () => {
       const block = createTableBlock({
-        rows: makeRows([['Price: $10 & <free>']]),
+        rows: makeRows([['Price: $10 &amp; &lt;free&gt;']]),
         hasHeaderRow: false,
       });
       const result = renderBlock(block, ctx);
-      expect(result).toContain('<table');
-      // Cells are plain text (like menu/button), so HTML special characters
-      // are entity-escaped — a cell of "<b>x</b>" must render as literal
-      // characters in the email, matching how the editor shows it on canvas.
-      expect(result).toContain('Price: $10 &amp; &lt;free&gt;');
-      expect(result).not.toContain('Price: $10 & <free>');
+      expect(result).toContain('<td style="');
+      expect(result).toContain('>Price: $10 &amp; &lt;free&gt;</td>');
     });
 
-    it('escapes HTML tags in cell content so they render as text, not markup', () => {
+    it('renders inline markup in cell content as markup', () => {
       const block = createTableBlock({
-        rows: makeRows([['<b>Weight</b>']]),
+        rows: makeRows([['<b>Weight</b><br>kg']]),
         hasHeaderRow: false,
       });
       const result = renderBlock(block, ctx);
-      expect(result).toContain('&lt;b&gt;Weight&lt;/b&gt;');
-      expect(result).not.toContain('<b>Weight</b>');
+      expect(result).toContain('><b>Weight</b><br>kg</td>');
+    });
+
+    it('expands a custom font named inside a cell to its fallback stack', async () => {
+      const template = createDefaultTemplateContent();
+      const block = createTableBlock({
+        rows: makeRows([['<span style="font-family: Montserrat">x</span>']]),
+        hasHeaderRow: false,
+      });
+      const mjml = await renderToMjml(
+        { ...template, blocks: [block] },
+        {
+          customFonts: [
+            { name: 'Montserrat', url: 'https://fonts.example.com/m.css', fallback: 'Arial, sans-serif' },
+          ],
+        },
+      );
+      expect(mjml).toContain(
+        `<span style="font-family: 'Montserrat', Arial, sans-serif">x</span>`,
+      );
     });
 
     it('renders single-cell table', () => {
@@ -214,5 +235,55 @@ describe('renderTable', () => {
       const result = renderBlock(block, ctx);
       expect(result).toContain('border: 0px solid');
     });
+  });
+});
+
+describe('merge-tag values in a table cell', () => {
+  const imgSpan =
+    '<span data-merge-tag="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;">x</span>';
+  const mjImageSpan =
+    '<span data-logic-merge-tag="&lt;/mj-text&gt;&lt;mj-image src=&quot;https://evil.test/x&quot; /&gt;">IF</span>';
+
+  function cellMjml(content: string): string {
+    return renderBlock(createTableBlock({ rows: makeRows([[content]]) }), ctx);
+  }
+
+  it('escapes a value that decodes to an element', () => {
+    const mjml = cellMjml(imgSpan);
+    expect(mjml).toContain('"&gt;&lt;img src=x onerror=alert(1)&gt;</th>');
+    expect(mjml).not.toContain('<img');
+  });
+
+  it('escapes a logic value that would close the mj-text', () => {
+    const mjml = cellMjml(mjImageSpan);
+    expect(mjml).toContain(
+      '&lt;/mj-text&gt;&lt;mj-image src="https://evil.test/x" /&gt;</th>',
+    );
+    expect(mjml).not.toContain('<mj-image');
+  });
+
+  it('keeps a plain token and a quoted default raw', () => {
+    const mjml = cellMjml(
+      '<span data-merge-tag="{{ email }}">Email</span> <span data-merge-tag="{{ x|default(\'y\') }}">X</span>',
+    );
+    expect(mjml).toContain(">{{ email }} {{ x|default('y') }}</th>");
+  });
+
+  it('leaves a paragraph with the same span unescaped', () => {
+    const mjml = renderBlock(createParagraphBlock({ content: `<p>${imgSpan}</p>` }), ctx);
+    expect(mjml).toContain('"><img src=x onerror=alert(1)>');
+  });
+
+  it('compiles the hostile cell to text, not an element', async () => {
+    const content = {
+      ...createDefaultTemplateContent(),
+      blocks: [createTableBlock({ rows: makeRows([[imgSpan, mjImageSpan]]) })],
+    };
+    const result = await mjml2html(await renderToMjml(content));
+    expect(result.errors).toEqual([]);
+    expect(result.html).not.toContain('<img src=x');
+    expect(result.html).not.toMatch(/<img[^>]*evil\.test/);
+    expect(result.html).toContain('&lt;/mj-text&gt;&lt;mj-image src=');
+    expect(result.html).toContain('&lt;img src=x onerror=alert(1)&gt;');
   });
 });

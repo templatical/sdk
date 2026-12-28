@@ -29,6 +29,8 @@ const exported = convertStripoTemplate(fileHtml);
 
 See [Migrating from Stripo](https://docs.templatical.com/guide/migration-from-stripo).
 
+The result is `{ content, report, customFonts }`. `customFonts` is `[]`. `ImportResult`, `ImportReport`, `ImportReportEntry` and `ConversionStatus` are defined in `@templatical/types` and re-exported here. Each report entry is `{ sourceType, blockType, status, note? }`.
+
 ## License
 
 MIT

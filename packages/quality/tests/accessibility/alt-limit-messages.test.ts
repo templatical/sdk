@@ -32,19 +32,20 @@ describe("inclusive alt-text limit", () => {
     });
     content.blocks = [block];
     expect(
-      lintAccessibility(content, { locale }).filter(
+      lintAccessibility(content, { messageLocale: locale }).filter(
         (issue) => issue.ruleId === "a11y.img-alt-too-long",
       ),
     ).toEqual([]);
     block.alt = "a".repeat(126);
     expect(
-      lintAccessibility(content, { locale }).filter(
+      lintAccessibility(content, { messageLocale: locale }).filter(
         (issue) => issue.ruleId === "a11y.img-alt-too-long",
       ),
     ).toEqual([
       {
         blockId: "hero",
         ruleId: "a11y.img-alt-too-long",
+        category: "a11y",
         severity: "warning",
         message,
         suggestion,

@@ -27,6 +27,7 @@ import {
  */
 
 const CONTENT = {
+  schemaVersion: 1,
   blocks: [
     { id: "t1", type: "title", content: "Hi" },
     { id: "p1", type: "paragraph", content: "Body" },
@@ -83,6 +84,7 @@ async function open(
     })),
     submit: options.submit ?? vi.fn(async () => ({ revision: 1 })),
     operationsAfter: vi.fn(async () => ({ revision: 0, batches: [] })),
+    locks: false,
   };
   const content = () => safeClone(CONTENT);
   const scope = effectScope();
@@ -146,7 +148,7 @@ describe("useCollaborationFeature — refused changes", () => {
       await settle();
 
       expect(feature.notices.value).toStrictEqual([
-        { id: 1, kind: "editRefused", code: "lock_held", ...named },
+        { id: 1, kind: "editRefused", code: "block_locked", ...named },
       ]);
       expect(editor.content.value.blocks.map((block) => block.id)).toEqual([
         "t1",
@@ -184,6 +186,8 @@ describe("useCollaborationFeature — refused changes", () => {
     handlers.onBatch({
       revision: 2,
       batchId: "grace-1",
+      schemaVersion: 1,
+      origin: "edit",
       actor: GRACE_ACTOR,
       ops: [{ op: "deleteBlock", blockId: "t1" }],
     });
@@ -216,7 +220,7 @@ describe("useCollaborationFeature — people and notices", () => {
   ): CollaborationMember {
     return {
       sessionId,
-      userId,
+      id: userId,
       name,
       type: userId === null ? "guest" : "user",
       color: "#3b82f6",
@@ -293,6 +297,8 @@ describe("useCollaborationFeature — people and notices", () => {
     handlers.onBatch({
       revision: 1,
       batchId: "agent-1",
+      schemaVersion: 1,
+      origin: "edit",
       actor: { ...CLAUDE, id: null, name: "Automation" },
       ops: [{ op: "deleteBlock", blockId: "p1" }],
     });
@@ -326,6 +332,8 @@ describe("useCollaborationFeature — teardown", () => {
     handlers.onBatch({
       revision: 1,
       batchId: "agent-1",
+      schemaVersion: 1,
+      origin: "edit",
       actor: CLAUDE,
       ops: [{ op: "updateBlock", blockId: "t1", set: { content: "New" } }],
     });
@@ -352,6 +360,7 @@ describe("useCollaborationFeature — teardown", () => {
         join: vi.fn(),
         submit: vi.fn(),
         operationsAfter: vi.fn(),
+        locks: false,
       },
       loadTemplate: vi.fn(),
     });

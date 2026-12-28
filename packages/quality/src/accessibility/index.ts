@@ -1,7 +1,9 @@
+import { toCurrentTemplate } from "@templatical/types/internal";
+import { knownRuleOverrides } from "../rule-ids";
 import type { TemplateContent } from "@templatical/types";
 import type { LintIssue, LintOptions, Rule } from "../types";
 import { resolveAccessibilityOptions, runRules } from "../run-rules";
-import { formatMessage, type RuleMessageId } from "./messages";
+import { formatIssueMessage } from "../format-issue";
 import { imgMissingAlt } from "./rules/img-missing-alt";
 import { imgAltIsFilename } from "./rules/img-alt-is-filename";
 import { imgAltTooLong } from "./rules/img-alt-too-long";
@@ -54,17 +56,20 @@ export function lintAccessibility(
   content: TemplateContent,
   options: LintOptions = {},
 ): LintIssue[] {
-  if (options.disabled === true || options.accessibility === false) return [];
-  const tool = options.accessibility ?? {};
+  content = toCurrentTemplate(content);
+  knownRuleOverrides(options.rules);
+  if (options.disabled === true || options.a11y === false) return [];
+  const tool = options.a11y ?? {};
   const resolved = resolveAccessibilityOptions(
-    options.locale,
+    options.messageLocale,
     tool,
     ACCESSIBILITY_RULES,
+    options.rules,
   );
   return runRules(
     content,
     ACCESSIBILITY_RULES,
     resolved,
-    (locale, id, params) => formatMessage(locale, id as RuleMessageId, params),
+    (locale, id, params) => formatIssueMessage(id, params, locale),
   );
 }

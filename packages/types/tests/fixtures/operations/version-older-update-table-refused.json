@@ -1,0 +1,56 @@
+{
+  "name": "older table patch is refused",
+  "content": {
+    "schemaVersion": 1,
+    "blocks": [
+      {
+        "id": "tb1",
+        "type": "table",
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "A & B"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "p1",
+        "type": "paragraph",
+        "content": "before"
+      }
+    ],
+    "settings": {}
+  },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "updateBlock",
+      "blockId": "tb1",
+      "set": {
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "C & D"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "result": {
+    "error": {
+      "code": "schema_version_unsupported",
+      "opIndex": 0,
+      "blockId": "tb1"
+    }
+  }
+}

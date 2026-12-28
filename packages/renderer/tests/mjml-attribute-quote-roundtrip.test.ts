@@ -199,10 +199,21 @@ describe("element text quotes through the MJML compiler", () => {
     expect(html).toContain(ESCAPED_MARKUP_TEXT);
   });
 
-  it("escapes & and < in a table cell", async () => {
-    const html = await compile([tableWithCell(MARKUP_TEXT)]);
+  it("keeps an escaped & and < in a table cell as text", async () => {
+    const html = await compile([tableWithCell(ESCAPED_MARKUP_TEXT)]);
 
     expect(html).toContain(ESCAPED_MARKUP_TEXT);
+  });
+
+  it("escapes & and < in a table cell stored before 1.0", async () => {
+    const content = createDefaultTemplateContent() as Partial<TemplateContent>;
+    delete content.schemaVersion;
+    content.blocks = [tableWithCell(MARKUP_TEXT)];
+    const mjml = await renderToMjml(content as TemplateContent);
+    const result = await mjml2html(mjml, { validationLevel: "strict" });
+
+    expect(result.errors).toEqual([]);
+    expect(result.html).toContain(ESCAPED_MARKUP_TEXT);
   });
 
   it("escapes & and < in the preheader", async () => {

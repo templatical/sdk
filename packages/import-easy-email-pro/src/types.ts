@@ -1,30 +1,13 @@
-export type ConversionStatus =
-  "converted" | "approximated" | "html-fallback" | "skipped";
-
-export interface ImportReportEntry {
-  /** The source Easy Email Pro `type` string (e.g. "standard-button"). */
-  sourceTag: string;
-  templaticalBlockType: string | null;
-  status: ConversionStatus;
-  note?: string;
-}
-
-export interface ImportReport {
-  entries: ImportReportEntry[];
-  warnings: string[];
-  summary: {
-    total: number;
-    converted: number;
-    approximated: number;
-    htmlFallback: number;
-    skipped: number;
-  };
-}
-
-export interface ImportResult {
-  content: import("@templatical/types").TemplateContent;
-  report: ImportReport;
-}
+/**
+ * The report types are the shared contract in `@templatical/types`,
+ * re-exported here for callers and for this package's own imports.
+ */
+export type {
+  ConversionStatus,
+  ImportReport,
+  ImportReportEntry,
+  ImportResult,
+} from "@templatical/types";
 
 export interface EasyEmailProVariable {
   name?: string;

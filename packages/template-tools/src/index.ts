@@ -8,7 +8,9 @@ export {
   schema,
   validateTemplate,
   runQualityLint,
+  type ValidationIssue,
   type ValidationResult,
+  type ValidateTemplateOptions,
   type QualityLintResult,
 } from "./validate";
 

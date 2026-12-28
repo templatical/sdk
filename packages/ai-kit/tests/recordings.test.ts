@@ -113,6 +113,7 @@ describe("AI_RECORDINGS", () => {
       ]);
       expect(editor.content).toEqual({
         ...base.content,
+        schemaVersion: 1,
         settings: {
           ...base.content.settings,
           preheaderText: "Your update from Acme",

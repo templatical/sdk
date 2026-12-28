@@ -1,6 +1,8 @@
+import { toCurrentTemplate } from "@templatical/types/internal";
+import { knownRuleOverrides } from "../rule-ids";
 import type { Block, TemplateContent } from "@templatical/types";
 import type {
-  CompatibilityLintOptions,
+  CompatLintOptions,
   LintIssue,
   LintOptions,
   Rule,
@@ -14,14 +16,9 @@ import slugs from "./slugs.json";
 import { detect } from "./detect";
 import { scanBlock, scanHtml, type Scan } from "./scan";
 import { formatClientGroups, supportFor } from "./support";
-import { formatCompatibilityMessage } from "./messages";
+import { formatIssueMessage } from "../format-issue";
 
-export {
-  formatCompatibilityMessage,
-  getCompatibilityMessages,
-  SUPPORTED_COMPATIBILITY_MESSAGE_LOCALES,
-} from "./messages";
-export type { CompatibilityMessageMap } from "./messages";
+export { SUPPORTED_COMPATIBILITY_MESSAGE_LOCALES } from "./messages";
 
 const catalog =
   "https://docs.templatical.com/quality/compatibility/rule-catalog";
@@ -77,11 +74,12 @@ function lintScan(
   blockId: string | null,
   options: LintOptions,
 ): LintIssue[] {
-  const tool = options.compatibility || {};
+  const tool = options.compat || {};
   const resolved = resolveCompatibilityOptions(
-    options.locale,
+    options.messageLocale,
     tool,
     COMPATIBILITY_RULES,
+    options.rules,
   );
   const issues: LintIssue[] = [];
   for (const rule of COMPATIBILITY_RULES) {
@@ -98,7 +96,7 @@ function lintScan(
     const defaultSeverity: Exclude<Severity, "off"> = unsupported
       ? "warning"
       : "info";
-    const configured = tool.rules?.[id];
+    const configured = options.rules?.[id as keyof typeof options.rules];
     const severity =
       configured && configured !== "off" ? configured : defaultSeverity;
     const params: Record<string, string | number> = {
@@ -120,10 +118,11 @@ function lintScan(
           resolved.locale,
         );
     }
-    const formatted = formatCompatibilityMessage(resolved.locale, id, params);
+    const formatted = formatIssueMessage(id, params, resolved.locale);
     issues.push({
       blockId,
       ruleId: id,
+      category: "compat",
       severity,
       ...formatted,
       reference: rule.meta.reference,
@@ -139,7 +138,9 @@ export function lintCompatibility(
   content: TemplateContent,
   options: LintOptions = {},
 ): LintIssue[] {
-  if (options.disabled === true || options.compatibility === false) return [];
+  content = toCurrentTemplate(content);
+  knownRuleOverrides(options.rules);
+  if (options.disabled === true || options.compat === false) return [];
   const issues: LintIssue[] = [];
   const cache = new WeakMap<Block, Scan>();
   walkBlocks(content, (block) => {
@@ -155,15 +156,17 @@ export function lintCompatibility(
 
 export interface HtmlFragmentOptions {
   stylesheet?: string;
-  locale?: string;
-  compatibility?: false | CompatibilityLintOptions;
+  messageLocale?: string;
+  rules?: LintOptions["rules"];
+  compat?: false | CompatLintOptions;
 }
 
 export function lintHtmlFragment(
   html: string,
   options: HtmlFragmentOptions = {},
 ): LintIssue[] {
-  if (options.compatibility === false) return [];
+  knownRuleOverrides(options.rules);
+  if (options.compat === false) return [];
   return lintScan(scanHtml(html, options.stylesheet), null, options);
 }
 
@@ -172,12 +175,14 @@ export function lintCompiledHtml(
   html: string,
   options: LintOptions = {},
 ): LintIssue[] {
-  if (options.disabled === true || options.compatibility === false) return [];
-  const tool = options.compatibility || {};
+  knownRuleOverrides(options.rules);
+  if (options.disabled === true || options.compat === false) return [];
+  const tool = options.compat || {};
   const opts = resolveCompatibilityOptions(
-    options.locale,
+    options.messageLocale,
     tool,
     COMPATIBILITY_RULES,
+    options.rules,
   );
   const rule = COMPATIBILITY_RULES.find(
     (entry) => entry.meta.id === "compat.gmail-clipping",
@@ -187,8 +192,9 @@ export function lintCompiledHtml(
   return rule.compiledHtml!(html, opts).map((hit) => ({
     blockId: null,
     ruleId: rule.meta.id,
+    category: "compat",
     severity: severity as Exclude<Severity, "off">,
-    ...formatCompatibilityMessage(opts.locale, rule.meta.id, hit.params),
+    ...formatIssueMessage(rule.meta.id, hit.params, opts.locale),
     reference: rule.meta.reference,
   }));
 }

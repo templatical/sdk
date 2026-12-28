@@ -248,7 +248,7 @@ describe("preview overlay pills stack in a centred column", () => {
     expect(restore).toContain('data-testid="restore-hidden-blocks"');
     expect(restore).toContain(':class="warningBtnCompactClass"');
     expect(restore).not.toContain("tpl:rounded-full");
-    expect(restore).not.toContain("var(--tpl-warning-light)");
+    expect(restore).not.toContain("var(--tpl-warning-subtle)");
     expect(editorSource).toMatch(
       /import \{[^}]*\bwarningBtnCompactClass\b[^}]*\} from "\.\/constants\/styleConstants"/,
     );
@@ -326,7 +326,7 @@ describe("preview overlay pills stack in a centred column", () => {
  * `--tpl-warning` is a light amber (76.9% L), so as a label on `--tpl-bg` it is
  * 2.11:1 — which is why this skin diverges from `btnDangerSkin`, whose mid-red
  * manages 3.76:1. The muted label is 5.93:1 light / 5.99:1 dark. The pill this
- * replaced painted `--tpl-warning` on `--tpl-warning-light`: 1.85:1.
+ * replaced painted `--tpl-warning` on `--tpl-warning-subtle`: 1.85:1.
  */
 describe("warningBtnCompactClass", () => {
   const recipe = readFileSync(
@@ -352,11 +352,11 @@ describe("warningBtnCompactClass", () => {
     // Sample/Label switch's amber active segment.
     const src = skin();
     expect(src).toContain("tpl:bg-[var(--tpl-bg)]");
-    expect(src).not.toMatch(/(?<!hover:)bg-\[var\(--tpl-warning-light\)\]/);
+    expect(src).not.toMatch(/(?<!hover:)bg-\[var\(--tpl-warning-subtle\)\]/);
   });
 
   it("brings the amber fill in on hover, like the danger skin", () => {
-    expect(skin()).toContain("tpl:hover:bg-[var(--tpl-warning-light)]");
+    expect(skin()).toContain("tpl:hover:bg-[var(--tpl-warning-subtle)]");
   });
 
   it("shares the compact scale with the header's controls", () => {

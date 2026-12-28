@@ -48,7 +48,7 @@ Der Text, mit dem ein neuer Block startet, ist lokalisiert. `blockDefaults`
 ```ts
 const editor = await init({
   container: '#editor',
-  locale: 'de',
+  uiLocale: 'de',
   blockDefaults: {
     // Ohne diese Angaben zeigt ein neuer Titel „Geben Sie Ihren Titel ein“
     // und ein neuer Button „Hier klicken“.
@@ -217,7 +217,7 @@ Ein neuer Titel erbt `textColor` des Dokuments; `TITLE_BLOCK_DEFAULTS` setzt kei
 | `DIVIDER_BLOCK_DEFAULTS` | Divider |
 | `SECTION_BLOCK_DEFAULTS` | Section |
 | `VIDEO_BLOCK_DEFAULTS` | Video |
-| `SOCIAL_ICONS_BLOCK_DEFAULTS` | Social Icons |
+| `SOCIAL_BLOCK_DEFAULTS` | Social Icons |
 | `SPACER_BLOCK_DEFAULTS` | Spacer |
 | `HTML_BLOCK_DEFAULTS` | HTML |
 | `MENU_BLOCK_DEFAULTS` | Menu |

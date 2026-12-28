@@ -1,0 +1,58 @@
+{
+  "name": "older setContent payload is migrated",
+  "content": {
+    "schemaVersion": 1,
+    "blocks": [],
+    "settings": {}
+  },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "setContent",
+      "content": {
+        "schemaVersion": 0,
+        "blocks": [
+          {
+            "id": "tb2",
+            "type": "table",
+            "rows": [
+              {
+                "id": "r2",
+                "cells": [
+                  {
+                    "id": "c2",
+                    "content": "Tea & cake"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "settings": {}
+      }
+    }
+  ],
+  "result": {
+    "content": {
+      "schemaVersion": 1,
+      "blocks": [
+        {
+          "id": "tb2",
+          "type": "table",
+          "rows": [
+            {
+              "id": "r2",
+              "cells": [
+                {
+                  "id": "c2",
+                  "content": "Tea &amp; cake"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "settings": {}
+    }
+  }
+}

@@ -7,6 +7,7 @@ import {
 } from "@templatical/types";
 import type { CountdownBlock } from "@templatical/types";
 import gifenc from "gifenc";
+import { readColor } from "./colors.ts";
 import { segments } from "./segments.ts";
 
 const { GIFEncoder, quantize, applyPalette } = gifenc;
@@ -47,7 +48,7 @@ type Fields = Pick<
   | "separator"
   | "digitColor"
   | "labelColor"
-  | "backgroundColor"
+  | "digitBackgroundColor"
   | "digitFontSize"
   | "labelFontSize"
   | "expiredMessage"
@@ -59,7 +60,9 @@ function readFields(params: URLSearchParams): {
   fields: Fields;
   target: number;
 } {
-  const value = (name: keyof Fields, fallback: string) =>
+  // `backgroundColor` is the 0.x name of `digitBackgroundColor`: GIF URLs in
+  // emails already sent keep it, so it is still read.
+  const value = (name: keyof Fields | "backgroundColor", fallback: string) =>
     params.get(name) ?? fallback;
   const bounded = (name: keyof Fields, fallback: string, max: number) => {
     const text = value(name, fallback);
@@ -83,11 +86,10 @@ function readFields(params: URLSearchParams): {
       throw new ValidationError(`Invalid ${name}`);
     return Math.max(min, Math.min(max, Number(raw)));
   };
-  const color = (name: keyof Fields, fallback: string) => {
-    const text = value(name, fallback);
-    if (!/^#[\da-f]{3}(?:[\da-f]{3})?$/i.test(text))
-      throw new ValidationError(`Invalid ${name}`);
-    return text;
+  const color = (name: keyof Fields | "backgroundColor", fallback: string) => {
+    const parsed = readColor(value(name, fallback));
+    if (!parsed) throw new ValidationError(`Invalid ${name}`);
+    return parsed.css;
   };
   const targetDate = bounded("targetDate", defaults.targetDate, 40);
   const timezone = bounded("timezone", defaults.timezone, 64);
@@ -126,7 +128,12 @@ function readFields(params: URLSearchParams): {
       separator,
       digitColor: color("digitColor", defaults.digitColor),
       labelColor: color("labelColor", defaults.labelColor),
-      backgroundColor: color("backgroundColor", defaults.backgroundColor),
+      digitBackgroundColor: color(
+        params.has("digitBackgroundColor")
+          ? "digitBackgroundColor"
+          : "backgroundColor",
+        defaults.digitBackgroundColor,
+      ),
       digitFontSize: size("digitFontSize", defaults.digitFontSize, 8, 72),
       labelFontSize: size("labelFontSize", defaults.labelFontSize, 8, 32),
       expiredMessage: bounded(
@@ -211,9 +218,14 @@ function renderGif(fields: Fields, target: number, now: number): Uint8Array {
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext("2d");
   const gif = GIFEncoder();
+  // A background with alpha below 1 needs the alpha-aware palette, or its
+  // see-through pixels quantize to black.
+  const seeThrough = (readColor(fields.digitBackgroundColor)?.alpha ?? 1) < 1;
 
   for (let frame = 0; frame < count; frame++) {
-    ctx.fillStyle = fields.backgroundColor;
+    // A transparent background doesn't cover the previous frame's digits.
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = fields.digitBackgroundColor;
     ctx.fillRect(0, 0, width, height);
     const remaining = remainingAt(frame);
     if (remaining === 0) {
@@ -257,12 +269,29 @@ function renderGif(fields: Fields, target: number, now: number): Uint8Array {
       }
     }
     const pixels = ctx.getImageData(0, 0, width, height).data;
-    const palette = quantize(pixels, 32);
-    gif.writeFrame(applyPalette(pixels, palette), width, height, {
-      palette,
-      delay: FRAME_DELAY,
-      repeat: -1,
-    });
+    if (seeThrough) {
+      // GIF transparency is one bit: a pixel below half alpha is transparent.
+      const palette = quantize(pixels, 32, {
+        format: "rgba4444",
+        oneBitAlpha: true,
+      });
+      const transparentIndex = palette.findIndex((entry) => entry[3] === 0);
+      gif.writeFrame(applyPalette(pixels, palette, "rgba4444"), width, height, {
+        palette,
+        delay: FRAME_DELAY,
+        repeat: -1,
+        ...(transparentIndex >= 0
+          ? { transparent: true, transparentIndex }
+          : {}),
+      });
+    } else {
+      const palette = quantize(pixels, 32);
+      gif.writeFrame(applyPalette(pixels, palette), width, height, {
+        palette,
+        delay: FRAME_DELAY,
+        repeat: -1,
+      });
+    }
   }
   gif.finish();
   return gif.bytes();

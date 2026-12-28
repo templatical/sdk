@@ -4,7 +4,7 @@ import {
   toBorderDeclarations,
   toBorderRadiusCss,
   uniformBorder,
-} from "../src";
+} from "../src/internal";
 import type { BorderSideValue, BorderValue } from "../src";
 
 const SIDE: BorderSideValue = { width: 1, style: "solid", color: "#000000" };
@@ -14,6 +14,15 @@ describe("toBorderCss", () => {
   it("formats one side as a CSS border value", () => {
     expect(toBorderCss({ width: 2, style: "dashed", color: "#cccccc" })).toBe(
       "2px dashed #cccccc",
+    );
+  });
+
+  it("never interpolates a missing border colour", () => {
+    expect(
+      toBorderCss({ ...SIDE, color: undefined as unknown as string }),
+    ).toBe("1px solid ");
+    expect(toBorderCss({ ...SIDE, color: null as unknown as string })).toBe(
+      "1px solid ",
     );
   });
 

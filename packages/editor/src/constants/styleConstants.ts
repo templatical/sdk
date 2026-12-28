@@ -20,19 +20,19 @@ export const btnClass =
   "tpl:flex-1 tpl:px-2.5 tpl:py-[7px] tpl:text-sm tpl:font-medium tpl:cursor-pointer tpl:flex tpl:items-center tpl:justify-center tpl:rounded-[var(--tpl-radius-sm)] tpl:text-[var(--tpl-text-muted)] tpl:bg-transparent tpl:transition-all tpl:duration-[120ms] tpl:ease-[cubic-bezier(0.16,1,0.3,1)] tpl:hover:bg-[var(--tpl-bg-hover)] tpl:hover:text-[var(--tpl-text)]";
 
 export const btnActiveClass =
-  "tpl:flex-1 tpl:px-2.5 tpl:py-[7px] tpl:text-sm tpl:font-medium tpl:cursor-pointer tpl:flex tpl:items-center tpl:justify-center tpl:rounded-[var(--tpl-radius-sm)] tpl:text-[var(--tpl-primary)] tpl:bg-[var(--tpl-primary-light)]";
+  "tpl:flex-1 tpl:px-2.5 tpl:py-[7px] tpl:text-sm tpl:font-medium tpl:cursor-pointer tpl:flex tpl:items-center tpl:justify-center tpl:rounded-[var(--tpl-radius-sm)] tpl:text-[var(--tpl-primary)] tpl:bg-[var(--tpl-primary-subtle)]";
 
 export const cardClass =
   "tpl:rounded-[var(--tpl-radius)] tpl:bg-[var(--tpl-bg-elevated)] tpl:p-4 tpl:border tpl:border-[var(--tpl-border)] tpl:transition-colors tpl:duration-[120ms] tpl:ease-[cubic-bezier(0.16,1,0.3,1)] tpl:hover:bg-[var(--tpl-bg-hover)]";
 
 export const removeItemBtnClass =
-  "tpl:flex tpl:size-8 tpl:shrink-0 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-md tpl:border tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg)] tpl:text-[var(--tpl-text-muted)] tpl:transition-all tpl:hover:border-[var(--tpl-danger)] tpl:hover:bg-[var(--tpl-danger-light)] tpl:hover:text-[var(--tpl-danger)]";
+  "tpl:flex tpl:size-8 tpl:shrink-0 tpl:cursor-pointer tpl:items-center tpl:justify-center tpl:rounded-md tpl:border tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg)] tpl:text-[var(--tpl-text-muted)] tpl:transition-all tpl:hover:border-[var(--tpl-danger)] tpl:hover:bg-[var(--tpl-danger-subtle)] tpl:hover:text-[var(--tpl-danger)]";
 
 export const addItemBtnClass =
   "tpl:flex tpl:w-full tpl:items-center tpl:justify-center tpl:gap-1.5 tpl:rounded-md tpl:border tpl:border-dashed tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg)] tpl:px-3 tpl:py-2 tpl:text-xs tpl:font-medium tpl:text-[var(--tpl-text-muted)] tpl:transition-all tpl:hover:border-[var(--tpl-primary)] tpl:hover:text-[var(--tpl-primary)]";
 
 export const monoTextareaClass =
-  "tpl:w-full tpl:resize-y tpl:rounded-md tpl:border tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg)] tpl:px-2.5 tpl:py-2 tpl:font-mono tpl:text-xs tpl:text-[var(--tpl-text)] tpl:outline-none tpl:transition-all tpl:placeholder:text-[var(--tpl-text-dim)] tpl:focus:border-[var(--tpl-primary)] tpl:focus:shadow-[0_0_0_3px_var(--tpl-primary-light)]";
+  "tpl:w-full tpl:resize-y tpl:rounded-md tpl:border tpl:border-[var(--tpl-border)] tpl:bg-[var(--tpl-bg)] tpl:px-2.5 tpl:py-2 tpl:font-mono tpl:text-xs tpl:text-[var(--tpl-text)] tpl:outline-none tpl:transition-all tpl:placeholder:text-[var(--tpl-text-dim)] tpl:focus:border-[var(--tpl-primary)] tpl:focus:shadow-[0_0_0_3px_var(--tpl-primary-subtle)]";
 
 /**
  * The button system: two variants at two scales, composed from one base so a
@@ -87,7 +87,7 @@ const btnSecondarySkin =
  * is never signalled by colour alone here, since these buttons are always
  * confirm steps whose label says what they do.
  *
- * Hover deepens into `--tpl-danger-light` rather than fading, matching
+ * Hover deepens into `--tpl-danger-subtle` rather than fading, matching
  * `removeItemBtnClass`.
  */
 /**
@@ -97,7 +97,7 @@ const btnSecondarySkin =
  * read as a foreign object dropped onto the tint.
  *
  * The hover wash is translucent rather than `--tpl-bg-active`. An opaque wash
- * only composes on paper: on the banner's `--tpl-primary-light` it would paint a
+ * only composes on paper: on the banner's `--tpl-primary-subtle` it would paint a
  * warm grey over amber, and in dark mode it would lighten where everything else
  * darkens. Mixing `--tpl-text` into transparency deepens whatever ground is
  * actually behind it, in either theme.
@@ -106,7 +106,7 @@ const btnGhostSkin =
   "tpl:border-transparent tpl:bg-transparent tpl:text-[var(--tpl-text-muted)] tpl:hover:bg-[color-mix(in_srgb,var(--tpl-text)_8%,transparent)] tpl:hover:text-[var(--tpl-text)]";
 
 const btnDangerSkin =
-  "tpl:border-[var(--tpl-danger)] tpl:bg-[var(--tpl-bg)] tpl:text-[var(--tpl-danger)] tpl:hover:bg-[var(--tpl-danger-light)] tpl:hover:shadow-[var(--tpl-shadow-sm)]";
+  "tpl:border-[var(--tpl-danger)] tpl:bg-[var(--tpl-bg)] tpl:text-[var(--tpl-danger)] tpl:hover:bg-[var(--tpl-danger-subtle)] tpl:hover:shadow-[var(--tpl-shadow-sm)]";
 
 /**
  * A state the user should notice and can undo — currently only the canvas's
@@ -121,7 +121,7 @@ const btnDangerSkin =
  * has to clear. The muted label is 5.93:1 light and 5.99:1 dark, AA in both.
  *
  * That also retires a real defect: the pill previously painted `--tpl-warning`
- * on a `--tpl-warning-light` fill, which is **1.85:1** in light mode.
+ * on a `--tpl-warning-subtle` fill, which is **1.85:1** in light mode.
  *
  * The border carrying the colour is the editor's own dialect rather than a new
  * idea — Save signals dirtiness with an amber border and an otherwise ordinary
@@ -131,7 +131,7 @@ const btnDangerSkin =
  * without two amber elements sitting next to each other at rest.
  */
 const btnWarningSkin =
-  "tpl:border-[var(--tpl-warning)] tpl:bg-[var(--tpl-bg)] tpl:text-[var(--tpl-text-muted)] tpl:hover:bg-[var(--tpl-warning-light)] tpl:hover:text-[var(--tpl-text)] tpl:hover:shadow-[var(--tpl-shadow-sm)]";
+  "tpl:border-[var(--tpl-warning)] tpl:bg-[var(--tpl-bg)] tpl:text-[var(--tpl-text-muted)] tpl:hover:bg-[var(--tpl-warning-subtle)] tpl:hover:text-[var(--tpl-text)] tpl:hover:shadow-[var(--tpl-shadow-sm)]";
 
 /** Dialog and panel scale. */
 const btnSizeDefault = "tpl:rounded-md tpl:px-3 tpl:py-1.5 tpl:text-sm";

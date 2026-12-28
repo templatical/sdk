@@ -6,13 +6,13 @@ import { join, relative, sep } from "node:path";
  * Every element carrying the bare `tpl` class must also re-apply `themeStyles`.
  *
  * The base `.tpl` rule in `styles/index.css` declares the full `--tpl-*` token
- * set as `var(--tpl-user-<name>, <default>)`. The `theme` config option, by
+ * set as `var(--tpl-user-<name>, <default>)`. The `themeOverrides` option, by
  * contrast, is applied as INLINE styles on the editor's root element. Inline
  * specificity beats a class selector on the same element — but a custom
  * property declared on a descendant beats one inherited from an ancestor
  * regardless of specificity. So any nested element that re-matches `.tpl`
  * resets every token to its stock default for its whole subtree, silently
- * dropping the consumer's `theme`.
+ * dropping the consumer's `themeOverrides`.
  *
  * That is issue #487: `TplModal`'s backdrop carries `tpl`, so the saved-blocks
  * browser, the save-block dialog and the test-email dialog all rendered in

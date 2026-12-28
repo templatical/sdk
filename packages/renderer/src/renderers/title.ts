@@ -5,7 +5,7 @@ import {
   TITLE_LINE_HEIGHT,
   fillEmptyParagraphs,
   findOpenTagEnd,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 import type { RenderContext } from "../render-context";
 import {
   convertMergeTagsToValues,

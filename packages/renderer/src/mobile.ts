@@ -2,10 +2,10 @@ import {
   MOBILE_BREAKPOINT_PX,
   isSection,
   isWrapper,
-  resolveMobileOverrides,
   type Block,
   type MobileOverrides,
 } from "@templatical/types";
+import { resolveMobileOverrides } from "@templatical/types/internal";
 import { toPaddingString } from "./padding";
 
 type Align = NonNullable<MobileOverrides["textAlign"]>;

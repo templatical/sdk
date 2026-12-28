@@ -1,3 +1,4 @@
+import { SdkError } from "@templatical/types";
 import {
   defaultLocaleOption,
   localeTag,
@@ -7,15 +8,17 @@ import {
 } from "./localization";
 import {
   BUILT_IN_FONT_STACKS,
+  isGenericFontFamily,
+  parseFontFamilies,
+  toBorderCss,
+} from "@templatical/types/internal";
+import {
   canonicalFontStack,
   columnWidthsIssue,
   createSectionBlock,
   createDefaultTemplateContent,
-  isGenericFontFamily,
   isImage,
-  parseFontFamilies,
   sectionColumnPercents,
-  toBorderCss,
 } from "@templatical/types";
 import type {
   BackgroundImage,
@@ -33,10 +36,10 @@ import type {
 } from "@templatical/types";
 import type {
   BeeFreeTemplate,
-  BeeFreeeRow,
-  BeeFreeeColumn,
-  BeeFreeeModule,
-  BeeFreeeWebFont,
+  BeeFreeRow,
+  BeeFreeColumn,
+  BeeFreeModule,
+  BeeFreeWebFont,
   ImportResult,
   ImportReport,
   ImportReportEntry,
@@ -79,17 +82,20 @@ function isNode(value: unknown): value is Record<string, unknown> {
  */
 function assertObjectList(value: unknown, required = false): void {
   if (value === undefined || value === null) {
-    if (required) throw new Error(MALFORMED_NODE_MESSAGE);
+    if (required)
+      throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
     return;
   }
-  if (!Array.isArray(value)) throw new Error(MALFORMED_NODE_MESSAGE);
+  if (!Array.isArray(value))
+    throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
   for (const item of value) {
-    if (!isNode(item)) throw new Error(MALFORMED_NODE_MESSAGE);
+    if (!isNode(item))
+      throw new SdkError(MALFORMED_NODE_MESSAGE, { code: "invalid_source" });
   }
 }
 
 /** Validate the structural lists the row and module converters dereference. */
-function assertRowLists(rows: BeeFreeeRow[]): void {
+function assertRowLists(rows: BeeFreeRow[]): void {
   assertObjectList(rows);
   for (const row of rows) {
     // An empty row is skipped before anything reads its columns.
@@ -102,7 +108,10 @@ function assertRowLists(rows: BeeFreeeRow[]): void {
         // An empty module is skipped before anything reads its descriptor.
         if (module.type === EMPTY_MODULE) continue;
         const descriptor = module.descriptor;
-        if (!isNode(descriptor)) throw new Error(MALFORMED_NODE_MESSAGE);
+        if (!isNode(descriptor))
+          throw new SdkError(MALFORMED_NODE_MESSAGE, {
+            code: "invalid_source",
+          });
         const iconsList = descriptor.iconsList;
         if (isNode(iconsList)) assertObjectList(iconsList.icons);
         const menuItemsList = descriptor.menuItemsList;
@@ -125,16 +134,16 @@ function assertRowLists(rows: BeeFreeeRow[]): void {
  * A column's share of Beefree's 12-column grid. An omitted value counts as 6,
  * half the grid, which is what a 2-column row uses when neither side states one.
  */
-function columnUnits(column: BeeFreeeColumn): number {
+function columnUnits(column: BeeFreeColumn): number {
   const value = column["grid-columns"];
   return typeof value === "number" && Number.isFinite(value) ? value : 6;
 }
 
-function gridLabel(columns: BeeFreeeColumn[]): string {
+function gridLabel(columns: BeeFreeColumn[]): string {
   return columns.map(columnUnits).join("-");
 }
 
-function columnsEqual(columns: BeeFreeeColumn[]): boolean {
+function columnsEqual(columns: BeeFreeColumn[]): boolean {
   const first = columnUnits(columns[0]);
   return columns.every((column) => columnUnits(column) === first);
 }
@@ -161,7 +170,7 @@ function isExactLayout(
 }
 
 /** Thousandths of each column's share of the row, the same scale as `ratioMilli`. */
-function columnMillis(columns: BeeFreeeColumn[]): number[] {
+function columnMillis(columns: BeeFreeColumn[]): number[] {
   const units = columns.map(columnUnits);
   const total = units.reduce((sum, share) => sum + share, 0);
   if (total <= 0) return units.map(() => 0);
@@ -201,7 +210,7 @@ function evenLayout(count: number): ColumnLayout {
  * positive shares are `"2"`, `"3"` or `"4"`. A two-column row also matches
  * `1-2`, `2-1`, `1-3` and `3-1`, and a three-column row matches `1-2-1`.
  */
-function exactPreset(columns: BeeFreeeColumn[]): ColumnLayout | null {
+function exactPreset(columns: BeeFreeColumn[]): ColumnLayout | null {
   const count = columns.length;
   if (count === 2) {
     const left = columnUnits(columns[0]!);
@@ -237,7 +246,7 @@ function exactPreset(columns: BeeFreeeColumn[]): ColumnLayout | null {
  * 0 or less stays silent.
  */
 function resolveColumns(
-  columns: BeeFreeeColumn[],
+  columns: BeeFreeColumn[],
   warnings: string[],
 ): ResolvedColumns | null {
   if (columns.length === 1) return null;
@@ -317,7 +326,7 @@ function columnPixels(section: ResolvedColumns, bodyWidth: number): number[] {
  * Converts all modules in a column to Templatical blocks.
  */
 function convertColumnModules(
-  column: BeeFreeeColumn,
+  column: BeeFreeColumn,
   context: ModuleContext,
   entries: ImportReportEntry[],
   warnings: string[],
@@ -366,7 +375,7 @@ function convertColumnModules(
  * rows have no report entry.
  */
 function resolveRowBackgroundImage(
-  row: BeeFreeeRow,
+  row: BeeFreeRow,
   width: number,
   warnings: string[],
 ): { content?: BackgroundImage; band?: BackgroundImage } {
@@ -469,7 +478,7 @@ function sameBorderSide(
 
 /** Gutterless columns supply a section edge only when every drawn side fits. */
 function promotedColumnBorder(
-  columns: BeeFreeeColumn[],
+  columns: BeeFreeColumn[],
   rowBorder: BorderValue | undefined,
 ): BorderValue | undefined {
   if (columns.some((column) => columnBackgroundColor(column.style) !== "")) {
@@ -550,11 +559,11 @@ function visibilityFromHideFlags(
   return { desktop: !hideDesktop, mobile: !hideMobile };
 }
 
-function rowVisibility(row: BeeFreeeRow): BlockVisibility | undefined {
+function rowVisibility(row: BeeFreeRow): BlockVisibility | undefined {
   return visibilityFromHideFlags(row.content?.computedStyle);
 }
 
-function rowOptsOutOfStack(row: BeeFreeeRow): boolean {
+function rowOptsOutOfStack(row: BeeFreeRow): boolean {
   const value = row.content?.computedStyle?.rowColStackOnMobile;
   return value === false || value === "false";
 }
@@ -594,7 +603,7 @@ interface RowFrame {
  * border.
  */
 function rowFrame(
-  row: BeeFreeeRow,
+  row: BeeFreeRow,
   sectionBackground: string,
   pageBackground: string,
   columnBorderValue: BorderValue | undefined,
@@ -658,7 +667,7 @@ function frameNeedsSection(frame: RowFrame): boolean {
  * own, so a value other than the email width is reported and left.
  */
 function warnIfContentWidthDiffers(
-  row: BeeFreeeRow,
+  row: BeeFreeRow,
   emailWidth: number,
   warnings: string[],
 ): void {
@@ -728,7 +737,7 @@ function isPercentMediaWidth(value: unknown): boolean {
  * An image or video whose shown width is a percentage of the content box.
  * `fullwidth` is already `"full"`, and a px width stays on the column share.
  */
-function usesPercentageMediaWidth(module: BeeFreeeModule): boolean {
+function usesPercentageMediaWidth(module: BeeFreeModule): boolean {
   const descriptor = module.descriptor;
   // An image addon goes through the same image converter, so it is sized the same way.
   if (moduleKind(module) === "image") {
@@ -788,7 +797,7 @@ function keepColumnImagesAtDesktopWidth(
 
 /** One warning per row when a column's background or border has nowhere to go. */
 function warnIfColumnBoxDropped(
-  columns: BeeFreeeColumn[],
+  columns: BeeFreeColumn[],
   warnings: string[],
 ): void {
   const dropped = columns.some((column) => {
@@ -824,7 +833,7 @@ function foldColumnPadding(blocks: Block[], padding: SpacingValue): void {
  * Processes a single Beefree row into one or more Templatical blocks.
  */
 function processRow(
-  row: BeeFreeeRow,
+  row: BeeFreeRow,
   settings: TemplateContent["settings"],
   entries: ImportReportEntry[],
   warnings: string[],
@@ -1071,10 +1080,28 @@ function extractSettings(
   };
 }
 
+function parseBeeFreeTemplate(
+  input: BeeFreeTemplate | string,
+): BeeFreeTemplate {
+  const parsed: unknown = typeof input === "string" ? safeParse(input) : input;
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new SdkError(INVALID_TEMPLATE_MESSAGE, { code: "invalid_source" });
+  }
+  return parsed as BeeFreeTemplate;
+}
+
+function safeParse(source: string): unknown {
+  try {
+    return JSON.parse(source);
+  } catch {
+    throw new SdkError(INVALID_TEMPLATE_MESSAGE, { code: "invalid_source" });
+  }
+}
+
 /**
  * Converts a Beefree template JSON to Templatical TemplateContent.
  *
- * @param template - The parsed Beefree JSON object
+ * @param template - A Beefree JSON export, as an object or as JSON text
  * @returns An ImportResult with the converted content and a detailed report
  *
  * @example
@@ -1082,10 +1109,10 @@ function extractSettings(
  * import { convertBeeFreeTemplate } from '@templatical/import-beefree';
  *
  * const beeFreeJson = JSON.parse(fileContent);
- * const { content, report } = convertBeeFreeTemplate(beeFreeJson);
+ * const { content, report, customFonts } = convertBeeFreeTemplate(beeFreeJson);
  *
  * // Use the content with the editor
- * const editor = init({ container: '#editor', content });
+ * const editor = init({ container: '#editor', content, fonts: { customFonts } });
  *
  * // Check the report for any issues
  * console.log(report.summary);
@@ -1093,12 +1120,19 @@ function extractSettings(
  * ```
  */
 export function convertBeeFreeTemplate(
-  template: BeeFreeTemplate,
+  template: BeeFreeTemplate | string,
   options: ConvertBeeFreeOptions = {},
 ): ImportResult {
+  return convertParsedBeeFreeTemplate(parseBeeFreeTemplate(template), options);
+}
+
+function convertParsedBeeFreeTemplate(
+  template: BeeFreeTemplate,
+  options: ConvertBeeFreeOptions,
+): ImportResult {
   // Validate structure
-  if (!template?.page?.rows) {
-    throw new Error(INVALID_TEMPLATE_MESSAGE);
+  if (!Array.isArray(template?.page?.rows)) {
+    throw new SdkError(INVALID_TEMPLATE_MESSAGE, { code: "invalid_source" });
   }
   assertRowLists(template.page.rows);
 
@@ -1228,7 +1262,7 @@ function isWebSafeFont(name: string): boolean {
  * skipped.
  */
 function collectCustomFonts(
-  webFonts: BeeFreeeWebFont[] | undefined,
+  webFonts: BeeFreeWebFont[] | undefined,
 ): CustomFont[] {
   const fonts: CustomFont[] = [];
   const seen = new Set<string>();

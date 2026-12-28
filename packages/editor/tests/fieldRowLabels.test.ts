@@ -7,8 +7,10 @@ import { join } from "node:path";
 import {
   createImageBlock,
   createSectionBlock,
-  uniformBorder,
 } from "@templatical/types";
+import {
+  uniformBorder,
+} from "@templatical/types/internal";
 import { languageContent, openLanguages } from "./helpers/localization";
 import { mountEditor } from "./helpers/mount";
 import FieldRow from "../src/components/toolbar/FieldRow.vue";

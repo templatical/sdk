@@ -9,7 +9,7 @@
  * locale's strings, before which it renders nothing. `Editor.vue` in turn
  * lazy-loads *this* wrapper and renders it only when a `MediaProvider` is
  * configured, so a consumer without one downloads none of it. A callback-only
- * `onRequestMedia` never mounts this.
+ * `media.onRequest` alone never mounts this.
  *
  * Never static-import `MediaLibraryModal` into `Editor.vue`: that collapses
  * the modal into the main entry for every consumer. Guarded by
@@ -33,8 +33,8 @@ import DialogLoading from "./loading/DialogLoading.vue";
 const props = defineProps<{
   feature: UseMediaFeatureReturn;
   provider: MediaProvider;
-  locale?: string;
-  uiTheme?: string;
+  uiLocale?: string;
+  uiTheme?: "light" | "dark";
   popoverTarget?: HTMLElement | null;
 }>();
 
@@ -116,7 +116,7 @@ function handleSelect(asset: MediaAsset): void {
     :provider="provider"
     :accept="feature.accept.value"
     :popover-target="popoverTarget"
-    :locale="locale"
+    :ui-locale="uiLocale"
     :ui-theme="uiTheme"
     :template-id="feature.templateId.value"
     :on-error="feature.onError"

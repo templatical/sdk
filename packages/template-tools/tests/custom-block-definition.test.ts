@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { validateCustomBlockDefinition } from "../src/custom-block/definition";
+import type { ErrorObject } from "ajv";
+import {
+  schemaIssues,
+  validateCustomBlockDefinition,
+} from "../src/custom-block/definition";
 
 const TESTIMONIAL = {
   type: "testimonial",
@@ -36,12 +40,53 @@ const TESTIMONIAL = {
 const ids = (r: { issues: { ruleId: string }[] }) =>
   r.issues.map((i) => i.ruleId);
 
+describe("schemaIssues", () => {
+  it("treats a null error list as no issues", () => {
+    expect(schemaIssues(null)).toEqual([]);
+    expect(schemaIssues(undefined)).toEqual([]);
+  });
+
+  it("uses an empty pointer for the root and names a missing ajv message", () => {
+    expect(
+      schemaIssues([
+        {
+          keyword: "type",
+          instancePath: "",
+          schemaPath: "#/type",
+          params: {},
+        },
+      ] as ErrorObject[]),
+    ).toEqual([
+      {
+        ruleId: "schema.type",
+        severity: "error",
+        path: "",
+        message: "is invalid",
+      },
+    ]);
+  });
+});
+
 describe("validateCustomBlockDefinition", () => {
   it("accepts a Liquid placeholder string and rejects another type at its pointer", () => {
-    expect(validateCustomBlockDefinition({ ...TESTIMONIAL, placeholderTemplate: '<img src="https://example.test/sample.png">' })).toEqual({ valid: true, issues: [] });
-    const invalid = validateCustomBlockDefinition({ ...TESTIMONIAL, placeholderTemplate: 42 });
+    expect(
+      validateCustomBlockDefinition({
+        ...TESTIMONIAL,
+        placeholderTemplate: '<img src="https://example.test/sample.png">',
+      }),
+    ).toEqual({ valid: true, issues: [] });
+    const invalid = validateCustomBlockDefinition({
+      ...TESTIMONIAL,
+      placeholderTemplate: 42,
+    });
     expect(invalid.valid).toBe(false);
-    expect(invalid.issues).toEqual([expect.objectContaining({ ruleId: "schema", path: "/placeholderTemplate", severity: "error" })]);
+    expect(invalid.issues).toEqual([
+      expect.objectContaining({
+        ruleId: "schema.type",
+        path: "/placeholderTemplate",
+        severity: "error",
+      }),
+    ]);
   });
   it("accepts a well-formed definition with no issues", () => {
     expect(validateCustomBlockDefinition(TESTIMONIAL)).toEqual({
@@ -50,17 +95,36 @@ describe("validateCustomBlockDefinition", () => {
     });
   });
 
-  it("rejects a non-object", () => {
-    const r = validateCustomBlockDefinition([]);
-    expect(r.valid).toBe(false);
-    expect(ids(r)).toEqual(["schema"]);
+  it("rejects a non-object at the root pointer", () => {
+    expect(validateCustomBlockDefinition([])).toEqual({
+      valid: false,
+      issues: [
+        {
+          ruleId: "schema.type",
+          severity: "error",
+          path: "",
+          message: "A custom block definition must be a JSON object.",
+        },
+      ],
+    });
+    expect(validateCustomBlockDefinition(null).issues).toEqual([
+      {
+        ruleId: "schema.type",
+        severity: "error",
+        path: "",
+        message: "A custom block definition must be a JSON object.",
+      },
+    ]);
   });
 
   it("reports a missing required property with its path", () => {
     const { template: _t, ...rest } = TESTIMONIAL;
     const r = validateCustomBlockDefinition(rest);
     expect(r.valid).toBe(false);
-    expect(r.issues[0]).toMatchObject({ ruleId: "schema", severity: "error" });
+    expect(r.issues[0]).toMatchObject({
+      ruleId: "schema.required",
+      severity: "error",
+    });
     expect(r.issues[0].message).toContain("template");
   });
 
@@ -125,8 +189,17 @@ describe("validateCustomBlockDefinition", () => {
       ],
     });
     expect(r.valid).toBe(false);
-    expect(new Set(ids(r))).toEqual(new Set(["schema"]));
-    expect(r.issues.some((i) => i.path?.startsWith("/fields/0/fields/0"))).toBe(true);
+    expect(new Set(ids(r))).toEqual(
+      new Set([
+        "schema.additionalProperties",
+        "schema.anyOf",
+        "schema.const",
+        "schema.required",
+      ]),
+    );
+    expect(r.issues.some((i) => i.path?.startsWith("/fields/0/fields/0"))).toBe(
+      true,
+    );
   });
 
   it("flags bounds no value or list length can satisfy", () => {
@@ -138,31 +211,71 @@ describe("validateCustomBlockDefinition", () => {
       ...extra,
     });
     const run = (field: object) =>
-      validateCustomBlockDefinition({ ...TESTIMONIAL, fields: [field] }).issues.map(
-        (i) => `${i.ruleId} ${i.path}`,
-      );
-    expect(run({ key: "n", label: "N", type: "number", min: 10, max: 1 })).toEqual([
-      "field.range /fields/0",
-    ]);
+      validateCustomBlockDefinition({
+        ...TESTIMONIAL,
+        fields: [field],
+      }).issues.map((i) => `${i.ruleId} ${i.path}`);
+    expect(
+      run({ key: "n", label: "N", type: "number", min: 10, max: 1 }),
+    ).toEqual(["field.range /fields/0"]);
     expect(run(repeatable({ minItems: 5, maxItems: 2 }))).toEqual([
       "field.items-range /fields/0",
     ]);
-    expect(run(repeatable({ minItems: 1.5 }))).toEqual(["field.items-range /fields/0"]);
+    expect(run(repeatable({ minItems: 1.5 }))).toEqual([
+      "field.items-range /fields/0",
+    ]);
     expect(run(repeatable({ minItems: 2, default: [{ t: "a" }] }))).toEqual([
       "field.default-items /fields/0/default",
     ]);
-    expect(run(repeatable({ maxItems: 1, default: [{ t: "a" }, { t: "b" }] }))).toEqual([
-      "field.default-items /fields/0/default",
-    ]);
-    expect(run(repeatable({ minItems: 1, maxItems: 3, default: [{ t: "a" }] }))).toEqual([]);
+    expect(
+      run(repeatable({ maxItems: 1, default: [{ t: "a" }, { t: "b" }] })),
+    ).toEqual(["field.default-items /fields/0/default"]);
+    expect(
+      run(repeatable({ minItems: 1, maxItems: 3, default: [{ t: "a" }] })),
+    ).toEqual([]);
   });
 
   it("limits repeatable bounds to 100 items", () => {
-    const field = (bounds: object) => ({ key: "items", label: "Items", type: "repeatable", fields: [{ key: "t", label: "T", type: "text" }], ...bounds });
-    const check = (bounds: object) => validateCustomBlockDefinition({ ...TESTIMONIAL, fields: [field(bounds)] });
-    expect(check({ minItems: 101 })).toEqual({ valid: false, issues: [{ ruleId: "field.items-limit", severity: "error", path: "/fields/0", message: "`items`'s minItems and maxItems must be at most 100: a repeatable list holds up to 100 items." }] });
-    expect(check({ maxItems: 101 })).toEqual({ valid: false, issues: [{ ruleId: "field.items-limit", severity: "error", path: "/fields/0", message: "`items`'s minItems and maxItems must be at most 100: a repeatable list holds up to 100 items." }] });
-    expect(check({ minItems: 100, maxItems: 100 })).toEqual({ valid: true, issues: [] });
+    const field = (bounds: object) => ({
+      key: "items",
+      label: "Items",
+      type: "repeatable",
+      fields: [{ key: "t", label: "T", type: "text" }],
+      ...bounds,
+    });
+    const check = (bounds: object) =>
+      validateCustomBlockDefinition({
+        ...TESTIMONIAL,
+        fields: [field(bounds)],
+      });
+    expect(check({ minItems: 101 })).toEqual({
+      valid: false,
+      issues: [
+        {
+          ruleId: "field.items-limit",
+          severity: "error",
+          path: "/fields/0",
+          message:
+            "`items`'s minItems and maxItems must be at most 100: a repeatable list holds up to 100 items.",
+        },
+      ],
+    });
+    expect(check({ maxItems: 101 })).toEqual({
+      valid: false,
+      issues: [
+        {
+          ruleId: "field.items-limit",
+          severity: "error",
+          path: "/fields/0",
+          message:
+            "`items`'s minItems and maxItems must be at most 100: a repeatable list holds up to 100 items.",
+        },
+      ],
+    });
+    expect(check({ minItems: 100, maxItems: 100 })).toEqual({
+      valid: true,
+      issues: [],
+    });
   });
 
   it("accepts a dataSourcePreview recipe and rejects a malformed one", () => {
@@ -182,8 +295,8 @@ describe("validateCustomBlockDefinition", () => {
       dataSourcePreview: { label: "Fetch" },
     });
     expect(bad.valid).toBe(false);
-    expect(ids(bad)).toEqual(["schema"]);
-    expect(bad.issues[0].path).toBe("/dataSourcePreview");
+    expect(ids(bad)).toEqual(["schema.required"]);
+    expect(bad.issues[0].path).toBe("/dataSourcePreview/request");
   });
 
   it("flags duplicate field keys, including inside a repeatable", () => {

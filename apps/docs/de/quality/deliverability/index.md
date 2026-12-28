@@ -21,7 +21,7 @@ const issues = lintDeliverability(content);
 
 ## Optionen
 
-Mit `deliverability: false` deaktivieren Sie die Kategorie. `DeliverabilityLintOptions` akzeptiert `rules?: RuleOverrides`, `thresholds?: Partial<DeliverabilityThresholds>` und `shortenerHosts?: string[]`.
+Mit `deliverability: false` deaktivieren Sie die Kategorie. `DeliverabilityLintOptions` akzeptiert `thresholds?: Partial<DeliverabilityThresholds>` und `shortenerHosts?: string[]`. Regel-Schweregrade stehen in der Top-Level-Map `rules`.
 
 | Option | Standard | Wirkung |
 |---|---|---|
@@ -60,7 +60,7 @@ npx @templatical/template-tools validate template.json --json
 Die gebaute CLI liefert Exit-Code `0`. Ihre JSON-Ausgabe enthält dieses Issue (aus dem Template oben):
 
 ```json
-{"blockId":"button_1","ruleId":"deliverability.url-shortener","severity":"warning","message":"This link goes through the URL shortener bit.ly. Spam filters treat shortener links with suspicion because they hide the destination.","suggestion":"Link to the destination instead.","reference":"https://docs.rspamd.com/modules/phishing/"}
+{"blockId":"button_1","ruleId":"deliverability.url-shortener","category":"deliverability","severity":"warning","message":"This link goes through the URL shortener bit.ly. Spam filters treat shortener links with suspicion because they hide the destination.","suggestion":"Link to the destination instead.","reference":"https://docs.rspamd.com/modules/phishing/"}
 ```
 
 Für Client-Unterstützung von durchgereichtem HTML und CSS siehe den [Kompatibilitäts-Linter](../compatibility/).

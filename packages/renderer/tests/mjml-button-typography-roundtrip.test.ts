@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest";
 import mjml2html from "mjml";
 import { createButtonBlock, type ButtonBlock } from "@templatical/types";
-import { renderBlock, RenderContext } from "../src";
+import { renderBlock } from "../src";
+import { RenderContext } from "../src/render-context";
 
 /**
  * A button label is bold when `fontWeight` is omitted. Each stored value is a
  * CSS weight on `mj-button`, and this compiles that attribute through mjml@5.
  */
 
-const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 
 async function compile(mjml: string): Promise<string> {
   const result = await mjml2html(mjml);

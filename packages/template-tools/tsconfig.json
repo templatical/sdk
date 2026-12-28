@@ -5,7 +5,9 @@
     "outDir": "./dist",
     "types": ["node", "vite/client"],
     "paths": {
+      "@templatical/types/internal": ["../types/src/internal.ts"],
       "@templatical/types": ["../types/src/index.ts"],
+      "@templatical/quality/internal": ["../quality/src/internal.ts"],
       "@templatical/quality": ["../quality/src/index.ts"],
       "@templatical/renderer": ["../renderer/src/index.ts"],
       "@templatical/media-library": ["../media-library/src/types.ts"]

@@ -10,6 +10,7 @@
     "sourceMap": false,
     "paths": {
       "@templatical/types": ["../types/dist/index.d.ts"],
+      "@templatical/types/internal": ["../types/dist/internal.d.ts"],
       "@templatical/media-library": ["../media-library/dist/index.d.ts"]
     }
   },

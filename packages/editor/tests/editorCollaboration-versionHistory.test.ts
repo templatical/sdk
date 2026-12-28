@@ -66,6 +66,7 @@ async function mountEditor({
     })),
     submit: vi.fn(async () => ({ revision: 1 })),
     operationsAfter: vi.fn(async () => ({ revision: 0, batches: [] })),
+    locks: false,
   };
   const versionHistory: VersionHistoryProvider = {
     list: vi.fn(async () => ({
@@ -73,7 +74,7 @@ async function mountEditor({
         { id: "ver-1", createdAt: "2026-10-19T12:00:00Z", content: version },
       ],
     })),
-    get: vi.fn(async () => safeClone(version)),
+    getContent: vi.fn(async () => safeClone(version)),
     create: false,
     restore: restoreEnabled
       ? vi.fn(async (): Promise<Template> => ({

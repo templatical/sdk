@@ -3,7 +3,7 @@ import { SELECTORS, blockByType } from "../helpers/selectors";
 import type { Locator, Page } from "@playwright/test";
 
 /**
- * `init({ onRequestMedia })` on `/scenes/media-on-request`: Browse calls the
+ * `init({ media.onRequest })` on `/scenes/media-on-request`: Browse calls the
  * host's callback, which opens the playground's own modal instead of the
  * editor's media library, and a drop hands the callback the file.
  *

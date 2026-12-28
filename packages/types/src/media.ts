@@ -1,3 +1,5 @@
+import type { MediaResult } from "./config";
+
 /**
  * Which kind of file a listing or picker is constrained to.
  *
@@ -119,7 +121,7 @@ export interface MediaStorageInfo {
 }
 
 /**
- * Why the media picker opened. Passed to `onRequestMedia` and used by the
+ * Why the media picker opened. Passed to `media.onRequest` and used by the
  * modal to constrain the listing.
  *
  * `files` is the drop path: image files dragged onto an image block. Absent
@@ -131,12 +133,35 @@ export interface MediaRequestContext {
   files?: File[];
 }
 
+/**
+ * Host widget behind Browse and drop. Return the picked file, or `null` when
+ * the person cancels. Wins over the library whenever it is set.
+ */
+export type OnRequestMedia = (
+  context?: MediaRequestContext,
+) => Promise<MediaResult | null>;
+
+/**
+ * Callback-only `media` config. It has no `list`, so the editor does not open
+ * the library: Browse and drop call {@link onRequest}.
+ */
+export interface MediaRequestOptions {
+  onRequest: OnRequestMedia;
+}
+
 /** Payload for {@link MediaProvider.create}. */
 export interface MediaCreateInput {
   file: File;
   folderId?: string | null;
   alt?: string;
   filename?: string;
+  templateId?: string;
+}
+
+/** Payload for {@link MediaProvider.importFromUrl}. */
+export interface MediaImportInput {
+  url: string;
+  folderId?: string | null;
   templateId?: string;
 }
 
@@ -173,7 +198,7 @@ export interface MediaFoldersProvider {
    * Move assets into a folder (`folderId: null` = root) and return the stored
    * results. Bulk — the grid is multi-select.
    */
-  move:
+  moveAssets:
     false | ((ids: string[], folderId: string | null) => Promise<MediaAsset[]>);
 }
 
@@ -214,8 +239,9 @@ export interface MediaOptions {
  * resulting `File`) and insertion; you own the transport.
  *
  * Pass an implementation as `media` to `init()`. When omitted, the feature
- * stays off entirely and image fields are URL-only. `onRequestMedia` remains
- * the UI override (a host widget); it is not this store.
+ * stays off entirely and image fields are URL-only. `media.onRequest` remains
+ * the UI override (a host widget); it is not this store. A config that is
+ * only `{ onRequest }` is that override and does not enable the library.
  *
  * Every method may reject; the editor surfaces the failure through `onError`
  * and leaves its in-memory list untouched. Provider messages are
@@ -289,13 +315,7 @@ export interface MediaProvider extends MediaOptions {
    * `false` to hide import. `folderId` / `templateId` are the same opportunistic
    * scoping as {@link MediaCreateInput}.
    */
-  importFromUrl:
-    | false
-    | ((
-        url: string,
-        folderId?: string | null,
-        templateId?: string,
-      ) => Promise<MediaAsset>);
+  importFromUrl: false | ((input: MediaImportInput) => Promise<MediaAsset>);
   /**
    * Look up how many templates reference each asset, or `false` to skip the
    * usage warning on delete. **Bulk** — keyed by the same id array `delete`
@@ -312,4 +332,9 @@ export interface MediaProvider extends MediaOptions {
    * when the store does not (yet) know.
    */
   storage: false | (() => Promise<MediaStorageInfo | null>);
+  /**
+   * UI override. When set, Browse and drop call this instead of the library,
+   * the same as {@link MediaRequestOptions.onRequest} on a callback-only config.
+   */
+  onRequest?: OnRequestMedia;
 }

@@ -112,7 +112,7 @@ function openHostPicker(): Promise<MediaResult | null> {
  * Browse opens the host's picker; a file dropped on an image field arrives in
  * `files` and is "uploaded" without one.
  */
-async function onRequestMedia(
+async function onRequest(
   context?: MediaRequestContext,
 ): Promise<MediaResult | null> {
   const file = context?.files?.[0];
@@ -127,9 +127,9 @@ export const mediaOnRequest: Scene = {
   id: "media-on-request",
   title: "Media on request",
   job: "Pick images in your own UI",
-  initKey: "onRequestMedia",
+  initKey: "media.onRequest",
   summary:
-    "init({ onRequestMedia }) — a host-owned picker replaces the media library.",
+    "init({ media: { onRequest } }) — a host-owned picker replaces the media library.",
   catalog: "oss",
   group: "configure",
   docs: "/guide/images#browse-and-pick",
@@ -141,20 +141,22 @@ export const mediaOnRequest: Scene = {
   },
   content: () => createDefaultTemplateContent(),
   config: () => ({
-    onRequestMedia,
+    media: { onRequest },
   }),
   snippet: `import { init } from "@templatical/editor";
 import "@templatical/editor/style.css";
 
 const editor = await init({
   container: document.getElementById("editor"),
-  onRequestMedia: async (context) => {
-    // A file was dropped on an image field: upload it, return its URL
-    if (context?.files?.length) {
-      return { url: await uploadToYourBackend(context.files[0]) };
-    }
-    // Browse Media: open your own picker; return { url, alt } or null
-    return await yourMediaPicker();
+  media: {
+    onRequest: async (context) => {
+      // A file was dropped on an image field: upload it, return its URL
+      if (context?.files?.length) {
+        return { url: await uploadToYourBackend(context.files[0]) };
+      }
+      // Browse Media: open your own picker; return { url, alt } or null
+      return await yourMediaPicker();
+    },
   },
 });`,
 };

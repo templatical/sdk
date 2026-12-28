@@ -1,4 +1,4 @@
-import { findOpenTagEnd } from "@templatical/types";
+import { findOpenTagEnd } from "@templatical/types/internal";
 
 const SPACE = /[ \t\n\f\r]/;
 const OUTLOOK_ALT = /^\s*mso-line-height-alt\s*:\s*[\d.]+px\s*$/i;

@@ -59,12 +59,10 @@ export function updateBlockList(
   }
   if (!moved) return;
   const source = editor.findBlockLocation(moved.id);
-  if (source) editor.moveBlock(moved.id, index, sectionId, columnIndex);
-  else
-    editor.addBlock(
-      JSON.parse(JSON.stringify(moved)) as Block,
-      sectionId,
-      columnIndex,
-      index,
-    );
+  const options = {
+    parent: sectionId ? { sectionId, column: columnIndex } : undefined,
+    index,
+  };
+  if (source) editor.moveBlock(moved.id, options);
+  else editor.addBlock(JSON.parse(JSON.stringify(moved)) as Block, options);
 }

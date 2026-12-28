@@ -1,6 +1,7 @@
 {
   "name": "moveBlock moves a top-level block into a column",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "t1",
@@ -52,6 +53,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "s1",

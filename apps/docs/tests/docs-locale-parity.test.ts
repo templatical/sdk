@@ -13,7 +13,9 @@ import config from "../.vitepress/config";
  * from the config; it does not name them.
  *
  * `changelog.md` exists in every tree; non-English copies are stubs that link
- * through to English, so their outline is not asserted.
+ * through to English, so their outline is not asserted. The earlier majors'
+ * archive pages that build-changelog.mjs generates into `changelog/` are
+ * English only and have no mirror at all.
  */
 
 const DOCS = join(import.meta.dirname, "..");
@@ -44,8 +46,13 @@ function walkMarkdown(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
+/** English-only folders: generated release history no locale mirrors. */
+const ENGLISH_ONLY_DIRS = ["changelog"];
+
 function englishPaths(all: string[], locales: string[]): string[] {
-  return all.filter((rel) => !locales.some((l) => rel === l || rel.startsWith(`${l}/`)));
+  return all
+    .filter((rel) => !locales.some((l) => rel === l || rel.startsWith(`${l}/`)))
+    .filter((rel) => !ENGLISH_ONLY_DIRS.some((dir) => rel.startsWith(`${dir}/`)));
 }
 
 function localePaths(all: string[], locale: string): string[] {
@@ -223,8 +230,8 @@ describe("AI alt-text factual corrections in the German mirror", () => {
     expect(de).toContain("während unabhängiger Alt-Text-Entwürfe können Sie weiterhin Fixes starten");
   });
 
-  it("includes invalid alt-text output in ai_output_invalid in both languages", () => {
-    const row = (source: string) => source.split("\n").find(line => line.startsWith("| `ai_output_invalid` |"));
+  it("includes invalid alt-text output in invalid_ai_output in both languages", () => {
+    const row = (source: string) => source.split("\n").find(line => line.startsWith("| `invalid_ai_output` |"));
     expect(row(en)).toContain("rewrite or alt-text output");
     expect(row(de)).toContain("Umformulierung oder Alt-Text-Ausgabe");
   });

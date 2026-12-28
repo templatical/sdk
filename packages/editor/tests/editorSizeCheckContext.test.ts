@@ -40,7 +40,7 @@ describe("Editor HTML size context", () => {
   it("reports unavailable HTML rendering for a direct mount", async () => {
     const context = await sizeContext();
     expect(context.canRenderHtml()).toBe(false);
-    expect(context.options).toEqual({});
+    expect(context.options).toEqual({ messageLocale: undefined, contentLocale: "en" });
     await expect(context.renderHtml()).rejects.toThrow(
       "HTML rendering is unavailable",
     );
@@ -50,13 +50,13 @@ describe("Editor HTML size context", () => {
     const renderHtml = vi.fn(async () => "<html>ready</html>");
     const canRenderHtml = vi.fn(() => true);
     const context = await sizeContext(
-      { lint: { locale: "de" } },
+      { uiLocale: "de" },
       { renderHtml, canRenderHtml },
     );
     expect(context.canRenderHtml()).toBe(true);
     await expect(context.renderHtml()).resolves.toBe("<html>ready</html>");
     expect(renderHtml).toHaveBeenCalledTimes(1);
     expect(canRenderHtml).toHaveBeenCalledTimes(1);
-    expect(context.options).toEqual({ locale: "de" });
+    expect(context.options).toEqual({ messageLocale: "de", contentLocale: "en" });
   });
 });

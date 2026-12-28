@@ -7,6 +7,7 @@ import {
   createSetDefaultLocaleOperation,
   resolveLocale,
   invertOperations,
+  migrateTemplate,
   defaultLocaleGaps,
   localeCoverage,
   createDefaultTemplateContent,
@@ -49,7 +50,7 @@ function roundTrip(before: TemplateContent) {
   const original = safeClone(before);
   const after = promote(before);
   expect(applyOperations(after, invertOperations(before, [op]))).toEqual(
-    original,
+    migrateTemplate(original).content,
   );
   expect(before).toEqual(original);
   return after;
@@ -260,7 +261,7 @@ describe("setDefaultLocale", () => {
           session: "me",
         }),
       ).toThrowError(
-        expect.objectContaining({ code: "locked_by_others", blockId: "t1" }),
+        expect.objectContaining({ code: "template_locked", blockId: "t1" }),
       );
     }
     expect(
@@ -740,15 +741,14 @@ it.each([
     hidden: true,
     locks: [],
     code: "invalid_operation",
-    message:
-      '1 block is hidden in "de". Show it before making it the default.',
+    message: '1 block is hidden in "de". Show it before making it the default.',
   },
   {
     scenario: "lock",
     locale: "de",
     hidden: false,
     locks: [{ blockId: "t1", sessionId: "other" }],
-    code: "locked_by_others",
+    code: "template_locked",
     message: "Other sessions hold locks on this template.",
   },
 ])(
@@ -805,7 +805,7 @@ it.each([
     expect(resolveLocale(after, "fr").blocks[0]).toEqual(french);
     expect(
       JSON.stringify(applyOperations(after, invertOperations(before, [op]))),
-    ).toBe(JSON.stringify(before));
+    ).toBe(JSON.stringify(migrateTemplate(before).content));
     const root = name.includes("nested") ? "wrapper" : "backgroundImage";
     expect(Object.keys(after.blocks[0].l10n!.fr.set!).sort()).toEqual(
       [root, "styles.backgroundColor"].sort(),

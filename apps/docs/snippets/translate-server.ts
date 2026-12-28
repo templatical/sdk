@@ -6,7 +6,7 @@ import {
   type AiModelAdapter,
 } from "@templatical/ai-kit/server";
 
-// Mount at POST /templates/{template}/translate after authentication and authorization.
+// Mount at POST /templates/{template}/ai/translate after authentication and authorization.
 export async function handleTranslation(
   request: Request,
   model: AiModelAdapter,

@@ -575,10 +575,10 @@ describe("useAutoSave", () => {
       expect(onChange.mock.calls[0][0].blocks[1].id).toBe(block.id);
     });
 
-    it("fires onChange on the first removeBlock", () => {
+    it("fires onChange on the first deleteBlock", () => {
       const { editor, title, onChange } = setup();
 
-      editor.removeBlock(title.id);
+      editor.deleteBlock(title.id);
       vi.advanceTimersByTime(100);
 
       expect(onChange).toHaveBeenCalledTimes(1);
@@ -602,7 +602,7 @@ describe("useAutoSave", () => {
     it("does not fire onChange for a non-dirtying setContent", () => {
       const { editor, onChange } = setup();
 
-      editor.setContent(makeContent(), false);
+      editor.setContent(makeContent(), { markDirty: false });
       vi.advanceTimersByTime(100);
 
       expect(onChange).not.toHaveBeenCalled();

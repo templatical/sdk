@@ -1,5 +1,5 @@
+import type { AppliedHero } from "@templatical/types/internal";
 import type {
-  AppliedHero,
   BackgroundImage,
   Block,
   BorderValue,
@@ -8,15 +8,15 @@ import type {
   SyntaxPreset,
   TemplateSettings,
 } from "@templatical/types";
+import { RICH_TEXT_SPACING } from "@templatical/types";
 import {
-  RICH_TEXT_SPACING,
   resolveParagraphGap,
   encodeCssUrl,
   resolveBackgroundImage,
   resolveHero,
   toBorderDeclarations,
   toBorderRadiusCss,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 import type { Component } from "vue";
 import type { UseBlockRegistryReturn } from "../composables/useBlockRegistry";
 import {
@@ -165,7 +165,7 @@ export function backgroundImageHostClass(
 
 const HERO_JUSTIFY: Record<HeroVerticalAlign, string> = {
   top: "flex-start",
-  middle: "center",
+  center: "center",
   bottom: "flex-end",
 };
 
@@ -396,9 +396,8 @@ export function getWrapperStyle(
   if (block.styles.padding && !block.fullWidth) {
     style.padding = paddingCss(block.styles.padding);
   }
-  if (!block.fullWidth && block.borderRadius && block.borderRadius > 0) {
-    style.borderRadius = `${block.borderRadius}px`;
-  }
+  const radius = block.fullWidth ? null : toBorderRadiusCss(block.borderRadius);
+  if (radius !== null) style.borderRadius = radius;
   Object.assign(
     style,
     getBackgroundImageStyle(block.backgroundImage, options.backgroundImageUrl),

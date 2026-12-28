@@ -30,7 +30,7 @@ const { t } = useI18n();
 <template>
   <div
     v-if="visible"
-    class="tpl-preview-banner tpl:flex tpl:flex-wrap tpl:items-center tpl:justify-center tpl:gap-4 tpl:px-4 tpl:py-3 tpl:bg-[var(--tpl-primary-light)] tpl:border-b tpl:border-[var(--tpl-primary)]"
+    class="tpl-preview-banner tpl:flex tpl:flex-wrap tpl:items-center tpl:justify-center tpl:gap-4 tpl:px-4 tpl:py-3 tpl:bg-[var(--tpl-primary-subtle)] tpl:border-b tpl:border-[var(--tpl-primary)]"
     data-testid="version-preview-banner"
     role="status"
   >

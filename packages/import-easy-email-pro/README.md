@@ -46,6 +46,8 @@ Each entry in `report.entries` carries a `status`:
 See [Migrating from Easy Email Pro](https://docs.templatical.com/guide/migration-from-easy-email-pro)
 for the full node-mapping table and what does not survive the conversion.
 
+The result is `{ content, report, customFonts }`. `customFonts` is `[]`. `ImportResult`, `ImportReport`, `ImportReportEntry` and `ConversionStatus` are defined in `@templatical/types` and re-exported here. Each report entry is `{ sourceType, blockType, status, note? }`.
+
 ## License
 
 MIT

@@ -6,7 +6,7 @@ import type {
   VersionHistoryProvider,
 } from "@templatical/types";
 import { SdkError } from "@templatical/types";
-import { computed, ref, type ComputedRef, type Ref } from "vue";
+import { computed, ref, type ComputedRef, type Ref } from "@vue/reactivity";
 import { notifyHandler } from "./error-reporting";
 
 export interface UseVersionHistoryOptions {
@@ -43,7 +43,7 @@ export interface UseVersionHistoryReturn {
   load: (params?: VersionHistoryListParams) => Promise<void>;
   /**
    * The version's content **if it is already in hand** — the provider's
-   * `content` hint, or a previous `get` this composable cached. `null` means a
+   * `content` hint, or a previous `getContent` this composable cached. `null` means a
    * round-trip is required.
    *
    * Callers that must not block (scrubbing through history swaps the canvas in
@@ -52,7 +52,7 @@ export interface UseVersionHistoryReturn {
    */
   peekContent: (version: TemplateVersion) => TemplateContent | null;
   /**
-   * `version.content ?? await provider.get(...)`, cached per version id, so a
+   * `version.content ?? await provider.getContent(...)`, cached per version id, so a
    * lazily-loaded version costs one round-trip on its first visit and nothing
    * afterwards.
    */
@@ -88,7 +88,7 @@ export function useVersionHistory(
   const isRestoring = ref(false);
 
   /**
-   * Content fetched through `get`, keyed by version id. A version that carried
+   * Content fetched through `getContent`, keyed by version id. A version that carried
    * a `content` hint never lands here — the hint is read straight off the entry,
    * so a provider that eager-loads pays no second copy.
    */
@@ -107,6 +107,7 @@ export function useVersionHistory(
     if (!templateId) {
       throw new SdkError(
         `[Templatical] Version history: ${action} needs a template. Call create() or load() first.`,
+        { code: "not_ready" },
       );
     }
     return templateId;
@@ -115,6 +116,7 @@ export function useVersionHistory(
   function refuse(action: string): never {
     throw new SdkError(
       `[Templatical] Version history: ${action} is disabled by the provider. Check the capability before calling — the editor's own UI hides the action.`,
+      { code: "provider_disabled" },
     );
   }
 
@@ -155,7 +157,7 @@ export function useVersionHistory(
 
     const templateId = requireTemplateId("get");
     try {
-      const content = await provider.get(templateId, version.id);
+      const content = await provider.getContent(templateId, version.id);
       fetched.set(version.id, content);
       return content;
     } catch (error) {

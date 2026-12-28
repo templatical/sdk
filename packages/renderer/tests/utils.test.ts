@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { uniformBorder } from "@templatical/types";
+import {
+  uniformBorder,
+} from "@templatical/types/internal";
 import type { BorderValue, SpacingValue } from "@templatical/types";
 import { RenderContext } from "../src/render-context";
 import {
@@ -101,17 +103,13 @@ describe("horizontalInset", () => {
 
 describe("fluidOnMobileAttr", () => {
   // A column whose nominal share is 300px but which MJML gives 260px.
-  const ctx = new RenderContext(
-    300,
-    [],
-    "Arial, sans-serif",
-    true,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    260,
-  );
+  const ctx = new RenderContext({
+    containerWidth: 300,
+    customFonts: [],
+    defaultFallback: "Arial, sans-serif",
+    allowHtmlBlocks: true,
+    contentWidth: 260,
+  });
   const image = (width: number | "full", border?: BorderValue) => ({
     width,
     styles: { padding: pad(10, 10) },

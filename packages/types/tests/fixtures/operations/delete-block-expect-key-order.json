@@ -1,6 +1,7 @@
 {
   "name": "deleteBlock expect compares the whole block ignoring key order",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "t1",
@@ -71,6 +72,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "t1",

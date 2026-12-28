@@ -449,7 +449,7 @@ export const languages: Scene = {
       ...AI_RECORDINGS,
       rewrite: (request) =>
         request.locale === "de"
-          ? [{ type: "done", html: GERMAN_REWRITE }]
+          ? [{ type: "done", kind: "rewrite", html: GERMAN_REWRITE }]
           : typeof AI_RECORDINGS.rewrite === "function"
             ? AI_RECORDINGS.rewrite(request)
             : [],
@@ -535,7 +535,7 @@ const editor = await init({
   ai: createMockAiProvider({
     ...AI_RECORDINGS,
     rewrite: (request) => request.locale === "de"
-      ? [{ type: "done", html: ${JSON.stringify(GERMAN_REWRITE)} }]
+      ? [{ type: "done", kind: "rewrite", html: ${JSON.stringify(GERMAN_REWRITE)} }]
       : typeof AI_RECORDINGS.rewrite === "function"
         ? AI_RECORDINGS.rewrite(request)
         : [],

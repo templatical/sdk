@@ -1,6 +1,21 @@
 import type en from "./en";
 
 const de: typeof en = {
+  "structure.color-invalid": {
+    message: "Farbfeld {field} kann nicht gelesen werden.",
+    suggestion:
+      "Verwende Hex, RGB oder eine benannte CSS-Farbe oder entferne das Feld.",
+  },
+  "structure.color-non-canonical": {
+    message: "Farbfeld {field} hat keine kanonische Schreibweise.",
+    suggestion: "Wende den Fix an, um die kanonische Farbe zu speichern.",
+  },
+  "structure.color-alpha": {
+    message:
+      "Farbfeld {field} hat teilweise transparentes Alpha. Es wird nur dort einheitlich dargestellt, wo der E-Mail-Client Alpha unterstützt.",
+    suggestion:
+      "Wähle für eine einheitliche Darstellung eine deckende Hex-Farbe.",
+  },
   "structure.duplicate-block-id": {
     message: {
       one: "Block-ID erscheint {count}-mal im Baum.",
@@ -88,6 +103,12 @@ const de: typeof en = {
     message: "Symbol {iconIndex} ist ein benutzerdefiniertes Symbol ohne Bild.",
     suggestion:
       "Füge eine Bild-URL hinzu, wähle eine Plattform oder entferne das Symbol.",
+  },
+  "structure.table-row-span-mismatch": {
+    message:
+      "Zeile {row} endet vor dem Rand der Tabelle: ihre Zellen umfassen {filled}, die Tabelle {columns}.",
+    suggestion:
+      "Füge eine Zelle hinzu oder verbreitere die Spanne einer Zelle, damit die Zeile alle Spalten füllt.",
   },
 };
 

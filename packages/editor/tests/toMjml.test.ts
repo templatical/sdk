@@ -87,6 +87,12 @@ describe("toMjmlForInstance", () => {
     ).rejects.toThrow(
       /toMjml\(\) requires the @templatical\/renderer package/,
     );
+    await expect(
+      toMjmlForInstance({
+        getContent: () => makeContent([]),
+        renderCustomBlock: vi.fn(async () => ""),
+      }),
+    ).rejects.toMatchObject({ code: "render_unavailable" });
   });
 
   it("error message names the missing package without referencing a specific package manager", async () => {

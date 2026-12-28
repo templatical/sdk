@@ -1,11 +1,11 @@
 import type {
-  AiMergeTag,
-  AiMergeTagSyntax,
   AiMergeTags,
   MergeTag,
   SyntaxPreset,
+  AiMergeTag,
+  AiMergeTagSyntax,
 } from "@templatical/types";
-import { builtInPresetOf } from "@templatical/types";
+import { builtInPresetOf } from "@templatical/types/internal";
 
 /** The wire's caps on merge tags, in code points (S7 Y5, S8 X4). */
 export const AI_MERGE_TAG_LIMITS = {

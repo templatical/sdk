@@ -1,0 +1,45 @@
+{
+  "name": "newer batch is refused as a whole",
+  "content": {
+    "schemaVersion": 1,
+    "blocks": [
+      {
+        "id": "tb1",
+        "type": "table",
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "A & B"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "p1",
+        "type": "paragraph",
+        "content": "before"
+      }
+    ],
+    "settings": {}
+  },
+  "schemaVersion": 2,
+  "ops": [
+    {
+      "op": "updateBlock",
+      "blockId": "p1",
+      "set": {
+        "content": "after"
+      }
+    }
+  ],
+  "result": {
+    "error": {
+      "code": "schema_version_unsupported",
+      "opIndex": 0
+    }
+  }
+}

@@ -216,7 +216,7 @@ function onPager(event: MouseEvent, target: Scene): void {
 }
 
 watch(uiTheme, (theme) => {
-  editor.value?.setTheme(theme);
+  editor.value?.setUiTheme(theme);
 });
 
 const boot = createSerializedBoot();
@@ -266,7 +266,7 @@ watch(
       } else {
         editor.value = result.editor;
         if (result.editor) {
-          result.editor.setTheme(uiTheme.value);
+          result.editor.setUiTheme(uiTheme.value);
         }
       }
       sceneReady.value = true;

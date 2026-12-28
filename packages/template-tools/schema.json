@@ -6,6 +6,10 @@
     "TemplateContent": {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "description": "The stored-shape version this content was written in. The SDK writes `CURRENT_SCHEMA_VERSION`; content without it is from before 1.0 and is read as version 0. Every SDK entry point runs `migrateTemplate` on stored content, so a host keeps loading old templates unchanged."
+        },
         "blocks": {
           "type": "array",
           "items": {
@@ -17,6 +21,7 @@
         }
       },
       "required": [
+        "schemaVersion",
         "blocks",
         "settings"
       ],
@@ -46,7 +51,7 @@
           "$ref": "#/definitions/VideoBlock"
         },
         {
-          "$ref": "#/definitions/SocialIconsBlock"
+          "$ref": "#/definitions/SocialBlock"
         },
         {
           "$ref": "#/definitions/SpacerBlock"
@@ -206,7 +211,8 @@
           "$ref": "#/definitions/SpacingValue"
         },
         "backgroundColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         }
       },
       "required": [
@@ -395,7 +401,8 @@
           "$ref": "#/definitions/BorderStyle"
         },
         "color": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         }
       },
       "required": [
@@ -516,7 +523,7 @@
       "type": "string",
       "enum": [
         "top",
-        "middle",
+        "center",
         "bottom"
       ],
       "description": "Where a hero's content sits in its box."
@@ -525,7 +532,8 @@
       "type": "object",
       "properties": {
         "backgroundColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "padding": {
           "$ref": "#/definitions/SpacingValue"
@@ -584,7 +592,7 @@
         },
         "color": {
           "type": "string",
-          "description": "Text color. Unset = inherit the document-level `textColor`."
+          "description": "Text color. Unset = inherit the document-level `textColor`. Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "textAlign": {
           "type": "string",
@@ -805,10 +813,12 @@
           "type": "boolean"
         },
         "backgroundColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "textColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "borderRadius": {
           "$ref": "#/definitions/BorderRadiusValue",
@@ -925,7 +935,8 @@
           ]
         },
         "color": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "thickness": {
           "type": "number"
@@ -940,7 +951,7 @@
               "const": "full"
             },
             {
-              "$ref": "#/definitions/DividerPercentWidth"
+              "$ref": "#/definitions/PercentWidth"
             }
           ],
           "description": "`\"full\"` spans the column and a number is pixels. A percentage is a share of the column: MJML renders it natively, and it shrinks with the column on a phone where a pixel width would overflow."
@@ -956,10 +967,6 @@
         "width"
       ],
       "additionalProperties": false
-    },
-    "DividerPercentWidth": {
-      "$ref": "#/definitions/PercentWidth",
-      "description": "The same type as `PercentWidth`."
     },
     "VideoBlock": {
       "type": "object",
@@ -1042,7 +1049,7 @@
       ],
       "additionalProperties": false
     },
-    "SocialIconsBlock": {
+    "SocialBlock": {
       "type": "object",
       "properties": {
         "l10n": {
@@ -1345,7 +1352,7 @@
         "items": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/MenuItemData"
+            "$ref": "#/definitions/MenuItem"
           }
         },
         "fontSize": {
@@ -1356,10 +1363,11 @@
         },
         "color": {
           "type": "string",
-          "description": "Base text/link color. Unset = inherit the document-level `textColor`."
+          "description": "Base text/link color. Unset = inherit the document-level `textColor`. Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "linkColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "textAlign": {
           "type": "string",
@@ -1373,7 +1381,8 @@
           "type": "string"
         },
         "separatorColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "spacing": {
           "type": "number"
@@ -1392,7 +1401,7 @@
       ],
       "additionalProperties": false
     },
-    "MenuItemData": {
+    "MenuItem": {
       "type": "object",
       "properties": {
         "id": {
@@ -1414,7 +1423,8 @@
           "type": "boolean"
         },
         "color": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         }
       },
       "required": [
@@ -1460,17 +1470,19 @@
         "rows": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/TableRowData"
+            "$ref": "#/definitions/TableRow"
           }
         },
         "hasHeaderRow": {
           "type": "boolean"
         },
         "headerBackgroundColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "borderColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "borderWidth": {
           "type": "number"
@@ -1486,7 +1498,7 @@
         },
         "color": {
           "type": "string",
-          "description": "Text color. Unset = inherit the document-level `textColor`."
+          "description": "Text color. Unset = inherit the document-level `textColor`. Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "textAlign": {
           "type": "string",
@@ -1511,7 +1523,7 @@
       ],
       "additionalProperties": false
     },
-    "TableRowData": {
+    "TableRow": {
       "type": "object",
       "properties": {
         "id": {
@@ -1520,7 +1532,7 @@
         "cells": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/TableCellData"
+            "$ref": "#/definitions/TableCell"
           }
         }
       },
@@ -1530,14 +1542,21 @@
       ],
       "additionalProperties": false
     },
-    "TableCellData": {
+    "TableCell": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string"
         },
         "content": {
-          "type": "string"
+          "type": "string",
+          "description": "The cell's inline HTML, as the editor writes it: text with `<strong>`, `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, styled `<span>`s, merge-tag spans and `<br>` for a line break. No `<p>`, lists or headings. Escape `&`, `<` and `>` in text (`a &amp; b`)."
+        },
+        "colSpan": {
+          "type": "integer",
+          "description": "How many columns the cell spans, as HTML `colspan`. Absent means 1. The cells it covers are absent from the row. A row's spans add up to its width; the widest row is the table's column count (`tableColumnCount`), and a narrower row ends before the table's right edge. An integer above 1000 is read as 1000; any other value that is not an integer of at least 2 is read as 1.",
+          "minimum": 2,
+          "maximum": 1000
         }
       },
       "required": [
@@ -1608,16 +1627,19 @@
           "type": "number"
         },
         "digitColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "labelColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "labelFontSize": {
           "type": "number"
         },
-        "backgroundColor": {
-          "type": "string"
+        "digitBackgroundColor": {
+          "type": "string",
+          "description": "Background behind the digits, drawn by the countdown image. `styles.backgroundColor` is the block's own cell around it. Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "fontFamily": {
           "type": "string"
@@ -1645,7 +1667,7 @@
         }
       },
       "required": [
-        "backgroundColor",
+        "digitBackgroundColor",
         "digitColor",
         "digitFontSize",
         "expiredImageUrl",
@@ -1804,8 +1826,8 @@
           }
         },
         "borderRadius": {
-          "type": "number",
-          "description": "Corner radius in px. Ignored while `fullWidth` is on: a viewport-wide band has no visible corners, so the renderer omits `border-radius`."
+          "$ref": "#/definitions/BorderRadiusValue",
+          "description": "Corner radius in px, one number or one per corner. Ignored while `fullWidth` is on: a viewport-wide band has no visible corners, so the renderer omits `border-radius`."
         },
         "backgroundImage": {
           "$ref": "#/definitions/BackgroundImage",
@@ -1832,15 +1854,16 @@
           "type": "number"
         },
         "backgroundColor": {
-          "type": "string"
+          "type": "string",
+          "description": "Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "textColor": {
           "type": "string",
-          "description": "Document-level default text color: the `<mj-text>` default in the rendered MJML, inherited by every text block (Title, Paragraph, Menu, Table) that doesn't set its own `color`. Required, defaulting to `#1a1a1a` (see `DEFAULT_TEMPLATE_DEFAULTS`); customize the default per-consumer via `templateDefaults`. A block's explicit `color` or an inline text-color mark overrides it."
+          "description": "Document-level default text color: the `<mj-text>` default in the rendered MJML, inherited by every text block (Title, Paragraph, Menu, Table) that doesn't set its own `color`. Required, defaulting to `#1a1a1a` (see `DEFAULT_TEMPLATE_DEFAULTS`); customize the default per-consumer via `templateDefaults`. A block's explicit `color` or an inline text-color mark overrides it. Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "linkColor": {
           "type": "string",
-          "description": "Document-level link color: emitted as the global `a { color }` rule in the rendered MJML, so it cascades to every link — rich-text and menu alike. Optional: when unset, links inherit the surrounding text color (`color: inherit`), preserving the pre-#352 default. A per-block or per-item color (a Menu item's `color`, `MenuBlock.linkColor`) still overrides it."
+          "description": "Document-level link color: emitted as the global `a { color }` rule in the rendered MJML, so it cascades to every link — rich-text and menu alike. Optional: when unset, links inherit the surrounding text color (`color: inherit`), preserving the pre-#352 default. A per-block or per-item color (a Menu item's `color`, `MenuBlock.linkColor`) still overrides it. Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `\"\"` reads as unset; optional colours are omitted when unset and required colours are stored as `\"\"`."
         },
         "linkUnderline": {
           "type": "boolean",
@@ -1872,7 +1895,7 @@
         },
         "direction": {
           "$ref": "#/definitions/ContentDirection",
-          "description": "Writing direction of the delivered email: the canvas `dir` and the rendered `<mjml dir>`. Independent of the editor chrome (`init({ locale })`). Optional: when unset, `resolveContentDirection` falls through to the content language (`ar` / `he` / `fa` / … → `\"rtl\"`, otherwise `\"ltr\"`). An explicit `\"ltr\"` on an Arabic template is a stated decision, not a missing value."
+          "description": "Writing direction of the delivered email: the canvas `dir` and the rendered `<mjml dir>`. Independent of the editor chrome (`init({ uiLocale })`). Optional: when unset, `resolveContentDirection` falls through to the content language (`ar` / `he` / `fa` / … → `\"rtl\"`, otherwise `\"ltr\"`). An explicit `\"ltr\"` on an Arabic template is a stated decision, not a missing value."
         }
       },
       "required": [
@@ -1908,7 +1931,7 @@
         "ltr",
         "rtl"
       ],
-      "description": "Writing direction of the delivered email — the canvas `dir` and the rendered `<mjml dir>`. Independent of the editor chrome language (`init({ locale })`)."
+      "description": "Writing direction of the delivered email — the canvas `dir` and the rendered `<mjml dir>`. Independent of the editor chrome language (`init({ uiLocale })`)."
     }
   }
 }

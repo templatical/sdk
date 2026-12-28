@@ -2,12 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   BACKGROUND_POSITIONS_X,
   BACKGROUND_POSITIONS_Y,
+  encodeCssUrl,
+  resolveBackgroundImage,
+} from "../src/internal";
+import {
   BACKGROUND_SIZES,
+} from "../src/background-image";
+import {
   createBackgroundImage,
   createSectionBlock,
   createWrapperBlock,
-  encodeCssUrl,
-  resolveBackgroundImage,
 } from "../src";
 import type { BackgroundImage } from "../src";
 

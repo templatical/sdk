@@ -1,23 +1,23 @@
 # Qualität
 
-`@templatical/quality` ist das Dachpaket für die Template-Qualitäts-Werkzeuge von Templatical — deterministische Linter, die Autorenfehler im Editor und in Headless- / CI-Prüfungen erkennen. MIT-lizenziert, ESM, kein Vue, kein DOM.
+`@templatical/quality` ist das Dachpaket für die Template-Qualitäts-Werkzeuge von Templatical — deterministische Linter, die Autorenfehler im Editor und in Headless- / CI-Prüfungen erkennen. MIT-lizenziert, ESM, kein Vue, kein DOM. `@templatical/quality/internal` dient Templaticals eigenen Paketen und ist nicht durch Semver abgedeckt.
 
 ## Linter
 
-| Linter | Was er erkennt | Standard-Schweregrade |
-|---|---|---|
-| **[Barrierefreiheit](./accessibility/)** | Fehlender Alt-Text, niedriger Kontrast, vage CTAs, übersprungene Überschriftenebenen, zu kleine Touch-Ziele, lange GROSSBUCHSTABEN, target=_blank ohne rel, fehlender Preheader, … | überwiegend error/warning |
-| **[Struktur](./structure/)** | Doppelte Block-IDs, Sektionen mit falscher Spaltenanzahl, verschachtelte Sektionen, leere Sektionen, leere Spalten, Heros, die als normale Sektion dargestellt werden, Hintergrundbilder, die Outlook unter Windows nicht übereinanderlegen kann | überwiegend error; einige warning |
-| **[Links](./links/)** | Gefährliche URL-Schemata (`javascript:`), nicht unterstützte Protokolle, fehlerhafte `mailto:` / `tel:`, relative URLs, Staging-/localhost-URLs, die ins Template lecken | überwiegend warning; `link.javascript-protocol` ist error |
-| **[Zustellbarkeit](./deliverability/)** | Abweichender URL-Linktext, URL-Kürzer, IP-Links und bildlastige E-Mails mit wenig Text | warning oder info |
-| **[Kompatibilität](./compatibility/)** | Nicht unterstütztes durchgereichtes HTML und CSS sowie kompilierte Gmail-Größe | warning oder info |
-| **[Lokalisierung](/de/guide/localized-templates)** | Fehlende Übersetzungen, veraltete Quell-Hashes und abweichende Merge-Tags | warning |
+| Linter                                             | Was er erkennt                                                                                                                                                                                                                                   | Standard-Schweregrade                                     |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| **[Barrierefreiheit](./accessibility/)**           | Fehlender Alt-Text, niedriger Kontrast, vage CTAs, übersprungene Überschriftenebenen, zu kleine Touch-Ziele, lange GROSSBUCHSTABEN, target=_blank ohne rel, fehlender Preheader, …                                                               | überwiegend error/warning                                 |
+| **[Struktur](./structure/)**                       | Doppelte Block-IDs, Sektionen mit falscher Spaltenanzahl, verschachtelte Sektionen, leere Sektionen, leere Spalten, Heros, die als normale Sektion dargestellt werden, Hintergrundbilder, die Outlook unter Windows nicht übereinanderlegen kann | überwiegend error; einige warning                         |
+| **[Links](./links/)**                              | Gefährliche URL-Schemata (`javascript:`), nicht unterstützte Protokolle, fehlerhafte `mailto:` / `tel:`, relative URLs, Staging-/localhost-URLs, die ins Template lecken                                                                         | überwiegend warning; `link.javascript-protocol` ist error |
+| **[Zustellbarkeit](./deliverability/)**            | Abweichender URL-Linktext, URL-Kürzer, IP-Links und bildlastige E-Mails mit wenig Text                                                                                                                                                           | warning oder info                                         |
+| **[Kompatibilität](./compatibility/)**             | Nicht unterstütztes durchgereichtes HTML und CSS sowie kompilierte Gmail-Größe                                                                                                                                                                   | warning oder info                                         |
+| **[Lokalisierung](/de/guide/localized-templates)** | Fehlende Übersetzungen, veraltete Quell-Hashes und abweichende Merge-Tags                                                                                                                                                                        | warning                                                   |
 
-Alle Linter liefern dieselbe `LintIssue`-Struktur und teilen sich dieselbe Optionsfläche (`LintOptions`) — Konsumenten können sie also in jeder Kombination ausführen, Ergebnisse zusammenführen und beim Gruppieren nach `ruleId`-Präfix (`a11y.*`, `structure.*`, `link.*`, `deliverability.*`, `compat.*`, `localization.*`) filtern. Die Schweregrad-Overrides und tool-spezifischen Stellschrauben jedes Linters liegen unter seinem eigenen Namensraum (`accessibility`, `structure`, `links`, `deliverability`, `compatibility`, `localization`); setzen Sie einen davon auf `false`, um den jeweiligen Linter komplett zu deaktivieren.
+Alle Linter liefern dieselbe `LintIssue`-Struktur und teilen sich dieselbe Optionsfläche (`LintOptions`) — Konsumenten können sie also in jeder Kombination ausführen, Ergebnisse zusammenführen und beim Gruppieren nach `ruleId`-Präfix (`a11y.*`, `structure.*`, `link.*`, `deliverability.*`, `compat.*`, `localization.*`) filtern. Schweregrad-Overrides stehen in einer Top-Level-Map `rules`, nach Regel-ID geordnet. Schwellenwerte und Host-Listen jedes Linters liegen unter seinem eigenen Schlüssel (`a11y`, `structure`, `link`, `deliverability`, `compat`, `localization`); setzen Sie einen Schlüssel auf `false`, um den jeweiligen Linter komplett zu deaktivieren.
 
 **Alles mit einem Aufruf ausführen.** `lintTemplate(content, options?)` ist der einzelne aggregierte Einstiegspunkt — er führt alle Linter aus und liefert die zusammengeführten `LintIssue[]` (zuerst Barrierefreiheit, dann Struktur, dann Links, dann Zustellbarkeit, dann Kompatibilität, dann Lokalisierung). Greifen Sie standardmäßig dazu; die einzelnen Linter-Funktionen bleiben exportiert, falls Sie nur eine Teilmenge ausführen wollen. Um eine Kategorie zu überspringen, setzen Sie ihren Schlüssel auf `false`: `lintTemplate(content, { structure: false })`. Siehe [Headless-Nutzung](./headless-usage).
 
-`contentLocale` wählt die geprüfte Version, `locale` die Meldungssprache. Wörterbücher bleiben eine Vereinigung aller Sprachen. Die drei `localization.*`-Regeln stehen unter [Optionen](./options#localization), mit [Fallback, Veraltung und Merge-Tag-Verhalten](/de/guide/localized-templates).
+`contentLocale` wählt die geprüfte Version, `messageLocale` die Meldungssprache. Wörterbücher bleiben eine Vereinigung aller Sprachen. Die drei `localization.*`-Regeln stehen unter [Optionen](./options#localization), mit [Fallback, Veraltung und Merge-Tag-Verhalten](/de/guide/localized-templates).
 
 ## Architektur
 
@@ -74,21 +74,24 @@ Das Paket trifft keine UI-Annahmen. Das `useTemplateLint`-Composable des Editors
 `@templatical/quality` ist eine optionale Abhängigkeit des Editors und wird standardmäßig mitinstalliert. Sie können es weglassen: Der Editor funktioniert ohne das Paket und blendet den Tab „Probleme“ aus. Für die Headless-Nutzung oder um es wieder hinzuzufügen, installieren Sie es ausdrücklich:
 
 ::: code-group
+
 ```bash [npm]
 npm install @templatical/quality
 ```
+
 ```bash [pnpm]
 pnpm add @templatical/quality
 ```
+
 ```bash [yarn]
 yarn add @templatical/quality
 ```
+
 ```bash [bun]
 bun add @templatical/quality
 ```
+
 :::
-
-
 
 ::: tip CDN-Nutzer
 Wenn Sie Templatical per CDN laden, gibt es nichts zu installieren. Das Editor-CDN-Bundle liefert `@templatical/quality` als separat ausgelagerten Code-Split-Chunk aus, der automatisch nachgeladen wird, sobald Linting aktiv ist.
@@ -105,39 +108,33 @@ const editor = init({
   container: "#editor",
   locale: "de",
   lint: {
-    accessibility: {
-      rules: {
-        "a11y.img-missing-alt": "warning",   // von Standard 'error' herabstufen
-        "a11y.text-all-caps": "off",         // komplett deaktivieren
-      },
-      thresholds: { minFontSize: 16 },
+    rules: {
+      "a11y.img-missing-alt": "warning",
+      "a11y.text-all-caps": "off",
+      "structure.empty-column": "info",
+      "link.localhost-or-staging": "error",
     },
-    structure: {
-      rules: { "structure.empty-column": "info" }, // warning → info
-    },
-    links: {
-      rules: { "link.localhost-or-staging": "error" }, // vor Versand hochstufen
-      nonProductionHosts: ["*.staging.*", "*.preview.*"],
-    },
+    a11y: { thresholds: { minFontSize: 16 } },
+    link: { nonProductionHosts: ["*.staging.*", "*.preview.*"] },
     deliverability: { thresholds: { minTextLength: 250 } },
-    compatibility: { thresholds: { maxHtmlBytes: 92_160 } },
+    compat: { thresholds: { maxHtmlBytes: 92_160 } },
   },
 });
 ```
 
 [Im Playground öffnen](https://play.templatical.com/scenes/issues)
 
-Der Tab „Probleme“ und die Canvas-Badges erscheinen automatisch, sobald das Quality-Paket verfügbar ist. Bei `lint.disabled === true` — oder wenn jeder Linter-Key (`accessibility`, `structure`, `links`, `deliverability`, `compatibility`) auf `false` steht — lädt der Editor das Paket gar nicht erst nach: kein Chunk-Download, keine UI.
+Der Tab „Probleme“ und die Canvas-Badges erscheinen automatisch, sobald das Quality-Paket verfügbar ist. Bei `lint === false` — oder wenn jeder Linter-Key (`a11y`, `structure`, `link`, `deliverability`, `compat`, `localization`) auf `false` steht — lädt der Editor das Paket gar nicht erst nach: kein Chunk-Download, keine UI.
 
 Setzen Sie einen einzelnen Linter auf `false`, um nur dessen Regeln auszuschalten:
 
 ```ts
-init({ container: "#editor", lint: { links: false } });
+init({ container: "#editor", lint: { link: false } });
 ```
 
 ## Schnellzugriff
 
-- [Optionen](./options) — `disabled`, `locale`, pro-Tool-Namensräume `accessibility` / `structure` / `links` / `deliverability` / `compatibility`.
+- [Optionen](./options) — `rules`, `messageLocale`, pro-Tool-Namensräume `a11y` / `structure` / `link` / `deliverability` / `compat` / `localization`.
 - [Schweregrade & Fixes](./severity-and-fixes) — Schweregrad-Modell + wie Auto-Fix-Patches im Editor landen.
 - [Headless-Nutzung](./headless-usage) — `lintTemplate` + Validierung gespeicherter Templates in CI / Server-Save-Handlern.
 - [Lokalen beitragen](./contributing-locales) — Regel-Nachrichten + Vague-Text-Dictionaries hinzufügen.

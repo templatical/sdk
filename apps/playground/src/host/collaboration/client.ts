@@ -105,7 +105,7 @@ export function createSharedCollaboration(options: {
     if (!error.code) return new Error(error.message);
     return new CollaborationConflict(error.message, {
       code: error.code,
-      ...(error.status !== undefined ? { status: error.status } : {}),
+      ...(error.status !== undefined ? { statusCode: error.status } : {}),
       ...(error.opIndex !== undefined ? { opIndex: error.opIndex } : {}),
       ...(error.holder ? { holder: error.holder } : {}),
       ...(error.holders ? { holders: error.holders } : {}),
@@ -119,11 +119,18 @@ export function createSharedCollaboration(options: {
       case "batch":
         return handler.onBatch(event.batch);
       case "resync":
-        return handler.onResync(event.revision, event.actor);
+        return handler.onResync({
+          revision: event.revision,
+          actor: event.actor,
+        });
       case "lock":
         return handler.onLock(event.lock);
       case "unlock":
-        return handler.onUnlock(event.blockId, event.sessionId, event.locale);
+        return handler.onUnlock({
+          blockId: event.blockId,
+          sessionId: event.sessionId,
+          locale: event.locale,
+        });
       case "members":
         return handler.onMembers(event.members);
     }
@@ -184,7 +191,7 @@ export function createSharedCollaboration(options: {
     if (!result || !handler || joined !== current) return;
     handler.onMembers(result.members);
     for (const lock of result.locks) handler.onLock(lock);
-    handler.onResync(result.revision);
+    handler.onResync({ revision: result.revision });
   }
 
   const collaboration: CollaborationProvider = {
@@ -220,12 +227,14 @@ export function createSharedCollaboration(options: {
       call("submit", templateId, me(), batch),
     operationsAfter: async (templateId, revision) =>
       call<OperationsAfterResult>("operationsAfter", templateId, revision),
-    acquireLock: async (templateId, blockId, locale) =>
-      call("acquireLock", templateId, me(), blockId, locale ?? null),
-    renewLock: async (templateId, blockId, locale) =>
-      call("renewLock", templateId, me(), blockId, locale ?? null),
-    releaseLock: async (templateId, blockId, locale) =>
-      call("releaseLock", templateId, me(), blockId, locale ?? null),
+    locks: {
+      acquire: async ({ templateId, blockId, locale }) =>
+        call("acquireLock", templateId, me(), blockId, locale ?? null),
+      renew: async ({ templateId, blockId, locale }) =>
+        call("renewLock", templateId, me(), blockId, locale ?? null),
+      release: async ({ templateId, blockId, locale }) =>
+        call("releaseLock", templateId, me(), blockId, locale ?? null),
+    },
   };
 
   const templates: TemplatesProvider = {

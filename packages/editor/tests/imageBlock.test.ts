@@ -6,8 +6,10 @@ import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import {
   SYNTAX_PRESETS,
   createImageBlock,
-  uniformBorder,
 } from "@templatical/types";
+import {
+  uniformBorder,
+} from "@templatical/types/internal";
 import type {
   ImageBlock as ImageBlockType,
   MediaResult,

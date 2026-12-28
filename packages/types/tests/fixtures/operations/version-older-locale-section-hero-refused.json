@@ -1,0 +1,82 @@
+{
+  "name": "older language patch of a section's hero is refused",
+  "content": {
+    "schemaVersion": 1,
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "section",
+        "columns": "1",
+        "children": [
+          []
+        ],
+        "backgroundImage": {
+          "url": "https://cdn.test/hero.jpg",
+          "size": "cover",
+          "position": {
+            "x": "center",
+            "y": "center"
+          },
+          "repeat": "no-repeat",
+          "naturalWidth": 1200,
+          "naturalHeight": 800
+        },
+        "hero": {
+          "height": "image",
+          "verticalAlign": "center"
+        },
+        "styles": {}
+      },
+      {
+        "id": "cd1",
+        "type": "countdown",
+        "targetDate": "2027-01-01T18:00",
+        "timezone": "UTC",
+        "digitColor": "#1a1a1a",
+        "digitBackgroundColor": "#ffffff",
+        "styles": {}
+      },
+      {
+        "id": "tb1",
+        "type": "table",
+        "rows": [
+          {
+            "id": "r1",
+            "cells": [
+              {
+                "id": "c1",
+                "content": "A &amp; B"
+              }
+            ]
+          }
+        ],
+        "borderWidth": 1
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en",
+      "locales": [
+        "de"
+      ]
+    }
+  },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "updateBlockLocale",
+      "blockId": "s1",
+      "locale": "de",
+      "set": {
+        "hero.verticalAlign": "middle"
+      }
+    }
+  ],
+  "result": {
+    "error": {
+      "code": "schema_version_unsupported",
+      "opIndex": 0,
+      "blockId": "s1"
+    }
+  }
+}

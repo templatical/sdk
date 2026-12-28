@@ -51,7 +51,7 @@ describe("list command", () => {
     );
     setJsonMode(true);
     expect(runList(parseArgs(["list", "--cwd", dir, "--json"]))).toBe(0);
-    const out = JSON.parse(stdout.join(""));
+    const out = JSON.parse(stdout.join("")).data;
     expect(out.templates.map((t: { name: string }) => t.name)).toEqual([
       "misty-copper-otter.json",
       "quiet-amber-fox.json",
@@ -64,7 +64,7 @@ describe("list command", () => {
     const empty = mkdtempSync(join(tmpdir(), "tt-none-"));
     setJsonMode(true);
     expect(runList(parseArgs(["list", "--cwd", empty, "--json"]))).toBe(0);
-    expect(JSON.parse(stdout.join("")).templates).toEqual([]);
+    expect(JSON.parse(stdout.join("")).data.templates).toEqual([]);
   });
 
   it("finds a title nested inside a section's column", () => {
@@ -94,7 +94,7 @@ describe("list command", () => {
     );
     setJsonMode(true);
     expect(runList(parseArgs(["list", "--cwd", dir, "--json"]))).toBe(0);
-    const out = JSON.parse(stdout.join(""));
+    const out = JSON.parse(stdout.join("")).data;
     expect(out.templates[0].title).toBe("Field Notes: October");
   });
 });

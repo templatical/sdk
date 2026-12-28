@@ -55,7 +55,7 @@ interface RenderOptions {
   locale?: string;
   layout?: TemplateContent;
   customFonts?: CustomFont[];
-  defaultFallbackFont?: string;
+  defaultFallback?: string;
   allowHtmlBlocks?: boolean;      // Standard: true
   customBlocks?: CustomBlockDefinition[];
   liquidjs?: CustomBlockLiquidModule;
@@ -71,7 +71,7 @@ interface RenderOptions {
 | `locale` | `settings.locale` | Wählt die Template-Version; eine unbekannte Version lehnt mit `unknown_locale` ab. |
 | `layout` | -- | Vom Integrator bereitgestellter Rahmen mit genau einem Slot. Darf eigene `settings.locales`, Block-`l10n` und `settings.l10n` enthalten, auch in Wrapper-Kindern. Vor dem Zusammensetzen wird es mit `missing: "default"` für die angefragte Sprache projiziert; fehlt diese dem Layout, gilt dessen Standardsprache. Siehe [Layout](/de/guide/layout). |
 | `customFonts` | `[]` | Definitionen benutzerdefinierter Schriftarten für `<mj-font>`-Deklarationen in der gerenderten Ausgabe |
-| `defaultFallbackFont` | `'Arial, sans-serif'` | Fallback-Stack, der an eine benutzerdefinierte Schriftart ohne eigenen `fallback` oder an eine einzelne, nicht eingebaute Schriftfamilie angehängt wird. Ein vollständiger Stack wird unverändert ausgegeben. |
+| `defaultFallback` | `'Arial, sans-serif'` | Fallback-Stack, der an eine benutzerdefinierte Schriftart ohne eigenen `fallback` oder an eine einzelne, nicht eingebaute Schriftfamilie angehängt wird. Ein vollständiger Stack wird unverändert ausgegeben. |
 | `allowHtmlBlocks` | `true` | Auf `false` setzen, um HTML-Blöcke aus der Ausgabe zu entfernen |
 | `customBlocks` | -- | `CustomBlockDefinition[]` für Headless-Rendering. Bei gleichen Typen gewinnt die letzte Definition; unbekannte Typen verwenden gespeichertes `renderedHtml` und `renderedStylesheet`. Bei vorhandenen Blöcken übergeben Sie das Modul `liquidjs` als `liquidjs`. Siehe den [Leitfaden für benutzerdefinierte Blöcke](/de/guide/custom-blocks). |
 | `liquidjs` | -- | Das Modul `liquidjs` (`import * as liquidjs from 'liquidjs'`, `^10.30.1`), das die Templates aus `customBlocks` rendert. Erforderlich, wenn `customBlocks` gesetzt ist und der Inhalt einen benutzerdefinierten Block enthält; sonst ignoriert. Der Renderer importiert `liquidjs` nie selbst. |
@@ -148,11 +148,8 @@ import {
   renderBlock,
   getCssClassAttr,
   getCssClasses,
-  getWidthPercentages,
-  getWidthPixels,
   fluidOnMobileAttr,
   DEFAULT_SOCIAL_ICONS_BASE_URL,
-  RenderContext,
 } from '@templatical/renderer';
 ```
 
@@ -174,7 +171,7 @@ const alt = escapeAttr('Photo of "sunrise" at O\'Hare');
 // 'Photo of &quot;sunrise&quot; at O\'Hare'
 ```
 
-### `convertMergeTagsToValues(html)`
+### `convertMergeTagsToValues(html, options?)`
 
 Konvertiert HTML-Spans für Merge-Tags (vom Rich-Text-System des Editors intern verwendet) zurück in ihre einfache Textsyntax. Der Editor speichert Merge-Tags als `<span data-merge-tag="...">`-Elemente; diese Funktion entfernt die Spans und lässt die rohe Merge-Tag-Syntax übrig:
 
@@ -191,6 +188,8 @@ const cleaned = convertMergeTagsToValues(editorHtml);
 ::: tip
 Sie müssen diese Funktion normalerweise nicht direkt aufrufen — der Renderer ruft sie intern beim Verarbeiten von Title- und Paragraph-Blöcken auf. Sie wird für fortgeschrittene Anwendungsfälle exportiert, in denen Sie mit Editor-HTML außerhalb der normalen Rendering-Pipeline arbeiten.
 :::
+
+`options.escapeUnsafeValues` (Standard `false`) schreibt einen Wert, der `<` oder `>` enthält, mit maskiertem `&`, `<` und `>`, sodass er als Text ankommt; jeder andere Wert wird wie gespeichert geschrieben. Tabellenzellen rendern damit: Ein Merge-Tag- oder Logik-Tag-Wert in einer Zelle wie `{% if a < b %}` erreicht das HTML als `{% if a &lt; b %}`, während <code v-pre>{{ email }}</code> und <code v-pre>{{ x|default('y') }}</code> unverändert bleiben. Keine eingebaute Syntax verwendet `<` oder `>` in ihren Begrenzern. Titel und Absätze rendern Werte wie gespeichert.
 
 ### `isHiddenOnAll(block)`
 
@@ -213,11 +212,29 @@ toPaddingString({ top: 10, right: 20, bottom: 10, left: 20 });
 
 ### `renderBlock(block, context)`
 
-Rendert einen einzelnen Block in seine MJML-Darstellung. Wird intern von `renderToMjml()` verwendet, aber für fortgeschrittene Anwendungsfälle exportiert, in denen Sie einzelne Blöcke rendern müssen.
+Rendert einen einzelnen Block in seine MJML-Darstellung. Rufen Sie die Funktion innerhalb eines `blockRenderers`-Callbacks mit dem Kontext auf, den dieses Callback erhält:
+
+```ts
+import { renderBlock, renderToMjml } from '@templatical/renderer';
+import { createSpacerBlock } from '@templatical/types';
+import type { TemplateContent } from '@templatical/types';
+
+export function renderWithCountdownPlaceholder(content: TemplateContent) {
+  return renderToMjml(content, {
+    blockRenderers: {
+      countdown: (block, context) =>
+        renderBlock(
+          createSpacerBlock({ height: 24, visibility: block.visibility }),
+          context,
+        ),
+    },
+  });
+}
+```
 
 ### `RenderContext`
 
-Das an Block-Renderer übergebene Kontextobjekt. Enthält Rendering-Optionen, Schriftart-Konfiguration und zwei Breiten:
+Der Typ des an Block-Renderer übergebenen Kontexts. Er ist nur als Typ exportiert; es gibt keinen eigenständigen Konstruktor. Er enthält Rendering-Optionen, Schriftart-Konfiguration und zwei Breiten:
 
 | Feld | Wert |
 |---|---|
@@ -227,6 +244,8 @@ Das an Block-Renderer übergebene Kontextobjekt. Enthält Rendering-Optionen, Sc
 In einer [Hero-Sektion](/de/guide/sections-and-columns#hero) hat der Inhalt keine Spalte: `containerWidth` ist die Box des Heros (die Body-Breite abzüglich der Bänder um ihn herum) und `contentWidth` diese Box abzüglich des seitlichen Paddings des Heros. Ein Hero zeichnet keinen Rahmen, daher wird keiner abgezogen.
 
 `withContainerWidth(width, contentWidth = width)` gibt eine Kopie für einen schmaleren Container zurück.
+
+Seine Felder tragen die Namen des Typs `RenderContextOptions`, den das Paket daneben exportiert: `containerWidth`, `contentWidth`, `customFonts`, `defaultFallback`, `allowHtmlBlocks`, `customBlockHtml`, `socialIconsBaseUrl`, `blockRenderers`, `contentDirection`, `documentText`, `columnWidths` und `documentLink`.
 
 ### `fluidOnMobileAttr(block, context)` {#fluid-on-mobile-attr}
 
@@ -247,10 +266,6 @@ blockRenderers: {
 ### `getCssClassAttr(block)` / `getCssClasses(block)`
 
 Erzeugen CSS-Klassen-Attribute aus den Sichtbarkeitseinstellungen eines Blocks. Wird intern für responsives Ausblenden verwendet.
-
-### `getWidthPercentages(layout)` / `getWidthPixels(layout, containerWidth)`
-
-Berechnen Spaltenbreiten für ein gegebenes `ColumnLayout`. Gibt ein Array von Prozent- oder Pixelwerten pro Spalte zurück.
 
 ### `DEFAULT_SOCIAL_ICONS_BASE_URL`
 

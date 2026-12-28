@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { AppliedHero, SpacingValue } from "@templatical/types";
+import type {
+  AppliedHero,
+} from "@templatical/types/internal";
+import type {
+  SpacingValue,
+} from "@templatical/types";
 import { heroGeometry } from "../src/hero-geometry";
 
 function hero(overrides: Partial<AppliedHero>): AppliedHero {
@@ -12,7 +17,7 @@ function hero(overrides: Partial<AppliedHero>): AppliedHero {
       repeat: "no-repeat",
     },
     height: "image",
-    verticalAlign: "middle",
+    verticalAlign: "center",
     aspectRatio: 800 / 1200,
     ...overrides,
   };

@@ -10,7 +10,9 @@ import { mount } from "@vue/test-utils";
 import {
   createDefaultTemplateContent,
   createParagraphBlock,
+  createTableBlock,
   type ParagraphBlock,
+  type TableBlock,
   type Template,
   type TemplateContent,
   type TemplatesProvider,
@@ -75,6 +77,44 @@ describe("Editor.vue normalizes content arriving from the templates provider", (
     ).getContent();
     expect(firstParagraph(current)).toBe(WRAPPED);
   });
+
+  it.each([
+    ["before 1.0", undefined, "1 < 2 {{first_name}}"],
+    ["at the current version", 1, "1 &lt; 2 {{first_name}}"],
+  ])(
+    "turns a merge tag in a table cell stored %s into a tag on the first load, escaped once",
+    async (_name, schemaVersion, cell) => {
+      const stored = {
+        ...createDefaultTemplateContent(),
+        blocks: [
+          createTableBlock({
+            id: "table",
+            rows: [{ id: "r1", cells: [{ id: "c1", content: cell }] }],
+          }),
+        ],
+      } as Partial<TemplateContent>;
+      if (schemaVersion === undefined) delete stored.schemaVersion;
+      const wrapper = await mountEditor({
+        load: vi.fn(async (id: string) => ({
+          id,
+          content: stored as TemplateContent,
+        })),
+        create: false,
+        save: false,
+      });
+
+      await (
+        wrapper.vm as unknown as { load: (id: string) => Promise<Template> }
+      ).load("tpl-1");
+
+      const current = (
+        wrapper.vm as unknown as { getContent: () => TemplateContent }
+      ).getContent();
+      expect((current.blocks[0] as TableBlock).rows[0].cells[0].content).toBe(
+        '1 &lt; 2 <span data-merge-tag="{{first_name}}">First Name</span>',
+      );
+    },
+  );
 
   it("leaves a loaded token in an href untouched", async () => {
     const href = '<p><a href="{{first_name}}">x</a></p>';

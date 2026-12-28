@@ -11,6 +11,7 @@ export interface SpacingValue {
 
 export interface BlockStyles {
   padding: SpacingValue;
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   backgroundColor?: string;
 }
 
@@ -30,6 +31,7 @@ export interface BorderSideValue {
   /** Width in px. `0` means no border on this side. */
   width: number;
   style: BorderStyle;
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   color: string;
 }
 
@@ -69,7 +71,7 @@ export function toBorderCss(side: BorderSideValue | undefined): string | null {
     return null;
   }
 
-  return `${side.width}px ${side.style} ${side.color}`;
+  return `${side.width}px ${side.style} ${side.color ?? ""}`;
 }
 
 /**
@@ -264,6 +266,7 @@ export type ColumnLayout =
  * unless `fullWidth` is set.
  */
 export interface SectionWrapper {
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   backgroundColor?: string;
   padding?: SpacingValue;
   /**
@@ -427,7 +430,9 @@ export interface TitleBlock extends BaseBlock {
   type: "title";
   content: string;
   level: HeadingLevel;
-  /** Text color. Unset = inherit the document-level `textColor`. */
+  /** Text color. Unset = inherit the document-level `textColor`.
+   * Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`.
+   */
   color?: string;
   textAlign: "left" | "center" | "right";
   fontFamily?: string;
@@ -501,7 +506,9 @@ export interface ButtonBlock extends BaseBlock {
   text: string;
   url: string;
   openInNewTab?: boolean;
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   backgroundColor: string;
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   textColor: string;
   /** Corner radius in px — one number, or a radius per corner. */
   borderRadius: BorderRadiusValue;
@@ -553,12 +560,10 @@ export interface ButtonBlock extends BaseBlock {
  */
 export type PercentWidth = `${number}%`;
 
-/** The same type as `PercentWidth`. */
-export type DividerPercentWidth = PercentWidth;
-
 export interface DividerBlock extends BaseBlock {
   type: "divider";
   lineStyle: "solid" | "dashed" | "dotted";
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   color: string;
   thickness: number;
   /**
@@ -566,7 +571,7 @@ export interface DividerBlock extends BaseBlock {
    * of the column: MJML renders it natively, and it shrinks with the column on
    * a phone where a pixel width would overflow.
    */
-  width: number | "full" | DividerPercentWidth;
+  width: number | "full" | PercentWidth;
 }
 
 export interface VideoBlock extends BaseBlock {
@@ -656,7 +661,7 @@ export interface CustomSocialIcon {
 /** One icon in a social block: a built-in platform glyph, or a custom image when `platform` is `"custom"`. */
 export type SocialIcon = BuiltInSocialIcon | CustomSocialIcon;
 
-export interface SocialIconsBlock extends BaseBlock {
+export interface SocialBlock extends BaseBlock {
   type: "social";
   icons: SocialIcon[];
   iconStyle: SocialIconStyle;
@@ -677,51 +682,79 @@ export interface HtmlBlock extends BaseBlock {
   content: string;
 }
 
-export interface MenuItemData {
+export interface MenuItem {
   id: string;
   text: string;
   url: string;
   openInNewTab: boolean;
   bold: boolean;
   underline: boolean;
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   color?: string;
 }
 
 export interface MenuBlock extends BaseBlock {
   type: "menu";
-  items: MenuItemData[];
+  items: MenuItem[];
   fontSize: number;
   fontFamily?: string;
-  /** Base text/link color. Unset = inherit the document-level `textColor`. */
+  /** Base text/link color. Unset = inherit the document-level `textColor`.
+   * Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`.
+   */
   color?: string;
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   linkColor?: string;
   textAlign: "left" | "center" | "right";
   separator: string;
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   separatorColor: string;
   spacing: number;
 }
 
-export interface TableCellData {
+export interface TableCell {
   id: string;
+  /**
+   * The cell's inline HTML, as the editor writes it: text with `<strong>`,
+   * `<em>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<mark>`, `<a href>`, styled
+   * `<span>`s, merge-tag spans and `<br>` for a line break. No `<p>`, lists or
+   * headings. Escape `&`, `<` and `>` in text (`a &amp; b`).
+   */
   content: string;
+  /**
+   * How many columns the cell spans, as HTML `colspan`. Absent means 1. The
+   * cells it covers are absent from the row. A row's spans add up to its
+   * width; the widest row is the table's column count (`tableColumnCount`),
+   * and a narrower row ends before the table's right edge. An integer above 1000 is
+   * read as 1000; any other value that is not an integer of at least 2 is read
+   * as 1.
+   *
+   * @asType integer
+   * @minimum 2
+   * @maximum 1000
+   */
+  colSpan?: number;
 }
 
-export interface TableRowData {
+export interface TableRow {
   id: string;
-  cells: TableCellData[];
+  cells: TableCell[];
 }
 
 export interface TableBlock extends BaseBlock {
   type: "table";
-  rows: TableRowData[];
+  rows: TableRow[];
   hasHeaderRow: boolean;
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   headerBackgroundColor?: string;
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   borderColor: string;
   borderWidth: number;
   cellPadding: number;
   fontSize: number;
   fontFamily?: string;
-  /** Text color. Unset = inherit the document-level `textColor`. */
+  /** Text color. Unset = inherit the document-level `textColor`.
+   * Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`.
+   */
   color?: string;
   textAlign: "left" | "center" | "right";
 }
@@ -747,10 +780,17 @@ export interface CountdownBlock extends BaseBlock {
   showSeconds: boolean;
   separator: ":" | "-" | " ";
   digitFontSize: number;
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   digitColor: string;
+  /** Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`. */
   labelColor: string;
   labelFontSize: number;
-  backgroundColor: string;
+  /**
+   * Background behind the digits, drawn by the countdown image.
+   * `styles.backgroundColor` is the block's own cell around it.
+   * Store opaque colours as lowercase `#rrggbb`, partial alpha as `rgba(r, g, b, a)`, and `transparent` only to override inheritance. An older `""` reads as unset; optional colours are omitted when unset and required colours are stored as `""`.
+   */
+  digitBackgroundColor: string;
   fontFamily?: string;
   labelDays: string;
   labelHours: string;
@@ -796,10 +836,11 @@ export interface WrapperBlock extends BaseBlock {
   type: "wrapper";
   children: Block[];
   /**
-   * Corner radius in px. Ignored while `fullWidth` is on: a viewport-wide
-   * band has no visible corners, so the renderer omits `border-radius`.
+   * Corner radius in px, one number or one per corner. Ignored while
+   * `fullWidth` is on: a viewport-wide band has no visible corners, so the
+   * renderer omits `border-radius`.
    */
-  borderRadius?: number;
+  borderRadius?: BorderRadiusValue;
   /** Image behind the band; `styles.backgroundColor` is its fallback. */
   backgroundImage?: BackgroundImage;
   /**
@@ -818,7 +859,7 @@ export type Block =
   | ButtonBlock
   | DividerBlock
   | VideoBlock
-  | SocialIconsBlock
+  | SocialBlock
   | SpacerBlock
   | HtmlBlock
   | MenuBlock

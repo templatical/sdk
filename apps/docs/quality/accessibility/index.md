@@ -29,16 +29,14 @@ const issues = lintAccessibility(content); // options is an optional second argu
 // issues: LintIssue[] — each entry has ruleId starting with "a11y."
 ```
 
-The function takes a `TemplateContent` and an optional [`LintOptions`](../options) object. It returns a flat array of `LintIssue` objects with `ruleId`, `severity`, `message`, `blockId`, required `suggestion` and `reference`, and optionally a `fix` patch.
+The function takes a `TemplateContent` and an optional [`LintOptions`](../options) object. It returns a flat array of `LintIssue` objects with `category`, `ruleId`, `severity`, `message`, `blockId`, required `suggestion` and `reference`, and optionally a `fix` patch.
 
-Accessibility-specific config lives under `LintOptions.accessibility`. Set `accessibility: false` to disable the linter entirely.
+Accessibility-specific config lives under `LintOptions.a11y`. Set `a11y: false` to disable the linter entirely.
 
 ```ts
 lintAccessibility(content, {
-  accessibility: {
-    rules: { "a11y.img-missing-alt": "warning" },
-    thresholds: { minFontSize: 16 },
-  },
+  rules: { "a11y.img-missing-alt": "warning" },
+  a11y: { thresholds: { minFontSize: 16 } },
 });
 ```
 

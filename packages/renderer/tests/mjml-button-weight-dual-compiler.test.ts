@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import nodeMjml from "mjml";
 import { createButtonBlock, type ButtonBlock } from "@templatical/types";
-import { renderBlock, RenderContext } from "../src";
+import { renderBlock } from "../src";
+import { RenderContext } from "../src/render-context";
 
 /**
  * A button's `font-weight` compiled by node `mjml` and by `mjml-browser`.
@@ -9,7 +10,12 @@ import { renderBlock, RenderContext } from "../src";
  * keyword `bold`, except minified `mjml-browser` output, which writes `700`.
  */
 
-const ctx = new RenderContext(600, [], "Arial, sans-serif", true);
+const ctx = new RenderContext({
+  containerWidth: 600,
+  customFonts: [],
+  defaultFallback: "Arial, sans-serif",
+  allowHtmlBlocks: true,
+});
 
 type CompileOptions = {
   minify?: boolean;

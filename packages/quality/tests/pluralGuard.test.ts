@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isPluralString } from "@templatical/types";
+import {
+  isPluralString,
+} from "@templatical/types/internal";
 
 const locales = import.meta.glob<{ default: Record<string, unknown> }>(
   "../src/*/messages/*.ts",

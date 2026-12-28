@@ -1,4 +1,7 @@
-import { firstFontFamily, parseFontFamilies } from "@templatical/types";
+import {
+  firstFontFamily,
+  parseFontFamilies,
+} from "@templatical/types/internal";
 import type { FontOption } from "../composables/useFonts";
 
 /**

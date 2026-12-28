@@ -1,6 +1,7 @@
 {
   "name": "an anchor added earlier in the batch can be used",
   "content": {
+    "schemaVersion": 1,
     "blocks": [
       {
         "id": "t1",
@@ -61,6 +62,7 @@
   ],
   "result": {
     "content": {
+      "schemaVersion": 1,
       "blocks": [
         {
           "id": "n1",

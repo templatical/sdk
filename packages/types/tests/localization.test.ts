@@ -6,11 +6,10 @@ import {
   createDefaultTemplateContent,
   createParagraphBlock,
   createSectionBlock,
-  createSocialIconsBlock,
+  createSocialBlock,
   createTableBlock,
   createWrapperBlock,
   isLocaleTag,
-  isTranslatablePath,
   localeCoverage,
   localizeBlock,
   pruneLocaleOrphans,
@@ -22,6 +21,9 @@ import {
   withImpliedLocaleDefaults,
   type TemplateContent,
 } from "../src";
+import {
+  isTranslatablePath,
+} from "../src/internal";
 
 const base = (): TemplateContent =>
   ({
@@ -284,7 +286,7 @@ describe("list elements whose ids contain dots", () => {
 
 describe("custom social icon alt", () => {
   const social = () =>
-    createSocialIconsBlock({
+    createSocialBlock({
       id: "social",
       icons: [
         { id: "fb", platform: "facebook", url: "https://facebook.com" },
@@ -341,7 +343,7 @@ describe("custom social icon alt", () => {
   });
 
   it("omits a custom icon whose id contains a dot", () => {
-    const block = createSocialIconsBlock({
+    const block = createSocialBlock({
       icons: [
         {
           id: "bad.id",

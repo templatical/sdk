@@ -52,7 +52,7 @@ const LIVE_MODULE = resolve(here, "../src/live/index.ts");
 // EDITOR_VERSION declaration — collapsing this back into one literal would
 // make this script itself look like a duplicate declaration and fail CI.
 const EDITOR_VERSION_RE = new RegExp(
-  ["(export const EDITOR_VERSION", ' = ")[^"]*(";)'].join(""),
+  ["(export const EDITOR_VERSION", ': string = ")[^"]*(";)'].join(""),
 );
 
 /** Pure: return `src` with its EDITOR_VERSION declaration set to `version`. */
@@ -61,7 +61,7 @@ export function applyEditorVersion(src, version) {
     throw new Error(
       [
         "Could not find the `export const EDITOR_VERSION",
-        ' = "…";` declaration in src/live/index.ts',
+        ': string = "…";` declaration in src/live/index.ts',
       ].join(""),
     );
   }

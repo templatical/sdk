@@ -116,7 +116,7 @@ const heading = createTitleBlock({
 });
 ```
 
-Welcher Blocktyp welches Feld annimmt, steht in `MOBILE_OVERRIDE_FIELDS` aus `@templatical/types`:
+Welcher Blocktyp welches Feld annimmt, steht in `MOBILE_OVERRIDE_FIELDS` aus `@templatical/types/internal` (nicht durch Semver abgedeckt):
 
 | Feld | Blocktypen |
 |---|---|

@@ -36,7 +36,7 @@ describe("a11y.link-vague-text", () => {
 
   it("uses German dictionary when locale=de", () => {
     const { all } = lint('<p><a href="/x">hier klicken</a></p>', {
-      locale: "de",
+      messageLocale: "de",
     });
     expect(all.filter((i) => i.ruleId === "a11y.link-vague-text")).toHaveLength(
       1,
@@ -151,6 +151,7 @@ describe("a11y.link-target-blank-no-rel", () => {
       updateBlock: (id, patch) => {
         if (id === block.id) patched = patch;
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
     expect(patched).not.toBeNull();
@@ -171,6 +172,7 @@ describe("a11y.link-target-blank-no-rel", () => {
       updateBlock: (id, patch) => {
         if (id === block.id) patched = patch as { content: string };
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
     expect(patched!.content).toContain('rel="external noopener"');
@@ -188,6 +190,7 @@ describe("a11y.link-target-blank-no-rel", () => {
       updateBlock: (id, patch) => {
         if (id === block.id) patched = patch as { content: string };
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
     const matches = patched!.content.match(/\brel\s*=/gi) ?? [];
@@ -211,6 +214,7 @@ describe("a11y.link-target-blank-no-rel", () => {
       updateBlock: (id, patch) => {
         if (id === block.id) patched = patch as { content: string };
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
     // data-x value preserved verbatim.
@@ -232,6 +236,7 @@ describe("a11y.link-target-blank-no-rel", () => {
       updateBlock: (id, patch) => {
         if (id === block.id) patched = patch as { content: string };
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
     expect(patched).not.toBeNull();
@@ -249,6 +254,7 @@ describe("a11y.link-target-blank-no-rel", () => {
       updateBlock: (id, patch) => {
         if (id === block.id) patched = patch as { content: string };
       },
+      getBlock: (id) => (block.id === id ? block : undefined),
       updateSettings: () => {},
     });
     const content = patched?.content;
@@ -393,7 +399,7 @@ describe("a11y.link-nested-anchor", () => {
 
   it("honours severity override", () => {
     const { all } = lint('<p><a href="/outer"><a href="/inner">x</a></a></p>', {
-      accessibility: { rules: { "a11y.link-nested-anchor": "warning" } },
+      rules: { "a11y.link-nested-anchor": "warning" },
     });
     const issue = all.find((i) => i.ruleId === "a11y.link-nested-anchor");
     expect(issue?.severity).toBe("warning");
@@ -401,7 +407,7 @@ describe("a11y.link-nested-anchor", () => {
 
   it("can be disabled via severity 'off'", () => {
     const { all } = lint('<p><a href="/outer"><a href="/inner">x</a></a></p>', {
-      accessibility: { rules: { "a11y.link-nested-anchor": "off" } },
+      rules: { "a11y.link-nested-anchor": "off" },
     });
     expect(all.filter((i) => i.ruleId === "a11y.link-nested-anchor")).toEqual(
       [],

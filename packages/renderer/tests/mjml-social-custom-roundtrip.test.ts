@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import mjml2html from "mjml";
 import {
   createDefaultTemplateContent,
-  createSocialIconsBlock,
+  createSocialBlock,
   type SocialIconSize,
 } from "@templatical/types";
 import { renderToMjml, DEFAULT_SOCIAL_ICONS_BASE_URL } from "../src";
@@ -43,7 +43,7 @@ describe("custom social icons through the MJML compiler", () => {
     async (iconSize, px) => {
       const src = "https://cdn.example/mastodon.png";
       const href = "https://example.com/mastodon?a=1&b=2";
-      const block = createSocialIconsBlock({
+      const block = createSocialBlock({
         icons: [
           {
             id: "fb",

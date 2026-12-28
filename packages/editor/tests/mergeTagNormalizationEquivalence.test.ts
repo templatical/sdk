@@ -29,10 +29,12 @@ import {
 } from "../src/utils/normalizeMergeTagMarkup";
 import {
   getMergeTagLabel,
+} from "@templatical/types";
+import {
   getMergeTagSample,
   resolveHtmlMergeTagLabels,
   substituteHtmlMergeTagSamples,
-} from "@templatical/types";
+} from "@templatical/types/internal";
 
 const LIQUID = SYNTAX_PRESETS.liquid;
 

@@ -1,0 +1,86 @@
+{
+  "name": "older guard of an absent override on a child only the language layer holds is refused, and the hide before it isn't applied",
+  "content": {
+    "schemaVersion": 1,
+    "blocks": [
+      {
+        "id": "w1",
+        "type": "wrapper",
+        "children": [
+          {
+            "id": "cd2",
+            "type": "countdown",
+            "targetDate": "2027-01-01T18:00",
+            "timezone": "UTC",
+            "digitColor": "#1a1a1a",
+            "digitBackgroundColor": "#ffffff",
+            "styles": {}
+          },
+          {
+            "id": "tb2",
+            "type": "table",
+            "rows": [
+              {
+                "id": "r1",
+                "cells": [
+                  {
+                    "id": "c1",
+                    "content": "A"
+                  }
+                ]
+              }
+            ],
+            "borderWidth": 1
+          }
+        ],
+        "styles": {},
+        "l10n": {
+          "de": {
+            "set": {
+              "children.cd9.digitBackgroundColor": "#000000"
+            }
+          }
+        }
+      },
+      {
+        "id": "p1",
+        "type": "paragraph",
+        "content": "<p>Hi</p>"
+      }
+    ],
+    "settings": {
+      "width": 600,
+      "locale": "en",
+      "locales": [
+        "de"
+      ]
+    }
+  },
+  "schemaVersion": 0,
+  "ops": [
+    {
+      "op": "updateBlockLocale",
+      "blockId": "p1",
+      "locale": "de",
+      "hidden": true
+    },
+    {
+      "op": "updateBlockLocale",
+      "blockId": "w1",
+      "locale": "de",
+      "hidden": false,
+      "expect": {
+        "set": {
+          "children.cd9.backgroundColor": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "error": {
+      "code": "schema_version_unsupported",
+      "opIndex": 1,
+      "blockId": "w1"
+    }
+  }
+}

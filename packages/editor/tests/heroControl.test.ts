@@ -88,7 +88,7 @@ describe("HeroControl", () => {
     const wrapper = mountHero(createSectionBlock({ backgroundImage: MEASURED }));
     await heightPill(wrapper, en.blockSettings.heroHeightImage).trigger("click");
     expect(updates(wrapper)).toEqual([
-      { hero: { height: "image", verticalAlign: "middle" } },
+      { hero: { height: "image", verticalAlign: "center" } },
     ]);
   });
 
@@ -101,7 +101,7 @@ describe("HeroControl", () => {
     await heightPill(wrapper, en.blockSettings.heroHeightImage).trigger("click");
     await vi.advanceTimersByTimeAsync(FAKE_IMAGE_LOAD_MS);
     expect(updates(wrapper)).toEqual([
-      { hero: { height: "image", verticalAlign: "middle" } },
+      { hero: { height: "image", verticalAlign: "center" } },
       { backgroundImage: MEASURED },
     ]);
   });
@@ -115,13 +115,13 @@ describe("HeroControl", () => {
     await heightPill(wrapper, en.blockSettings.heroHeightImage).trigger("click");
     await vi.advanceTimersByTimeAsync(FAKE_IMAGE_LOAD_MS);
     expect(updates(wrapper)).toEqual([
-      { hero: { height: "image", verticalAlign: "middle" } },
+      { hero: { height: "image", verticalAlign: "center" } },
     ]);
   });
 
   it("measures nothing when Match image is clicked again on a hero with no image", async () => {
     const wrapper = mountHero(
-      createSectionBlock({ hero: { height: "image", verticalAlign: "middle" } }),
+      createSectionBlock({ hero: { height: "image", verticalAlign: "center" } }),
     );
     await heightPill(wrapper, en.blockSettings.heroHeightImage).trigger("click");
     expect(updates(wrapper)).toEqual([]);
@@ -131,7 +131,7 @@ describe("HeroControl", () => {
     const wrapper = mountHero(createSectionBlock({ backgroundImage: MEASURED }));
     await heightPill(wrapper, en.blockSettings.heroHeightFixed).trigger("click");
     expect(updates(wrapper)).toEqual([
-      { hero: { height: 400, verticalAlign: "middle" } },
+      { hero: { height: 400, verticalAlign: "center" } },
     ]);
   });
 
@@ -144,7 +144,7 @@ describe("HeroControl", () => {
     );
     await heightPill(wrapper, en.blockSettings.heroHeightFixed).trigger("click");
     expect(updates(wrapper)).toEqual([
-      { hero: { height: 373, verticalAlign: "middle" } },
+      { hero: { height: 373, verticalAlign: "center" } },
     ]);
   });
 
@@ -155,7 +155,7 @@ describe("HeroControl", () => {
     );
     await heightPill(wrapper, en.blockSettings.heroHeightFixed).trigger("click");
     expect(updates(wrapper)).toEqual([
-      { hero: { height: 373, verticalAlign: "middle" } },
+      { hero: { height: 373, verticalAlign: "center" } },
     ]);
   });
 
@@ -165,7 +165,7 @@ describe("HeroControl", () => {
     );
     await heightPill(wrapper, en.blockSettings.heroHeightFixed).trigger("click");
     expect(updates(wrapper)).toEqual([
-      { hero: { height: 300, verticalAlign: "middle" } },
+      { hero: { height: 300, verticalAlign: "center" } },
     ]);
   });
 
@@ -173,7 +173,7 @@ describe("HeroControl", () => {
     const wrapper = mountHero(
       createSectionBlock({
         backgroundImage: MEASURED,
-        hero: { height: 500, verticalAlign: "middle" },
+        hero: { height: 500, verticalAlign: "center" },
       }),
     );
     await heightPill(wrapper, en.blockSettings.heroHeightFixed).trigger("click");
@@ -207,7 +207,7 @@ describe("HeroControl", () => {
       createSectionBlock({
         id: "section-a",
         backgroundImage: createBackgroundImage(HERO),
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
       }),
     );
     await heightPill(wrapper, en.blockSettings.heroHeightImage).trigger("click");
@@ -215,7 +215,7 @@ describe("HeroControl", () => {
       section: createSectionBlock({
         id: "section-b",
         backgroundImage: createBackgroundImage(HERO),
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
       }),
     });
     await vi.advanceTimersByTimeAsync(FAKE_IMAGE_LOAD_MS);
@@ -229,7 +229,7 @@ describe("HeroControl", () => {
       createSectionBlock({
         id: "section-a",
         backgroundImage: createBackgroundImage(HERO),
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
       }),
     );
     await heightPill(wrapper, en.blockSettings.heroHeightImage).trigger("click");
@@ -242,7 +242,7 @@ describe("HeroControl", () => {
     const wrapper = mountHero(
       createSectionBlock({
         backgroundImage: MEASURED,
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
       }),
     );
     await heightPill(wrapper, en.blockSettings.heroHeightImage).trigger("click");
@@ -277,7 +277,7 @@ describe("HeroControl", () => {
     const wrapper = mountHero(
       createSectionBlock({
         backgroundImage: createBackgroundImage(HERO),
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
       }),
     );
     expect(wrapper.text()).toContain(en.blockSettings.heroSizeUnknown);
@@ -289,7 +289,7 @@ describe("HeroControl", () => {
       const wrapper = mountHero(
         createSectionBlock({
           backgroundImage: MEASURED,
-          hero: { height, verticalAlign: "middle" },
+          hero: { height, verticalAlign: "center" },
         }),
       );
       expect(
@@ -307,14 +307,14 @@ describe("HeroControl", () => {
     const wrapper = mountHero(
       createSectionBlock({
         backgroundImage: MEASURED,
-        hero: { height: 300, verticalAlign: "middle" },
+        hero: { height: 300, verticalAlign: "center" },
       }),
     );
     const input = wrapper.get('[data-testid="section-hero-height-px"]');
     await input.setValue("420.4");
     await input.setValue("0");
     expect(updates(wrapper)).toEqual([
-      { hero: { height: 420, verticalAlign: "middle" } },
+      { hero: { height: 420, verticalAlign: "center" } },
     ]);
   });
 
@@ -322,7 +322,7 @@ describe("HeroControl", () => {
     const wrapper = mountHero(
       createSectionBlock({
         backgroundImage: MEASURED,
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
       }),
     );
     const bottom = wrapper
@@ -341,7 +341,7 @@ describe("HeroControl", () => {
         columns: "2",
         children: [[], []],
         backgroundImage: MEASURED,
-        hero: { height: "image", verticalAlign: "middle" },
+        hero: { height: "image", verticalAlign: "center" },
       }),
     );
     expect(

@@ -1,6 +1,7 @@
 import type {
   Block,
   BlockLock,
+  BlockParent,
   BlockLocaleLayer,
   CustomBlockDefinition,
   SetDefaultLocaleOperation,
@@ -11,14 +12,15 @@ import type {
   TemplateSaveTrigger,
   TemplateSettings,
   TemplatesProvider,
+  TableBlock,
   UiTheme,
   ViewportSize,
+  TableSpanChange,
 } from "@templatical/types";
 import {
   applyOperationsInPlace,
-  blockIdsOf,
+  changeTableSpan as buildTableSpanChange,
   defaultLocaleOf,
-  deepEqual,
   isLocaleTag,
   localizeBlock,
   readPath,
@@ -28,12 +30,19 @@ import {
   resolveLocale,
   safeClone,
   sourceHash,
-  assertNoSlotInContent,
-  assertNoWrapperInContent,
   createDefaultTemplateContent,
   createSetDefaultLocaleOperation as buildSetDefaultLocaleOperation,
   SdkError,
 } from "@templatical/types";
+import {
+  blockIdsOf,
+  deepEqual,
+  assertNoSlotInContent,
+  assertNoWrapperInContent,
+  toCurrentTemplate,
+  COLOR_FIELDS,
+  parseColor,
+} from "@templatical/types/internal";
 import {
   changedLayer,
   deriveLayer,
@@ -61,6 +70,51 @@ import {
   type Ref,
 } from "@vue/reactivity";
 
+function normalizeColorPath(
+  value: unknown,
+  parts: string[],
+  required: boolean,
+  at = 0,
+): unknown {
+  if (value === null || typeof value !== "object") return value;
+  if (parts[at] === "*") {
+    if (Array.isArray(value))
+      return value.map((item) =>
+        normalizeColorPath(item, parts, required, at + 1),
+      );
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        normalizeColorPath(item, parts, required, at + 1),
+      ]),
+    );
+  }
+  const record = value as Record<string, unknown>;
+  const key = parts[at];
+  if (!Object.hasOwn(record, key)) return value;
+  const copy = { ...record };
+  if (at === parts.length - 1) {
+    const parsed = parseColor(copy[key]);
+    if (parsed.kind === "unset") {
+      if (required) copy[key] = "";
+      else if (at === 0) copy[key] = undefined;
+      else delete copy[key];
+    } else if (parsed.kind === "transparent") copy[key] = "transparent";
+    else if (parsed.kind === "color") copy[key] = parsed.value;
+  } else {
+    copy[key] = normalizeColorPath(copy[key], parts, required, at + 1);
+  }
+  return copy;
+}
+
+function normalizeColorPatch<T extends object>(type: string, patch: T): T {
+  const fields = [...COLOR_FIELDS["*"], ...(COLOR_FIELDS[type] ?? [])];
+  let result: unknown = patch;
+  for (const field of fields)
+    result = normalizeColorPath(result, field.path.split("."), field.required);
+  return result as T;
+}
+
 export interface EditorState {
   /**
    * The template currently being edited, as the store last returned it — `null`
@@ -76,7 +130,8 @@ export interface EditorState {
   activeLocale: string | null;
   selectedBlockId: string | null;
   viewport: ViewportSize;
-  darkMode: boolean;
+  /** Whether the canvas shows the email inverted for a dark-mode preview. Independent of `uiTheme`. */
+  darkPreview: boolean;
   previewMode: boolean;
   isDirty: boolean;
   /** True for the duration of a `save()` call. */
@@ -113,7 +168,21 @@ export interface UseEditorOptions {
    * re-thrown to the caller.
    */
   onError?: (error: Error) => void;
+  /**
+   * Rewrite loaded content that was just migrated to the current
+   * `schemaVersion`, after the migration. Not called for content that was
+   * already current. The editor normalizes merge tags here in fields whose
+   * meaning a migration changed, such as table cells before 1.0, which can't
+   * be read as markup until they are migrated.
+   */
+  normalizeMigrated?: (content: TemplateContent) => TemplateContent;
 }
+
+/**
+ * A block's section column: the one `BlockParent` member authored content
+ * uses, because wrappers are layout-only. Top level is no parent.
+ */
+export type ColumnParent = Extract<BlockParent, { sectionId: string }>;
 
 export interface UseEditorReturn {
   state: DeepReadonly<EditorState>;
@@ -130,39 +199,48 @@ export interface UseEditorReturn {
   setBlockHidden: (blockId: string, hidden: boolean) => void;
   resetLocaleFields: (blockId: string, paths?: string[]) => void;
   keepTranslations: (blockId: string, paths: string[]) => void;
+  /**
+   * Merge a table cell with the next one in its row, or split it, in every
+   * language at once: the span is shared, and each language keeps its own
+   * text. Does nothing when the change can't apply.
+   */
+  changeTableSpan: (
+    blockId: string,
+    rowId: string,
+    cellId: string,
+    change: TableSpanChange,
+  ) => void;
   setCustomBlockDefinitions: (defs: readonly CustomBlockDefinition[]) => void;
   /** Captures registered custom text paths for deterministic default-language replay. Pure. */
   createSetDefaultLocaleOperation: (
     locale: string,
   ) => SetDefaultLocaleOperation;
-  setContent: (content: TemplateContent, markDirty?: boolean) => void;
+  setContent: (
+    content: TemplateContent,
+    options?: { markDirty?: boolean },
+  ) => void;
   selectBlock: (blockId: string | null) => void;
   setViewport: (viewport: ViewportSize) => void;
-  setDarkMode: (darkMode: boolean) => void;
+  setDarkPreview: (darkPreview: boolean) => void;
   setPreviewMode: (previewMode: boolean) => void;
   setUiTheme: (theme: UiTheme) => void;
   updateBlock: (blockId: string, updates: Partial<Block>) => void;
   updateSettings: (updates: Partial<TemplateSettings>) => void;
+  /** Insert `block`; `true` when it landed, `false` when the insert was refused (a locked or missing section, a column out of range or not a whole number). A `slot` or `wrapper` block throws instead. */
   addBlock: (
     block: Block,
-    targetSectionId?: string,
-    columnIndex?: number,
-    index?: number,
-  ) => void;
-  removeBlock: (blockId: string) => void;
+    options?: { parent?: ColumnParent; index?: number },
+  ) => boolean;
+  deleteBlock: (blockId: string) => void;
   moveBlock: (
     blockId: string,
-    newIndex: number,
-    targetSectionId?: string,
-    columnIndex?: number,
+    options: { parent?: ColumnParent; index: number },
   ) => void;
   isBlockLocked: (blockId: string) => boolean;
   markDirty: () => void;
-  findBlockLocation: (blockId: string) => {
-    targetSectionId?: string;
-    columnIndex?: number;
-    index: number;
-  } | null;
+  findBlockLocation: (
+    blockId: string,
+  ) => { parent: ColumnParent | null; index: number } | null;
   /**
    * Rename the loaded template locally and mark the editor dirty. The new name
    * reaches the store on the next `save()`, in the same patch as the content —
@@ -209,11 +287,18 @@ export interface UseEditorReturn {
   save: (trigger?: TemplateSaveTrigger) => Promise<Template>;
   /** Whether a template has been created or loaded. */
   hasTemplate: () => boolean;
+  /**
+   * Whether the last `load()` of `templateId` found stored content at an
+   * older `schemaVersion`, and forget it. The collaboration controller asks
+   * once per session start or same-id load, and sends the migrated content
+   * back so the backend stores the current shape.
+   */
+  takeMigratedTemplate: (templateId: string) => boolean;
 }
 
 export function useEditor(options: UseEditorOptions): UseEditorReturn {
   const seedContent =
-    options.content ??
+    (options.content && toCurrentTemplate(options.content)) ??
     createDefaultTemplateContent(
       options.defaultFontFamily,
       options.templateDefaults,
@@ -222,13 +307,17 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
   assertNoSlotInContent(seedContent);
   assertNoWrapperInContent(seedContent);
 
+  // Templates whose stored content `load()` migrated, until collaboration
+  // has sent the migrated content back.
+  const migratedTemplateIds = new Set<string>();
+
   const state = reactive<EditorState>({
     template: null,
     content: seedContent,
     activeLocale: null,
     selectedBlockId: null,
     viewport: "desktop",
-    darkMode: false,
+    darkPreview: false,
     previewMode: false,
     isDirty: false,
     isSaving: false,
@@ -242,11 +331,9 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     const fallback = defaultLocaleOf(state.content);
     if (locale === fallback) locale = null;
     if (locale !== null && !state.content.settings.locales?.includes(locale)) {
-      throw new SdkError(
-        `This template has no "${locale}" version.`,
-        undefined,
-        "unknown_locale",
-      );
+      throw new SdkError(`This template has no "${locale}" version.`, {
+        code: "unknown_locale",
+      });
     }
     activeLocale.value = locale;
   }
@@ -304,11 +391,9 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
         (options.localization &&
           !options.localization.locales.includes(locale)))
     ) {
-      throw new SdkError(
-        `Locale "${locale}" is not enabled.`,
-        undefined,
-        "unknown_locale",
-      );
+      throw new SdkError(`Locale "${locale}" is not enabled.`, {
+        code: "unknown_locale",
+      });
     }
     const draft = safeClone(state.content);
     applyOperationsInPlace(draft, [{ op: method, locale }]);
@@ -415,6 +500,44 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   function keepTranslations(blockId: string, paths: string[]): void {
     editLayer("keepTranslations", [blockId, paths]);
+  }
+
+  /** The table with the span change applied, or `null` when it can't apply. */
+  function prepareTableSpan(args: unknown[]): {
+    block: Block;
+    next: TableBlock;
+  } | null {
+    const [blockId, rowId, cellId, change] = args as [
+      string,
+      string,
+      string,
+      TableSpanChange,
+    ];
+    if (!canEditLocale() || isBlockLocked(blockId, true)) return null;
+    const block = findBlockById(state.content.blocks, blockId);
+    if (block?.type !== "table") return null;
+    const next = buildTableSpanChange(
+      block,
+      rowId,
+      cellId,
+      change,
+      defaultLocaleOf(state.content),
+    );
+    return next ? { block, next } : null;
+  }
+
+  function changeTableSpan(
+    blockId: string,
+    rowId: string,
+    cellId: string,
+    change: TableSpanChange,
+  ): void {
+    const prepared = prepareTableSpan([blockId, rowId, cellId, change]);
+    if (!prepared) return;
+    delete prepared.block.l10n;
+    Object.assign(prepared.block, prepared.next);
+    if (activeLocale.value) options.onStructureChange?.();
+    touch();
   }
 
   const loadVersion = ref(0);
@@ -525,27 +648,29 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     return false;
   }
 
-  function findBlockLocation(blockId: string): {
-    targetSectionId?: string;
-    columnIndex?: number;
-    index: number;
-  } | null {
+  function findBlockLocation(
+    blockId: string,
+  ): { parent: ColumnParent | null; index: number } | null {
     const parent = findBlockParent(state.content.blocks, blockId);
     if (!parent) return null;
     const index = parent.blocks.findIndex((b) => b.id === blockId);
     if (index === -1) return null;
     return {
-      targetSectionId: parent.sectionId,
-      columnIndex: parent.columnIndex,
+      parent: parent.sectionId
+        ? { sectionId: parent.sectionId, column: parent.columnIndex! }
+        : null,
       index,
     };
   }
 
-  function setContent(newContent: TemplateContent, markDirty = true): void {
+  function setContent(
+    newContent: TemplateContent,
+    options: { markDirty?: boolean } = {},
+  ): void {
     assertNoSlotInContent(newContent);
     assertNoWrapperInContent(newContent);
     state.content = newContent;
-    if (markDirty) {
+    if (options.markDirty ?? true) {
       touch();
     }
   }
@@ -561,8 +686,8 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     state.viewport = viewport;
   }
 
-  function setDarkMode(darkMode: boolean): void {
-    state.darkMode = darkMode;
+  function setDarkPreview(darkPreview: boolean): void {
+    state.darkPreview = darkPreview;
   }
 
   function setUiTheme(theme: UiTheme): void {
@@ -584,11 +709,9 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     // Checked here so a refused edit never reaches history.
     if ("mobile" in updates && isBlockLocked(blockId, true)) return false;
     if ("l10n" in updates)
-      throw new SdkError(
-        "l10n is immutable in updateBlock.",
-        undefined,
-        "invalid_operation",
-      );
+      throw new SdkError("l10n is immutable in updateBlock.", {
+        code: "invalid_operation",
+      });
     const next = { ...block, ...updates } as Block;
     const reconciled = safeClone(block);
     const structural = reconcileStructure(reconciled, next, (id) =>
@@ -631,9 +754,10 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
   }
 
   function updateBlock(blockId: string, updates: Partial<Block>): void {
-    if (!canUpdateBlock(blockId, updates)) return;
     const block = findBlockById(state.content.blocks, blockId);
     if (!block) return;
+    updates = normalizeColorPatch(updates.type ?? block.type, updates);
+    if (!canUpdateBlock(blockId, updates)) return;
     const locale = activeLocale.value;
     if (!locale) {
       if (isBlockLocked(blockId, "children" in updates || "columns" in updates))
@@ -691,11 +815,9 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   function validateSettingsUpdate(updates: Partial<TemplateSettings>): void {
     if ("locales" in updates || "l10n" in updates)
-      throw new SdkError(
-        "locales and l10n are immutable in updateSettings.",
-        undefined,
-        "invalid_operation",
-      );
+      throw new SdkError("locales and l10n are immutable in updateSettings.", {
+        code: "invalid_operation",
+      });
     if (
       "locale" in updates &&
       updates.locale !== defaultLocaleOf(state.content) &&
@@ -703,22 +825,27 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     ) {
       throw new SdkError(
         "The default locale can't change while language versions exist.",
-        undefined,
-        "invalid_operation",
+        { code: "invalid_operation" },
       );
     }
   }
 
   function updateSettings(updates: Partial<TemplateSettings>): void {
     if (!canEditLocale()) return;
+    updates = normalizeColorPatch("settings", updates);
     validateSettingsUpdate(updates);
     const locale = activeLocale.value;
-    if (!locale)
+    if (!locale) {
       state.content.settings = pruneSettingsLocaleOrphans({
         ...state.content.settings,
         ...updates,
       });
-    else {
+      for (const [key, value] of Object.entries(updates))
+        if (value === undefined)
+          delete (state.content.settings as unknown as Record<string, unknown>)[
+            key
+          ];
+    } else {
       const settings = state.content.settings;
       const view = resolveLocale(state.content, locale).settings;
       const next = { ...view, locale: settings.locale, ...updates };
@@ -750,29 +877,32 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   function addBlock(
     block: Block,
-    targetSectionId?: string,
-    columnIndex = 0,
-    index?: number,
-  ): void {
-    if (
-      !canEditStructure(structuralContext, "addBlock", [
-        block,
-        targetSectionId,
-        columnIndex,
-        index,
-      ])
-    )
-      return;
+    placement: { parent?: ColumnParent; index?: number } = {},
+  ): boolean {
+    // Read the caller's placement once: the guard and the write use these same values.
+    const { parent, index } = placement;
+    const targetSectionId = parent?.sectionId;
+    const columnIndex = parent?.column ?? 0;
+    if (targetSectionId && (!Number.isInteger(columnIndex) || columnIndex < 0))
+      return false;
+    const destination: { parent?: ColumnParent; index?: number } = {};
+    if (parent)
+      destination.parent = { sectionId: targetSectionId!, column: columnIndex };
+    if (index !== undefined) destination.index = index;
+    if (!canEditStructure(structuralContext, "addBlock", [block, destination]))
+      return false;
     if (targetSectionId) {
       const section = findBlockById(state.content.blocks, targetSectionId);
-      if (section && section.type === "section") {
-        section.children[columnIndex] = section.children[columnIndex] || [];
-        const targetArray = section.children[columnIndex];
-        if (index !== undefined && index < targetArray.length) {
-          targetArray.splice(index, 0, block);
-        } else {
-          targetArray.push(block);
-        }
+      if (!section || section.type !== "section") return false;
+      // A section stored with fewer child arrays than its layout gets the missing
+      // columns filled in, so no lookup walks a hole before the new block.
+      for (let column = 0; column <= columnIndex; column++)
+        section.children[column] ??= [];
+      const targetArray = section.children[columnIndex];
+      if (index !== undefined && index < targetArray.length) {
+        targetArray.splice(index, 0, block);
+      } else {
+        targetArray.push(block);
       }
     } else {
       if (index !== undefined && index < state.content.blocks.length) {
@@ -783,10 +913,11 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     }
     if (activeLocale.value) options.onStructureChange?.();
     touch();
+    return true;
   }
 
-  function removeBlock(blockId: string): void {
-    if (!canEditStructure(structuralContext, "removeBlock", [blockId])) return;
+  function deleteBlock(blockId: string): void {
+    if (!canEditStructure(structuralContext, "deleteBlock", [blockId])) return;
     const parent = findBlockParent(state.content.blocks, blockId);
     if (parent) {
       const index = parent.blocks.findIndex((b) => b.id === blockId);
@@ -806,18 +937,12 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   function moveBlock(
     blockId: string,
-    newIndex: number,
-    targetSectionId?: string,
-    columnIndex = 0,
+    placement: { parent?: ColumnParent; index: number },
   ): void {
-    if (
-      !canEditStructure(structuralContext, "moveBlock", [
-        blockId,
-        newIndex,
-        targetSectionId,
-        columnIndex,
-      ])
-    )
+    const { parent: destination, index: newIndex } = placement;
+    const targetSectionId = destination?.sectionId;
+    const columnIndex = destination?.column ?? 0;
+    if (!canEditStructure(structuralContext, "moveBlock", [blockId, placement]))
       return;
     const parent = findBlockParent(state.content.blocks, blockId)!;
     const oldIndex = parent.blocks.findIndex((block) => block.id === blockId);
@@ -859,7 +984,12 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
    * create affordance to hide at all, so `create()` is reachable by definition.
    */
   function refuse(action: string, reason: string): never {
-    throw new SdkError(`[Templatical] Templates: ${action} ${reason}`);
+    const code = reason.includes("disabled by the provider")
+      ? "provider_disabled"
+      : "not_ready";
+    throw new SdkError(`[Templatical] Templates: ${action} ${reason}`, {
+      code,
+    });
   }
 
   /**
@@ -902,12 +1032,20 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       );
     }
 
-    // Read once and cloned: the caller may change its object while the request
-    // runs, and the editor has to end up with what the provider was given.
-    // Before the request number moves, so content that cannot be cloned leaves
-    // a load that is still running alone.
-    const supplied =
-      input?.content !== undefined ? safeClone(input.content) : undefined;
+    // Read once, cloned and migrated: the caller may change its object while
+    // the request runs, and the editor has to end up with what the provider was
+    // given. Before the request number moves, so content that cannot be cloned
+    // or is from a newer schema leaves a load that is still running alone.
+    let supplied: TemplateContent | undefined;
+    try {
+      supplied =
+        input?.content !== undefined
+          ? toCurrentTemplate(safeClone(input.content))
+          : undefined;
+    } catch (error) {
+      options.onError?.(error as Error);
+      throw error;
+    }
     const content = supplied ?? state.content;
 
     let created: Template;
@@ -964,9 +1102,17 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     const request = ++loadingRequest;
     state.isLoading = true;
     try {
-      loaded = await provider.load(templateId);
-      assertNoSlotInContent(loaded.content);
-      assertNoWrapperInContent(loaded.content);
+      const stored = await provider.load(templateId);
+      // The template keeps holding the content the editor edits, migrated or not.
+      const current = toCurrentTemplate(stored.content);
+      const content =
+        current !== stored.content && options.normalizeMigrated
+          ? options.normalizeMigrated(current)
+          : current;
+      loaded =
+        content === stored.content ? stored : { ...stored, content: content };
+      assertNoSlotInContent(content);
+      assertNoWrapperInContent(content);
       // The overtaken check comes first: the guard may act on being asked, as
       // if this answer were about to land. A guarded load that was overtaken
       // ends as a refused one, without `onLoaded`: the guard marks an internal
@@ -976,8 +1122,11 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       } else {
         if (shouldApply && !shouldApply()) return loaded;
         claim(request);
+        // Only a load that commits says whether the editor's content was migrated.
+        if (loaded !== stored) migratedTemplateIds.add(stored.id);
+        else migratedTemplateIds.delete(stored.id);
         state.template = loaded;
-        state.content = loaded.content;
+        state.content = content;
         contentReplaced.value++;
         state.isDirty = false;
         loadVersion.value++;
@@ -1070,19 +1219,20 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     setBlockHidden,
     resetLocaleFields,
     keepTranslations,
+    changeTableSpan,
     setCustomBlockDefinitions,
     createSetDefaultLocaleOperation,
     isBlockLocked,
     setContent,
     selectBlock,
     setViewport,
-    setDarkMode,
+    setDarkPreview,
     setUiTheme,
     setPreviewMode,
     updateBlock,
     updateSettings,
     addBlock,
-    removeBlock,
+    deleteBlock,
     moveBlock,
     markDirty,
     findBlockLocation,
@@ -1091,6 +1241,8 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     load,
     save,
     hasTemplate,
+    takeMigratedTemplate: (templateId: string) =>
+      migratedTemplateIds.delete(templateId),
   };
   registerMutationGuard(editor, (method, args) => {
     if (isStructuralMutation(method))
@@ -1108,6 +1260,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       method === "keepTranslations"
     )
       return prepareLayerEdit(method, args) !== null;
+    if (method === "changeTableSpan") return prepareTableSpan(args) !== null;
     return true;
   });
   return editor;

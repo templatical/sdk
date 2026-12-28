@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   TITLE_FONT_WEIGHT,
   TITLE_LINE_HEIGHT,
+} from "@templatical/types/internal";
+import {
   createTitleBlock,
 } from "@templatical/types";
 import TitleBlock from "../src/components/blocks/TitleBlock.vue";

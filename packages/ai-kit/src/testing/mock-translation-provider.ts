@@ -1,5 +1,5 @@
 import type { TranslationProvider } from "@templatical/types";
-import { findOpenTagEnd } from "@templatical/types";
+import { findOpenTagEnd } from "@templatical/types/internal";
 
 function prefixHtml(text: string, prefix: string): string {
   let cursor = 0;

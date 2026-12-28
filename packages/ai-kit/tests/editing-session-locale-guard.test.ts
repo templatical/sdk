@@ -5,6 +5,7 @@ import { expectLinear } from "./helpers/expectLinear";
 
 const mergeTags = { syntax: "liquid" as const, tags: [] };
 const content = () => ({
+  schemaVersion: 1,
   blocks: [{ id: "p1", type: "paragraph", content: "<p>Hello</p>" }],
   settings: { width: 600, locale: "en", locales: ["en", "de"] },
 });
@@ -641,6 +642,7 @@ describe("editing session locale type guard", () => {
 
   it("checks an undeclared locale when a former base custom block survives only there", () => {
     const start = {
+      schemaVersion: 1,
       blocks: [
         { id: "c1", type: "custom", customType: "qr" },
         { id: "s1", type: "section", columns: "1", children: [[]] },
@@ -1174,6 +1176,7 @@ describe("editing session locale type guard", () => {
       blocks: [...start.blocks, translated],
     });
     expect(resolveLocale(session.content, "de")).toEqual({
+      schemaVersion: 1,
       blocks: [
         start.blocks[0],
         {

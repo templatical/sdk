@@ -47,7 +47,7 @@ function describeBlock(block: Block): string {
 
 ## What's exported
 
-- **Block types** — `Block`, `TitleBlock`, `ParagraphBlock`, `ImageBlock`, `ButtonBlock`, `SectionBlock`, `DividerBlock`, `SpacerBlock`, `SocialIconsBlock`, `MenuBlock`, `TableBlock`, `HtmlBlock`, `VideoBlock`, `CountdownBlock`, `CustomBlock`
+- **Block types** — `Block`, `TitleBlock`, `ParagraphBlock`, `ImageBlock`, `ButtonBlock`, `SectionBlock`, `DividerBlock`, `SpacerBlock`, `SocialBlock`, `MenuBlock`, `TableBlock`, `HtmlBlock`, `VideoBlock`, `CountdownBlock`, `CustomBlock`
 - **Factory functions** — `createTitleBlock()`, `createParagraphBlock()`, etc. for every block type
 - **Custom-block Liquid engine** — `createCustomBlockLiquid(liquidjs)` for the same escaped template output in the editor, CLI and a headless resolver. Install the optional `liquidjs` peer to use it; see the [Custom blocks guide](https://docs.templatical.com/guide/custom-blocks).
 - **Type guards** — `isTitle()`, `isParagraph()`, `isImage()`, `isSection()`, etc.

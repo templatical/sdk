@@ -336,7 +336,7 @@ function onKeydown(event: KeyboardEvent): void {
             data-testid="ai-chat-prompt"
             class="tpl:self-end tpl:rounded-[var(--tpl-radius-sm)] tpl:px-3.5 tpl:py-2.5 tpl:text-sm tpl:whitespace-pre-wrap"
             style="
-              background-color: var(--tpl-primary-light);
+              background-color: var(--tpl-primary-subtle);
               color: var(--tpl-text);
               max-width: 85%;
               box-shadow: var(--tpl-shadow);
@@ -529,7 +529,7 @@ function onKeydown(event: KeyboardEvent): void {
           data-testid="ai-chat-error"
           class="tpl:mx-3 tpl:mb-2 tpl:flex tpl:items-start tpl:gap-2 tpl:rounded-lg tpl:px-3 tpl:py-2 tpl:text-xs"
           style="
-            background-color: var(--tpl-danger-light);
+            background-color: var(--tpl-danger-subtle);
             color: var(--tpl-danger);
           "
         >
@@ -626,6 +626,6 @@ function onKeydown(event: KeyboardEvent): void {
 
 .tpl-starter-btn:hover {
   border-color: var(--tpl-primary) !important;
-  background-color: var(--tpl-primary-light) !important;
+  background-color: var(--tpl-primary-subtle) !important;
 }
 </style>

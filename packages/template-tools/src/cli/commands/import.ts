@@ -7,16 +7,21 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
 import { Parser } from "htmlparser2";
 import { flagValue, type ParsedArgs } from "../args";
-import { emit } from "../output";
+import { emitResult } from "../output";
 import {
   EXIT,
+  InputError,
   MissingDependencyError,
   resolveFrom,
   UsageError,
   writeTemplateFile,
 } from "../io";
 import { resolveOptional } from "../resolve-optional";
-import { isLocaleTag } from "@templatical/types";
+import {
+  isLocaleTag,
+  type CustomFont,
+  type ImportReport,
+} from "@templatical/types";
 import { WORKING_DIR } from "../../live/index";
 
 interface FormatSpec {
@@ -281,7 +286,7 @@ async function listFormats(cwd: string): Promise<number> {
       available: (await resolveOptional(spec.pkg, cwd)) !== null,
     });
   }
-  emit({ formats }, () =>
+  emitResult({ formats }, () =>
     formats
       .map(
         (f) =>
@@ -314,7 +319,7 @@ export async function runImport(args: ParsedArgs): Promise<number> {
   try {
     source = readFileSync(path, "utf8");
   } catch {
-    throw new UsageError(`Could not read ${file}`);
+    throw new InputError(`Could not read ${file}`);
   }
 
   const known = Object.keys(FORMATS).join(", ");
@@ -326,7 +331,7 @@ export async function runImport(args: ParsedArgs): Promise<number> {
   }
   const format = requested ?? detectFormat(path, source);
   if (!format) {
-    throw new UsageError(
+    throw new InputError(
       `Could not detect the format of ${file}. Pass --format with one of: ${known}.`,
     );
   }
@@ -344,11 +349,13 @@ export async function runImport(args: ParsedArgs): Promise<number> {
     options?: unknown,
   ) => {
     content: unknown;
-    report: unknown;
+    report: ImportReport;
+    customFonts?: CustomFont[];
   };
 
   let content: unknown;
-  let report: unknown;
+  let report: ImportReport;
+  let customFonts: CustomFont[] = [];
   if (spec.input === "stripo") {
     // Plugin storage keeps the stylesheet out of the markup — either beside the
     // html in one JSON envelope, or as a sibling .css file the host wrote next
@@ -356,25 +363,38 @@ export async function runImport(args: ParsedArgs): Promise<number> {
     // broken converter rather than a missing file.
     const unpacked = unpackStripoSource(source);
     const css = unpacked.css ?? siblingCss(path, source);
-    ({ content, report } = convert(unpacked.html, {
+    ({
+      content,
+      report,
+      customFonts = [],
+    } = convert(unpacked.html, {
       ...(css ? { css } : {}),
       defaultLocale,
     }));
   } else {
-    const input = spec.input === "json" ? JSON.parse(source) : source;
-    ({ content, report } = convert(input, { defaultLocale }));
+    let input: unknown = source;
+    if (spec.input === "json") {
+      try {
+        input = JSON.parse(source);
+      } catch (err) {
+        throw new InputError(
+          `${file} is not valid JSON: ${(err as Error).message}`,
+        );
+      }
+    }
+    ({ content, report, customFonts = [] } = convert(input, { defaultLocale }));
   }
 
-  const outName = flagValue(args, "out") ?? basename(path, extname(path));
+  const outFlag = flagValue(args, "out");
   const written = writeTemplateFile(
-    `${WORKING_DIR}/${outName}.json`,
+    outFlag ?? `${WORKING_DIR}/${basename(path, extname(path))}.json`,
     content,
     cwd,
   );
 
   const counts = summarizeReport(report);
   const lossy = counts.htmlFallback + counts.skipped > 0;
-  emit({ format, file: written, report: counts }, () =>
+  emitResult({ format, file: written, report, customFonts }, () =>
     [
       `Imported ${format} to ${written}`,
       `  ${counts.converted} converted, ${counts.approximated} approximated, ${counts.htmlFallback} html fallback, ${counts.skipped} skipped`,

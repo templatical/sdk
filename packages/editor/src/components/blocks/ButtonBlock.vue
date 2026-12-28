@@ -3,11 +3,8 @@ import type {
   ButtonBlock as ButtonBlockType,
   ViewportSize,
 } from "@templatical/types";
-import {
-  buttonLineHeight,
-  parsePercentWidth,
-  toBorderRadiusCss,
-} from "@templatical/types";
+import { buttonLineHeight, parsePercentWidth } from "@templatical/types";
+import { toBorderRadiusCss } from "@templatical/types/internal";
 import { computed } from "vue";
 import { getBorderStyle } from "../../utils/blockComponentResolver";
 import MergeTagPreviewText from "../MergeTagPreviewText.vue";

@@ -13,14 +13,18 @@ export {
   FIX_RULE_GUIDANCE,
   rewriteInstructions,
 } from "./prompts";
-export type { EditingPromptInput, RewritePromptInput } from "./prompts";
+export type {
+  AiFixRuleId,
+  EditingPromptInput,
+  RewritePromptInput,
+} from "./prompts";
 export {
   flattenMergeTags,
   mergeTagTokens,
   mergeTagTokensIn,
   unknownMergeTags,
 } from "./merge-tags";
-export { contentRuleRefusal, walkBlocks } from "./content-rules";
+export { contentRuleRefusal, collectBlockRecords } from "./content-rules";
 export { describeOp, opRefusal } from "./refusal";
 export type { NamedLock } from "./refusal";
 export { applyOperationsTool } from "./tool";
@@ -57,6 +61,7 @@ export type {
   AiEventStreamOptions,
 } from "./event-stream";
 export { aiErrorEvent, aiErrorResponse, aiJsonResponse } from "./errors";
+export { AI_ERROR_STATUS, type AiWireErrorCode } from "../wire";
 export { readAiRequest } from "./read-request";
 export type { AiWireRequest } from "./read-request";
 export {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { COMPATIBILITY_RULES } from "../../../packages/quality/src";
+import { COMPATIBILITY_RULES } from "../../../packages/quality/src/internal";
 
 const root = resolve(import.meta.dirname, "..");
 

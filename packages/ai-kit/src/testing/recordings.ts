@@ -4,21 +4,26 @@ import {
   createParagraphBlock,
   createTitleBlock,
 } from "@templatical/types";
-import { walkBlocks } from "../server/content-rules";
+import { collectBlockRecords } from "../server/content-rules";
 import type { AiMockScript, AiRecordedEvent } from "./mock-provider";
 
 const text = (value: string): AiRecordedEvent => ({
   type: "text",
   text: value,
 });
-const done: AiRecordedEvent = { type: "done", messageId: null };
+const done: AiRecordedEvent = {
+  type: "done",
+  kind: "turn",
+  messageId: null,
+};
 
 function firstOfType(
   content: TemplateContent,
   type: string,
 ): { id: string } | undefined {
-  return walkBlocks(content.blocks).find((block) => block.type === type) as
-    { id: string } | undefined;
+  return collectBlockRecords(content.blocks).find(
+    (block) => block.type === type,
+  ) as { id: string } | undefined;
 }
 
 function lastTopLevelId(content: TemplateContent): string | null {
@@ -140,7 +145,7 @@ export const AI_RECORDINGS: AiMockScript = {
   fixFinding: (request) => {
     const target = request.finding.blockId;
     const block = target
-      ? walkBlocks(request.content.blocks).find(
+      ? collectBlockRecords(request.content.blocks).find(
           (candidate) => candidate.id === target,
         )
       : undefined;
@@ -208,10 +213,18 @@ export const AI_RECORDINGS: AiMockScript = {
         ];
   },
   altText: (request) => [
-    { type: "done", alt: "Shop new arrivals".slice(0, request.maxLength) },
+    {
+      type: "done",
+      kind: "alt",
+      alt: "Shop new arrivals".slice(0, request.maxLength),
+    },
   ],
   rewrite: (request) => {
     const html = request.html.replace(/^(<p[^>]*>)/, "$1✨ ");
-    return [text("✨ "), text("Rewritten"), { type: "done", html }];
+    return [
+      text("✨ "),
+      text("Rewritten"),
+      { type: "done", kind: "rewrite", html },
+    ];
   },
 };

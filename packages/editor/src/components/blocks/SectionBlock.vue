@@ -11,7 +11,8 @@ import ParagraphBlock from "./ParagraphBlock.vue";
 import { useI18n } from "../../composables";
 import { resolveBlockComponent } from "../../utils/blockComponentResolver";
 import { canDropInSectionColumn } from "../../utils/sectionColumnDrop";
-import { resolveHero, sectionColumnPercents } from "@templatical/types";
+import { resolveHero } from "@templatical/types/internal";
+import { sectionColumnPercents } from "@templatical/types";
 import type {
   Block,
   CustomBlock as CustomBlockType,

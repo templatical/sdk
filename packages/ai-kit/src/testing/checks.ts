@@ -7,15 +7,15 @@ const KNOWN_CODES = new Set([
   "rate_limited",
   "ai_turn_running",
   "content_too_large",
-  "ai_output_invalid",
+  "invalid_ai_output",
   "ai_provider_error",
   "not_found",
   "block_exists",
   "block_missing",
   "anchor_missing",
   "precondition_failed",
-  "lock_held",
-  "locked_by_others",
+  "block_locked",
+  "template_locked",
   "invalid_operation",
 ]);
 

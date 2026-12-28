@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SocialIconsBlock } from "@templatical/types";
+import type { SocialBlock } from "@templatical/types";
 import { convertSocial } from "../social-mapper";
 import { readGlobalStyle } from "../global-style";
 import type { MapContext } from "../block-mapper";
@@ -29,7 +29,7 @@ describe("convertSocial", () => {
       ctx(),
     )!;
     expect(
-      (result.block as SocialIconsBlock).icons.map((icon) => [
+      (result.block as SocialBlock).icons.map((icon) => [
         icon.platform,
         icon.url,
       ]),
@@ -49,7 +49,7 @@ describe("convertSocial", () => {
       ctx(),
     )!;
     expect(
-      (repeated.block as SocialIconsBlock).icons.map((icon) => [
+      (repeated.block as SocialBlock).icons.map((icon) => [
         icon.platform,
         icon.url,
       ]),
@@ -65,7 +65,7 @@ describe("convertSocial", () => {
       ctx(),
     )!;
     expect(
-      (distinct.block as SocialIconsBlock).icons.map((icon) => icon.url),
+      (distinct.block as SocialBlock).icons.map((icon) => icon.url),
     ).toEqual(["https://tw.test/a", "https://tw.test/b"]);
     expect(distinct.entry.status).toBe("converted");
   });
@@ -80,7 +80,7 @@ describe("convertSocial", () => {
       ctx(),
     )!;
     expect(
-      (result.block as SocialIconsBlock).icons.map((icon) => [
+      (result.block as SocialBlock).icons.map((icon) => [
         icon.platform,
         icon.url,
       ]),
@@ -101,7 +101,7 @@ describe("convertSocial", () => {
       ctx(),
     )!;
     expect(
-      (result.block as SocialIconsBlock).icons.map((icon) => icon.platform),
+      (result.block as SocialBlock).icons.map((icon) => icon.platform),
     ).toEqual(["website"]);
     expect(result.entry.note).toBe(
       'Unrecognised social platform "myspace" mapped to "website". Dropped 1 repeated "website" icon.',
@@ -116,7 +116,7 @@ describe("convertSocial", () => {
       }),
       ctx(),
     )!;
-    expect((result.block as SocialIconsBlock).icons).toHaveLength(1);
+    expect((result.block as SocialBlock).icons).toHaveLength(1);
     expect(result.entry.note).toBe('Dropped 1 repeated "facebook" icon.');
   });
 
@@ -129,7 +129,7 @@ describe("convertSocial", () => {
       }),
       ctx(),
     )!;
-    const block = r.block as SocialIconsBlock;
+    const block = r.block as SocialBlock;
     expect(block.type).toBe("social");
     expect(block.icons.map((i) => [i.platform, i.url])).toEqual([
       ["twitter", "https://tw.test/a"],
@@ -148,7 +148,7 @@ describe("convertSocial", () => {
       }),
       ctx(),
     )!;
-    expect((r.block as SocialIconsBlock).icons.map((i) => i.platform)).toEqual([
+    expect((r.block as SocialBlock).icons.map((i) => i.platform)).toEqual([
       "facebook",
     ]);
   });
@@ -161,7 +161,7 @@ describe("convertSocial", () => {
       }),
       ctx(),
     )!;
-    const block = r.block as SocialIconsBlock;
+    const block = r.block as SocialBlock;
     expect(block.icons[0].platform).toBe("website");
     expect(block.icons[0].url).toBe("https://plus.google.com/PROFILE");
     expect(r.entry.status).toBe("approximated");
@@ -176,7 +176,7 @@ describe("convertSocial", () => {
       }),
       ctx(),
     )!;
-    const block = r.block as SocialIconsBlock;
+    const block = r.block as SocialBlock;
     expect(block.icons.map((icon) => [icon.platform, icon.url])).toEqual([
       ["xing", "https://www.xing.com/pages/a"],
     ]);
@@ -210,7 +210,7 @@ describe("convertSocial", () => {
       }),
       ctx(),
     )!;
-    const ids = (r.block as SocialIconsBlock).icons.map((i) => i.id);
+    const ids = (r.block as SocialBlock).icons.map((i) => i.id);
     expect(ids.filter(Boolean)).toHaveLength(2);
     expect(new Set(ids).size).toBe(2);
   });
@@ -224,7 +224,7 @@ describe("convertSocial", () => {
       }),
       ctx(),
     )!;
-    expect((r.block as SocialIconsBlock).styles.padding).toEqual({
+    expect((r.block as SocialBlock).styles.padding).toEqual({
       top: 9,
       right: 9,
       bottom: 9,
@@ -239,7 +239,7 @@ describe("convertSocial", () => {
       social({ display: "facebook:url", "facebook-href": "https://fb.test" }),
       context,
     )!;
-    expect((result.block as SocialIconsBlock).styles.padding).toEqual({
+    expect((result.block as SocialBlock).styles.padding).toEqual({
       top: 14,
       right: 14,
       bottom: 14,
@@ -257,7 +257,7 @@ describe("convertSocial", () => {
       }),
       ctx(),
     )!;
-    expect((r.block as SocialIconsBlock).iconSize).toBe("medium");
+    expect((r.block as SocialBlock).iconSize).toBe("medium");
     expect(r.entry.status).toBe("converted");
   });
 
@@ -270,7 +270,7 @@ describe("convertSocial", () => {
       }),
       ctx(),
     )!;
-    expect((r.block as SocialIconsBlock).iconSize).toBe("medium");
+    expect((r.block as SocialBlock).iconSize).toBe("medium");
     expect(r.entry.status).toBe("approximated");
     expect(r.entry.note).toContain("35px");
   });
@@ -286,7 +286,7 @@ describe("convertSocial", () => {
       }),
       ctx(),
     )!;
-    expect((r.block as SocialIconsBlock).iconSize).toBe("small");
+    expect((r.block as SocialBlock).iconSize).toBe("small");
     expect(r.entry.status).toBe("converted");
   });
 
@@ -299,7 +299,7 @@ describe("convertSocial", () => {
       }),
       ctx(),
     )!;
-    expect((r.block as SocialIconsBlock).iconStyle).toBe("outlined");
+    expect((r.block as SocialBlock).iconStyle).toBe("outlined");
   });
 
   it("maps Topol's outlinedbw icon set to the outlined style in the dark tone", () => {
@@ -314,8 +314,8 @@ describe("convertSocial", () => {
     // Not "solid": outlinedbw is the outlined set in black and white, and the
     // fallback would import it as filled. Both folder names occur in the
     // reference exports.
-    expect((r.block as SocialIconsBlock).iconStyle).toBe("outlined");
-    expect((r.block as SocialIconsBlock).iconTone).toBe("dark");
+    expect((r.block as SocialBlock).iconStyle).toBe("outlined");
+    expect((r.block as SocialBlock).iconTone).toBe("dark");
   });
 
   it("leaves the style at the factory default for an unrecognised base-url segment", () => {
@@ -327,7 +327,7 @@ describe("convertSocial", () => {
       }),
       ctx(),
     )!;
-    expect((r.block as SocialIconsBlock).iconStyle).toBe("solid");
+    expect((r.block as SocialBlock).iconStyle).toBe("solid");
   });
 
   it("reads alignment", () => {
@@ -339,7 +339,7 @@ describe("convertSocial", () => {
       }),
       ctx(),
     )!;
-    expect((r.block as SocialIconsBlock).align).toBe("left");
+    expect((r.block as SocialBlock).align).toBe("left");
   });
 
   it("returns null when display is empty", () => {

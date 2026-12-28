@@ -26,12 +26,12 @@ Diese Grenzen entfernen nicht erlaubte Werte vor dem Einfügen von HTML ins Canv
 
 Die zwei Ebenen ergänzen sich:
 
-| Quelle eines `javascript:`-Links | `normalizeLinkUrl` | `sanitizeHtml` | `lintLinks` |
-|---|---|---|---|
-| Nutzer tippt im Rich-Text-Link-Dialog | ✅ beim Einfügen blockiert | n/a (erreicht den Inhalt nie) | n/a |
-| Importiertes Beefree- / Unlayer- / HTML- / MJML- / Topol- / Stripo- / Chamaileon- / Easy-Email-Pro-JSON | ❌ umgeht den Dialog | ✅ beim Rendern entfernt | ✅ zeigt dem Autor an |
-| Programmatisches `setContent()` mit fehlerhaftem Anker | ❌ | ✅ beim Rendern entfernt | ✅ zeigt dem Autor an |
-| `button.url`, `image.linkUrl`, `video.url`, `menu.items[].url`, `social.icons[].url` (strukturierte Felder, kein HTML) | ❌ | ❌ Sanitizer bereinigt Live-Rich-Text und Custom-Block-HTML im Canvas, keine strukturierten Felder | ✅ zeigt dem Autor an |
+| Quelle eines `javascript:`-Links                                                                                       | `normalizeLinkUrl`         | `sanitizeHtml`                                                                                     | `lintLinks`           |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------- | --------------------- |
+| Nutzer tippt im Rich-Text-Link-Dialog                                                                                  | ✅ beim Einfügen blockiert | n/a (erreicht den Inhalt nie)                                                                      | n/a                   |
+| Importiertes Beefree- / Unlayer- / HTML- / MJML- / Topol- / Stripo- / Chamaileon- / Easy-Email-Pro-JSON                | ❌ umgeht den Dialog       | ✅ beim Rendern entfernt                                                                           | ✅ zeigt dem Autor an |
+| Programmatisches `setContent()` mit fehlerhaftem Anker                                                                 | ❌                         | ✅ beim Rendern entfernt                                                                           | ✅ zeigt dem Autor an |
+| `button.url`, `image.linkUrl`, `video.url`, `menu.items[].url`, `social.icons[].url` (strukturierte Felder, kein HTML) | ❌                         | ❌ Sanitizer bereinigt Live-Rich-Text und Custom-Block-HTML im Canvas, keine strukturierten Felder | ✅ zeigt dem Autor an |
 
 `lintLinks` ist also das **einzige Authoring-Signal** für unsichere URLs in strukturierten Feldern und der **einzige Feedback-Kanal**, wenn ein entfernter Wert sonst lautlos aus Rich-Text-Importen verschwinden würde.
 
@@ -39,11 +39,11 @@ Die zwei Ebenen ergänzen sich:
 
 `@templatical/types` exportiert die isomorphe URL-Richtlinie des Editors. `SAFE_LINK_SCHEMES` ist das eingefrorene Array `['http', 'https', 'mailto', 'tel', 'ftp', 'ftps', 'sms', 'xmpp', 'cid']`; `DANGEROUS_SCRIPT_SCHEMES` ist das eingefrorene Array `['javascript', 'data', 'vbscript']`.
 
-| Export | Vertrag |
-|---|---|
-| `normalizeUrlForSchemeCheck(value: string): string` | Entfernt Tab, LF und CR an jeder Stelle, dann führende C0-Steuerzeichen und Leerzeichen sowie abschließenden Whitespace vor der Schemaprüfung. |
-| `extractUrlScheme(value: string): string \| null` | Gibt ein kleingeschriebenes Schema zurück oder `null` für eine relative URL oder einen Fragment-Link. |
-| `DATA_IMAGE_SRC_PATTERN` | Matcht nur `data:image/(png\|jpe?g\|gif\|webp\|svg+xml);` am Anfang eines Werts. |
+| Export                                                     | Vertrag                                                                                                                                                                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `normalizeUrlForSchemeCheck(value: string): string`        | Entfernt Tab, LF und CR an jeder Stelle, dann führende C0-Steuerzeichen und Leerzeichen sowie abschließenden Whitespace vor der Schemaprüfung.                                                               |
+| `extractUrlScheme(value: string): string \| null`          | Gibt ein kleingeschriebenes Schema zurück oder `null` für eine relative URL oder einen Fragment-Link.                                                                                                        |
+| `DATA_IMAGE_SRC_PATTERN`                                   | Matcht nur `data:image/(png\|jpe?g\|gif\|webp\|svg+xml);` am Anfang eines Werts.                                                                                                                             |
 | `isSafeHtmlUrl(value: string, attribute: string): boolean` | Erlaubt relative URLs und Fragment-Links sowie die sicheren Link-Schemata. Bild-Daten sind nur erlaubt, wenn `attribute` gleich `src` ist. Die Funktion prüft das Schema, nicht die vollständige URL-Syntax. |
 
 ```ts
@@ -71,29 +71,28 @@ Im Editor lädt das `useTemplateLint`-Composable `@templatical/quality` per dyna
 
 ## Konfiguration
 
-`lintLinks` liest seine Konfiguration unter `LintOptions.links`. Setzen Sie `links: false`, um den gesamten Linter zu deaktivieren, ohne Regeln einzeln aufzählen zu müssen.
+`lintLinks` liest seine Konfiguration unter `LintOptions.link`. Setzen Sie `link: false`, um den gesamten Linter zu deaktivieren, ohne Regeln einzeln aufzählen zu müssen.
 
 ```ts
-interface LinksLintOptions {
-  rules?: Record<string, Severity>;
+interface LinkLintOptions {
   nonProductionHosts?: string[];
 }
 ```
 
-### `links.rules`
+### `rules`
 
 Schweregrad-Override pro Regel für Link-Regeln:
 
 ```ts
 lintLinks(content, {
-  links: { rules: { "link.localhost-or-staging": "error" } },
+  rules: { "link.localhost-or-staging": "error" },
 });
 ```
 
-### `links.nonProductionHosts`
+### `link.nonProductionHosts`
 
 | Standard | `['localhost', '127.0.0.1', '0.0.0.0', '*.local', '*.staging.*', '*.dev.*']` |
-|---|---|
+| -------- | ---------------------------------------------------------------------------- |
 
 Glob-Muster, die gegen den URL-Host abgeglichen werden. `*` matcht eine beliebige Zeichenfolge (auch über `.` hinweg) — `*.staging.*` matcht also `app.staging.example.com` und `*.local` matcht `acme.local` oder `a.b.c.local`. Muster sind verankert; `*.local` matcht damit NICHT `acme.local-tools`. Groß-/Kleinschreibung wird ignoriert.
 
@@ -101,7 +100,7 @@ Glob-Muster, die gegen den URL-Host abgeglichen werden. `*` matcht eine beliebig
 
 ```ts
 lintLinks(content, {
-  links: { nonProductionHosts: [] },
+  link: { nonProductionHosts: [] },
 });
 ```
 
@@ -109,10 +108,10 @@ Oder erweitern / ersetzen Sie mit eigenen Mustern:
 
 ```ts
 lintLinks(content, {
-  links: {
+  link: {
     nonProductionHosts: [
-      "*.preview.*",       // erfasst einen Vendor-Preview-Host
-      "*.internal.acme.io" // erfasst internes Staging
+      "*.preview.*", // erfasst einen Vendor-Preview-Host
+      "*.internal.acme.io", // erfasst internes Staging
     ],
   },
 });

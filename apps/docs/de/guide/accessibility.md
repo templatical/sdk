@@ -71,7 +71,7 @@ Höhenbegrenzungen sind ein **Prozentsatz des Backdrops**, nicht `vh`. Ein Vorfa
 
 ## Chrome vs Canvas
 
-Kopfzeile, Leisten und Dialoge folgen `init({ locale })` und dem UI-Theme (`data-tpl-theme`). Die E-Mail-Leinwand folgt `settings.locale` und `settings.direction` — daraus werden `<html lang>` / `<mjml dir>` beim Export. Ein deutscher Editor, der eine englische Kampagne schreibt, behält englische Countdown-Beschriftungen und `lang="en"` auf der Leinwand.
+Kopfzeile, Leisten und Dialoge folgen `init({ uiLocale })` und dem UI-Theme (`data-tpl-theme`). Die E-Mail-Leinwand folgt `settings.locale` und `settings.direction` — daraus werden `<html lang>` / `<mjml dir>` beim Export. Ein deutscher Editor, der eine englische Kampagne schreibt, behält englische Countdown-Beschriftungen und `lang="en"` auf der Leinwand.
 
 Verschachteltes Block-Chrome (Aktionsleiste an einem Sektionskind) nutzt `--tpl-chrome-*`-Tokens, damit eine dunkle UI nicht die erzwungene helle Canvas-Farbe erbt.
 

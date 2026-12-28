@@ -298,7 +298,7 @@ describe("WrapperBlock hero box", () => {
         naturalWidth: 1200,
         naturalHeight: 800,
       },
-      hero: { height: "image", verticalAlign: "middle" },
+      hero: { height: "image", verticalAlign: "center" },
     });
     const content = createDefaultTemplateContent();
     content.blocks = [hero];

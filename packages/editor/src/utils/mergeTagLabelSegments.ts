@@ -1,13 +1,15 @@
 import {
   getLogicMergeTagKeyword,
   getMergeTagLabel,
-  getMergeTagSample,
   isLogicMergeTagValue,
   isMergeTagValue,
-  scanCombinedSyntaxMatches,
   type MergeTag,
   type SyntaxPreset,
 } from "@templatical/types";
+import {
+  getMergeTagSample,
+  scanCombinedSyntaxMatches,
+} from "@templatical/types/internal";
 
 /** A run of a field value: plain text, or a resolved merge-tag label. */
 export interface MergeTagLabelSegment {

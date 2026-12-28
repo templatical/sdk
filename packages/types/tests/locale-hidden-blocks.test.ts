@@ -87,6 +87,7 @@ describe("localeHiddenBlocks", () => {
 
 describe("hiding a layout's slot", () => {
   const layout = {
+    schemaVersion: 1,
     blocks: [
       { id: "logo", type: "title", content: "Brand" },
       {

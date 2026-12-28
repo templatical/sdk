@@ -95,10 +95,10 @@ Diagnosing an existing integration runs the same steps backwards: it reads your 
 
 ### Upgrade to a newer release
 
-Ask it to "upgrade Templatical", or to move you from your installed version to the latest. Before 1.0 a minor release can remove an export, rename an option or change a default, so the skill works from the changelog, not from memory. It:
+Ask it to "upgrade Templatical", or to move you from your installed version to the latest. Below 1.0 a minor release can remove an export, rename an option or change a default; from 1.0 only a major release breaks (see the [versioning policy](/guide/versioning)), and a range that crosses 1.0 applies each rule to its own side. The skill works from the changelog, not from memory. It:
 
 1. **Resolves both versions**: the installed one from your lockfile, and the target from the docs site's `llms-meta.json` or the version you name.
-2. **Reads every [changelog](/changelog) entry in between** and searches your code for each export, `init()` option and type the entry names.
+2. **Reads every changelog entry in between** from `https://docs.templatical.com/changelog.json`, which holds every release, and searches your code for each export, `init()` option and type the entry names. A move from 0.x to 1.x reads [Migrating from 0.x](/guide/migrating-to-1) first.
 3. **Proposes the change and waits**: one install command that moves every `@templatical/*` package to the same version, and each code change quoted from its changelog entry.
 4. **Checks the result** with your own typecheck and build, `template-tools validate` on one of your stored templates, and your dev server.
 5. **Reports** each entry as applied, not applicable, or needing your decision.

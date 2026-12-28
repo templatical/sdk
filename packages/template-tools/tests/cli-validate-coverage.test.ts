@@ -36,7 +36,7 @@ beforeEach(() => {
     diagnostics.push(String(text));
     return true;
   });
-  vi.mocked(validateTemplate).mockReturnValue({ valid: true, errors: [] });
+  vi.mocked(validateTemplate).mockReturnValue({ valid: true, issues: [] });
   vi.mocked(runQualityLint).mockReturnValue({ issues: [] });
 });
 
@@ -49,7 +49,14 @@ describe("validate command output paths", () => {
   it("prints structural errors in human output", async () => {
     vi.mocked(validateTemplate).mockReturnValue({
       valid: false,
-      errors: ["blocks[0] is invalid"],
+      issues: [
+        {
+          ruleId: "schema.type",
+          severity: "error",
+          message: "blocks[0] is invalid",
+          path: "/blocks/0",
+        },
+      ],
     });
     expect(await runValidate(parseArgs(["validate", file]))).toBe(1);
     expect(output.join("")).toBe(
@@ -90,7 +97,7 @@ describe("validate command output paths", () => {
       validationLevel: "soft",
     });
     expect(lintCompiledHtml).toHaveBeenCalledWith("é");
-    expect(JSON.parse(output.join(""))).toMatchObject({
+    expect(JSON.parse(output.join("")).data).toMatchObject({
       valid: true,
       htmlBytes: 2,
       issues: [{ ruleId: "compat.gmail-clipping", severity: "warning" }],

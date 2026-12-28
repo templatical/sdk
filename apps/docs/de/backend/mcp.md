@@ -31,7 +31,7 @@ claude mcp add --transport http templatical http://127.0.0.1:3333/mcp
 | `list_templates` | keine | `id`, `name` und `updatedAt` jedes Templates, das zuletzt geänderte zuerst. |
 | `get_template` | `templateId` | Das Template: `id`, `name`, `updatedAt` und `content`. |
 | `apply_operations` | `templateId`, `operations` (1–100), optional `baseUpdatedAt` | `id` und neues `updatedAt` des gespeicherten Templates. |
-| `validate_template` | `content` | `valid`, strukturelle `errors` und Qualitäts-`issues` aus `@templatical/quality`. |
+| `validate_template` | `content` | `valid` und `issues` (strukturelle zuerst, dann Qualitäts-Lint). Jeder Befund ist `{ ruleId, severity, message, path?, blockId? }`, plus die Lint-Felder. `valid` ist falsch, wenn ein Befund `severity: "error"` hat, strukturell oder Lint. |
 | `render_template` | `templateId` | Das gespeicherte Template als `mjml`. |
 
 Die Ressource `templatical://schema/template-content` ist das JSON-Schema, gegen das Template-Inhalte validiert werden, dasselbe, das `@templatical/template-tools` als `schema` exportiert. Ein Agent liest es, bevor er einen Block für `addBlock` baut.
@@ -42,8 +42,9 @@ Jedes Tool antwortet mit einem JSON-Textelement. Eine Ablehnung setzt `isError: 
 | --- | --- | --- |
 | `template_missing` | Kein Template hat diese ID. | `list_templates` aufrufen. |
 | `stale` | `baseUpdatedAt` weicht vom gespeicherten `updatedAt` ab, das die Antwort mitliefert. | Template neu lesen und den Batch neu bauen. |
-| `invalid_template` | Der Batch hinterlässt mehr Validierungsfehler, als das Template hatte: Ein gültiges Template muss gültig bleiben, eines mit Fehlern darf keine Fehler hinzugewinnen. `errors` nennt die Fehler des Ergebnisses. | Operationen korrigieren. |
-| Ein [Operationsfehler](/de/api/operations) | Die Engine hat eine Operation abgelehnt: `precondition_failed`, `block_missing`, `anchor_missing`, `block_exists`, `lock_held`, `locked_by_others` oder `invalid_operation`, mit `opIndex` und, wo zutreffend, `blockId`. | Template neu lesen oder die Operation bei `opIndex` korrigieren. |
+| `lint_failed` | `validate_template` konnte die Qualitätsprüfung nicht abschließen; `message` nennt den Grund. Das Template wurde nur strukturell geprüft. | Die Meldung weitergeben; das Template nicht als gültig behandeln. |
+| `invalid_template` | Der Batch hinterlässt mehr strukturelle Befunde mit `severity: "error"`, als das Template hatte: Ein gültiges Template muss gültig bleiben, eines mit Fehlern darf keine Fehler hinzugewinnen. `issues` nennt diese strukturellen Befunde mit `severity: "error"` des Ergebnisses. | Operationen korrigieren. |
+| Ein [Operationsfehler](/de/api/operations) | Die Engine hat eine Operation abgelehnt: `precondition_failed`, `block_missing`, `anchor_missing`, `block_exists`, `block_locked`, `template_locked` oder `invalid_operation`, mit `opIndex` und, wo zutreffend, `blockId`. | Template neu lesen oder die Operation bei `opIndex` korrigieren. |
 
 Ein abgelehnter Batch speichert nichts.
 
@@ -77,7 +78,7 @@ const actor: CollaborationActor = {
 };
 ```
 
-Jeder geöffnete Editor wendet den Batch sofort an, zeigt „Claude for Ada changed 3 blocks“ und umrandet die geänderten Blöcke 2 Sekunden lang. Senden Sie denselben `actor` mit, wenn ein Editor über `operationsAfter` aufholt. Ein Agent hält keine Sperren; übergeben Sie `applyOperations` die nicht abgelaufenen Sperren mit `session: null`. Eine Änderung an einem Block, den jemand bearbeitet, wird dann mit `lock_held` abgelehnt, ein `setContent` oder `setDefaultLocale`, während jemand eine Sperre hält, mit `locked_by_others`.
+Jeder geöffnete Editor wendet den Batch sofort an, zeigt „Claude for Ada changed 3 blocks“ und umrandet die geänderten Blöcke 2 Sekunden lang. Senden Sie denselben `actor` mit, wenn ein Editor über `operationsAfter` aufholt. Ein Agent hält keine Sperren; übergeben Sie `applyOperations` die nicht abgelaufenen Sperren mit `session: null`. Eine Änderung an einem Block, den jemand bearbeitet, wird dann mit `block_locked` abgelehnt, ein `setContent` oder `setDefaultLocale`, während jemand eine Sperre hält, mit `template_locked`.
 
 ## Authentifizierung und Mandanten
 

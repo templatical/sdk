@@ -5,7 +5,8 @@ import {
   isImage,
   isMenu,
   isParagraph,
-  isSocialIcons,
+  isSocial,
+  isTable,
   isTitle,
   isVideo,
 } from "@templatical/types";
@@ -28,7 +29,8 @@ export interface UrlOccurrence {
  *
  * Sources covered:
  *  - anchor      — `<a href>` inside `title.content`, `paragraph.content`,
- *                  `html.content` (parsed via extractAnchors)
+ *                  `html.content` and each table cell's `content` (parsed
+ *                  via extractAnchors)
  *  - button      — `button.url`
  *  - image-link  — `image.linkUrl` (only when present + non-empty)
  *  - video       — `video.url`
@@ -49,6 +51,23 @@ export function walkUrls(content: TemplateContent): UrlOccurrence[] {
           source: "anchor",
           label: anchor.text,
         });
+      }
+      return;
+    }
+
+    if (isTable(block)) {
+      for (const row of Array.isArray(block.rows) ? block.rows : []) {
+        for (const cell of Array.isArray(row?.cells) ? row.cells : []) {
+          if (typeof cell?.content !== "string") continue;
+          for (const anchor of extractAnchors(cell.content)) {
+            occurrences.push({
+              url: anchor.href,
+              blockId: block.id,
+              source: "anchor",
+              label: anchor.text,
+            });
+          }
+        }
       }
       return;
     }
@@ -97,7 +116,7 @@ export function walkUrls(content: TemplateContent): UrlOccurrence[] {
       return;
     }
 
-    if (isSocialIcons(block)) {
+    if (isSocial(block)) {
       for (const icon of block.icons) {
         occurrences.push({
           url: icon.url,

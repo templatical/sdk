@@ -51,6 +51,83 @@ describe("useCollaboration when things go wrong", () => {
     vi.useRealTimers();
   });
 
+  it("stamps a migrated document in the fake backend before applying a current batch", () => {
+    server.content = {
+      schemaVersion: 0,
+      blocks: [],
+      settings: {},
+    } as TemplateContent;
+    server.pushAs(AGENT, [
+      {
+        op: "addBlock",
+        block: {
+          id: "tb-current",
+          type: "table",
+          rows: [{ id: "r1", cells: [{ id: "c1", content: "A &amp; B" }] }],
+        } as Block,
+        parent: null,
+        after: null,
+      },
+    ]);
+
+    expect(server.content.schemaVersion).toBe(1);
+    expect(server.content.blocks[0]).toMatchObject({
+      rows: [{ cells: [{ content: "A &amp; B" }] }],
+    });
+  });
+
+  it("reloads on a newer remote batch without applying its operations", async () => {
+    const loadTemplate = vi.fn(async () => server.template());
+    const a = await openClient(server, "Ada", { loadTemplate });
+    const entry = server.pushAs(AGENT, [
+      { op: "updateBlock", blockId: "t1", set: { content: "from server" } },
+    ]);
+    entry.schemaVersion = 2;
+
+    server.deliverAll();
+    await settle();
+
+    expect(loadTemplate).toHaveBeenCalledTimes(1);
+    expect(a.collaboration.revision.value).toBe(1);
+    expect(text(a.editor.content.value)).toBe("from server");
+    expect(a.remote).toEqual([]);
+  });
+
+  it("applies an older remote block payload through the migration steps", async () => {
+    const loadTemplate = vi.fn(async () => server.template());
+    const a = await openClient(server, "Ada", { loadTemplate });
+    const grace = await openClient(server, "Grace");
+    await grace.provider.submit(server.templateId, {
+      batchId: "old-table",
+      baseRevision: 0,
+      schemaVersion: 0,
+      origin: "edit",
+      ops: [
+        {
+          op: "addBlock",
+          block: {
+            id: "old-table",
+            type: "table",
+            rows: [{ id: "r1", cells: [{ id: "c1", content: "A & B" }] }],
+          } as Block,
+          parent: null,
+          after: null,
+        },
+      ],
+    });
+
+    server.deliverAll();
+    await settle();
+
+    expect(loadTemplate).not.toHaveBeenCalled();
+    expect(a.collaboration.revision.value).toBe(1);
+    expect(
+      a.editor.content.value.blocks.find((block) => block.id === "old-table"),
+    ).toMatchObject({
+      rows: [{ cells: [{ content: "A &amp; B" }] }],
+    });
+  });
+
   describe("an AI batch that cannot be applied", () => {
     it("refuses a turn before a template is open without changing content or history", async () => {
       const a = await openClient(server, "Ada", { load: false });
@@ -118,10 +195,10 @@ describe("useCollaboration when things go wrong", () => {
       async (status) => {
         const a = await openClient(server, "Ada");
         const submit = vi.spyOn(a.provider, "submit");
-        const failure = new SdkError("Try again.", status);
+        const failure = new SdkError("Try again.", { statusCode: status });
         server.failNextSubmit = failure;
 
-        a.editor.removeBlock("d1");
+        a.editor.deleteBlock("d1");
         const settled = a.collaboration.settle();
         await expect(settled).rejects.toBe(failure);
         expect(server.revision).toBe(0);
@@ -140,6 +217,25 @@ describe("useCollaboration when things go wrong", () => {
       },
     );
 
+    it.each(["block_locked", "template_locked"] as const)(
+      "drops a batch refused with %s and never resends it",
+      async (code) => {
+        const a = await openClient(server, "Ada");
+        const submit = vi.spyOn(a.provider, "submit");
+        server.failNextSubmit = new CollaborationConflict("Locked.", { code });
+
+        a.editor.deleteBlock("d1");
+        await settle();
+        await vi.advanceTimersByTimeAsync(60_000);
+        await settle();
+
+        expect(submit).toHaveBeenCalledTimes(1);
+        expect(server.revision).toBe(0);
+        expect(ids(a.editor.content.value)).toEqual(["t1", "s1", "d1"]);
+        expect(a.notices).toEqual([{ type: "editRefused", code }]);
+      },
+    );
+
     it("keeps retrying a batch that fails in transit, backing off to every 30 s", async () => {
       const a = await openClient(server, "Ada");
       const submit = a.provider.submit.bind(a.provider);
@@ -154,7 +250,7 @@ describe("useCollaboration when things go wrong", () => {
         },
       );
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       for (const wait of [1000, 2000, 5000, 10_000, 30_000, 30_000]) {
         await vi.advanceTimersByTimeAsync(wait);
@@ -171,7 +267,7 @@ describe("useCollaboration when things go wrong", () => {
       const a = await openClient(server, "Ada");
       vi.spyOn(a.provider, "submit").mockRejectedValueOnce("socket closed");
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       const settled = a.collaboration.settle();
 
       await expect(settled).rejects.toThrow(new Error("socket closed"));
@@ -183,10 +279,10 @@ describe("useCollaboration when things go wrong", () => {
     it("drops a batch refused with a status that isn't worth retrying, reports it and re-syncs", async () => {
       const a = await openClient(server, "Ada");
       const operationsAfter = vi.spyOn(a.provider, "operationsAfter");
-      const forbidden = new SdkError("Read-only.", 403);
+      const forbidden = new SdkError("Read-only.", { statusCode: 403 });
       server.failNextSubmit = forbidden;
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       await vi.advanceTimersByTimeAsync(30_000);
 
@@ -206,7 +302,7 @@ describe("useCollaboration when things go wrong", () => {
         code: "content_too_large",
       });
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       a.scope.stop();
       release();
@@ -220,7 +316,7 @@ describe("useCollaboration when things go wrong", () => {
       const a = await openClient(server, "Ada");
       server.failNextSubmit = new TypeError("Failed to fetch");
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       a.scope.stop();
       await vi.advanceTimersByTimeAsync(60_000);
@@ -241,14 +337,14 @@ describe("useCollaboration when things go wrong", () => {
       ada.editor.selectBlock("d1");
       await settle(); // Grace hasn't heard about the lock
 
-      grace.editor.removeBlock("d1");
+      grace.editor.deleteBlock("d1");
       await settle();
       const refused = {
         notices: [...grace.notices],
         ids: ids(grace.editor.content.value),
       };
 
-      ada.editor.removeBlock("d1");
+      ada.editor.deleteBlock("d1");
       await settle();
       server.deliverAll();
       await settle();
@@ -283,7 +379,7 @@ describe("useCollaboration when things go wrong", () => {
 
     const refusedByAda = {
       type: "editRefused",
-      code: "lock_held",
+      code: "block_locked",
       holder: expect.objectContaining({ name: "Ada" }),
     };
 
@@ -415,7 +511,7 @@ describe("useCollaboration when things go wrong", () => {
 
       expect(a.editor.content.value).toEqual(BASE);
       expect(a.notices).toEqual([
-        { type: "editRefused", code: "locked_by_others" },
+        { type: "editRefused", code: "template_locked" },
       ]);
       expect(a.errors.map((error) => error.message)).toEqual([
         "[Templatical] Collaboration: a change couldn't be expressed as block operations, so the whole content was sent.",
@@ -435,11 +531,11 @@ describe("useCollaboration when things go wrong", () => {
       const b = await openClient(server, "Grace");
       const { release } = gateSubmit(a.provider);
 
-      a.editor.removeBlock("t1"); // in flight
+      a.editor.deleteBlock("t1"); // in flight
       await settle();
       a.editor.updateBlock("p1", { content: "Mine" } as Partial<Block>);
       a.collaboration.flush(); // queued behind it
-      b.editor.removeBlock("s1");
+      b.editor.deleteBlock("s1");
       await settle();
       server.deliver(a.collaboration.sessionId);
       await settle();
@@ -487,7 +583,7 @@ describe("useCollaboration when things go wrong", () => {
       a.editor.updateBlock("p1", { content: "Mine" } as Partial<Block>);
       a.collaboration.flush();
       await settle();
-      b.editor.removeBlock("s1");
+      b.editor.deleteBlock("s1");
       await settle();
       server.deliver(a.collaboration.sessionId);
       await settle();
@@ -509,7 +605,7 @@ describe("useCollaboration when things go wrong", () => {
     it("drops an undo step not sent yet that the other batch made impossible", async () => {
       const a = await openClient(server, "Ada");
       const b = await openClient(server, "Grace");
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       server.deliverAll();
       await settle();
@@ -520,7 +616,7 @@ describe("useCollaboration when things go wrong", () => {
       await settle();
       a.collaboration.undo(); // queued behind it
       expect(a.collaboration.canRedo.value).toBe(true);
-      b.editor.removeBlock("s1");
+      b.editor.deleteBlock("s1");
       await settle();
       server.deliver(a.collaboration.sessionId);
       await settle();
@@ -547,7 +643,7 @@ describe("useCollaboration when things go wrong", () => {
       const a = await openClient(server, "Ada");
       const { release, spy } = gateSubmit(a.provider, { answerLate: true });
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
       a.handlers().onBatch(safeClone(server.log[0]));
       await settle();
@@ -555,7 +651,7 @@ describe("useCollaboration when things go wrong", () => {
 
       release();
       await settle();
-      a.editor.removeBlock("t1");
+      a.editor.deleteBlock("t1");
       await settle();
 
       expect(a.collaboration.revision.value).toBe(2);
@@ -574,9 +670,9 @@ describe("useCollaboration when things go wrong", () => {
         resync: true,
       });
 
-      a.editor.removeBlock("d1");
+      a.editor.deleteBlock("d1");
       await settle();
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await settle();
       expect(loadTemplate).toHaveBeenCalledTimes(1);
       expect(a.collaboration.revision.value).toBe(1);
@@ -599,10 +695,10 @@ describe("useCollaboration when things go wrong", () => {
         resync: true,
       });
 
-      b.editor.removeBlock("d1"); // revision 1, never delivered to a
+      b.editor.deleteBlock("d1"); // revision 1, never delivered to a
       await settle();
       server.queueFor(a.collaboration.sessionId).splice(0);
-      a.editor.removeBlock("t1"); // revision 2, waits on 1
+      a.editor.deleteBlock("t1"); // revision 2, waits on 1
       await settle();
       expect(a.collaboration.revision.value).toBe(0);
 
@@ -626,11 +722,11 @@ describe("useCollaboration when things go wrong", () => {
         resync: true,
       });
 
-      b.editor.removeBlock("d1"); // revision 1, never delivered to a
+      b.editor.deleteBlock("d1"); // revision 1, never delivered to a
       await settle();
       server.queueFor(a.collaboration.sessionId).splice(0);
       snapshot = server.template(); // the copy a reload will get: revision 1
-      a.editor.removeBlock("t1"); // revision 2, waits on 1
+      a.editor.deleteBlock("t1"); // revision 2, waits on 1
       await settle();
 
       await vi.advanceTimersByTimeAsync(COLLABORATION_GAP_TIMEOUT_MS);
@@ -652,12 +748,12 @@ describe("useCollaboration when things go wrong", () => {
       server.pushAs(AGENT, [{ op: "deleteBlock", blockId: "d1" }]);
       server.queueFor(a.collaboration.sessionId).splice(0);
 
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await settle();
       expect(a.errors).toEqual([timeout]);
       expect(a.collaboration.revision.value).toBe(0);
 
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await settle();
       expect(a.collaboration.revision.value).toBe(1);
       expect(ids(a.editor.content.value)).toEqual(["t1", "s1"]);
@@ -675,7 +771,7 @@ describe("useCollaboration when things go wrong", () => {
         resync: true,
       });
 
-      a.handlers().onResync(4);
+      a.handlers().onResync({ revision: 4 });
       await settle();
 
       expect(a.errors).toEqual([unavailable]);
@@ -687,7 +783,7 @@ describe("useCollaboration when things go wrong", () => {
       const a = await openClient(server, "Ada");
       vi.spyOn(a.provider, "operationsAfter").mockRejectedValueOnce("offline");
 
-      a.handlers().onResync(1);
+      a.handlers().onResync({ revision: 1 });
       await settle();
 
       expect(a.errors).toHaveLength(1);
@@ -714,7 +810,7 @@ describe("useCollaboration when things go wrong", () => {
         settings: { ...server.content.settings, width: 640 },
       };
 
-      a.handlers().onResync(2);
+      a.handlers().onResync({ revision: 2 });
       await settle();
 
       expect(a.collaboration.revision.value).toBe(1);
@@ -729,6 +825,8 @@ describe("useCollaboration when things go wrong", () => {
       a.handlers().onBatch({
         revision: 1,
         batchId: "broken",
+        schemaVersion: 1,
+        origin: "edit",
         actor: AGENT,
         ops: [{ op: "updateBlock", blockId: "x9", set: { content: "?" } }],
       });

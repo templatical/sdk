@@ -3,6 +3,7 @@ import {
   parseBorderShorthand,
   colorFromPaint,
   imageFromPaint,
+  isTransparentColor,
   parseColor,
   parsePaddingShorthand,
   parsePxValue,
@@ -17,6 +18,12 @@ import type { ReadBackgroundImage } from "../css";
 import { expectLinear } from "./expectLinear";
 
 describe("parseColor", () => {
+  it("treats alpha rounded to zero as transparent", () => {
+    expect(isTransparentColor("rgba(255,0,0,0.0004)")).toBe(true);
+  });
+  it("uses the canonical colour contract", () => {
+    expect(parseColor("rebeccapurple")).toBe("#663399");
+  });
   it("normalizes 6-digit hex", () => {
     expect(parseColor("#E5FBF6")).toBe("#e5fbf6");
   });
@@ -660,6 +667,13 @@ describe("readCssBackground position overrides and the position note", () => {
 });
 
 describe("parseBorderShorthand", () => {
+  it("retains unknown border paint as an undrawn-independent width", () => {
+    expect(parseBorderShorthand("1px solid unknown")).toEqual({
+      width: 1,
+      style: "solid",
+      color: "",
+    });
+  });
   it("keeps a spaced colour function together", () => {
     expect(parseBorderShorthand("2px  solid\trgba(0, 0, 255, 0.4)")).toEqual({
       width: 2,

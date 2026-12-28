@@ -8,9 +8,11 @@ import {
 
 describe("testing contract checks", () => {
   it("describes SDK, standard and non-Error rejections exactly", () => {
-    expect(describeError(new SdkError("Try later.", 429, "rate_limited"))).toBe(
-      "SdkError rate_limited 429: Try later.",
-    );
+    expect(
+      describeError(
+        new SdkError("Try later.", { statusCode: 429, code: "rate_limited" }),
+      ),
+    ).toBe("SdkError rate_limited 429: Try later.");
     expect(describeError(new SdkError("Missing metadata."))).toBe(
       "SdkError (no code) : Missing metadata.",
     );
@@ -23,9 +25,11 @@ describe("testing contract checks", () => {
 
   it("accepts AbortErrors and known SDK codes and explains other rejections", () => {
     expect(errorProblem(new DOMException("Stopped.", "AbortError"))).toBe(null);
-    expect(errorProblem(new SdkError("Try later.", 429, "rate_limited"))).toBe(
-      null,
-    );
+    expect(
+      errorProblem(
+        new SdkError("Try later.", { statusCode: 429, code: "rate_limited" }),
+      ),
+    ).toBe(null);
     expect(errorProblem(new Error("offline"))).toBe(
       "not an SdkError: Error: offline",
     );
@@ -33,9 +37,11 @@ describe("testing contract checks", () => {
     expect(errorProblem(new SdkError("Missing metadata."))).toBe(
       "unknown code: SdkError (no code) : Missing metadata.",
     );
-    expect(errorProblem(new SdkError("Unknown.", 502, "made_up"))).toBe(
-      "unknown code: SdkError made_up 502: Unknown.",
-    );
+    expect(
+      errorProblem(
+        new SdkError("Unknown.", { statusCode: 502, code: "made_up" }),
+      ),
+    ).toBe("unknown code: SdkError made_up 502: Unknown.");
   });
 
   it("accepts valid messages and reports malformed message and batch fields", () => {

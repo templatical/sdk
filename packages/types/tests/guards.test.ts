@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
     isButton,
     isCountdown,
-    isCustomBlock,
+    isCustom,
     isDivider,
     isHtml,
     isImage,
     isMenu,
     isSection,
     isSlot,
-    isSocialIcons,
+    isSocial,
     isSpacer,
     isTable,
     isTitle,
@@ -24,7 +24,7 @@ import {
     createSectionBlock,
     createSlotBlock,
     createVideoBlock,
-    createSocialIconsBlock,
+    createSocialBlock,
     createSpacerBlock,
     createHtmlBlock,
     createMenuBlock,
@@ -74,9 +74,9 @@ describe('type guards', () => {
         expect(isVideo(block)).toBe(true);
     });
 
-    it('isSocialIcons returns true for social blocks', () => {
-        const block = createSocialIconsBlock();
-        expect(isSocialIcons(block)).toBe(true);
+    it('isSocial returns true for social blocks', () => {
+        const block = createSocialBlock();
+        expect(isSocial(block)).toBe(true);
     });
 
     it('isSpacer returns true for spacer blocks', () => {
@@ -104,7 +104,7 @@ describe('type guards', () => {
         expect(isCountdown(block)).toBe(true);
     });
 
-    it('isCustomBlock returns true for custom blocks', () => {
+    it('isCustom returns true for custom blocks', () => {
         const block = {
             id: '1',
             type: 'custom' as const,
@@ -112,7 +112,7 @@ describe('type guards', () => {
             fieldValues: {},
             styles: { padding: { top: 0, right: 0, bottom: 0, left: 0 } },
         };
-        expect(isCustomBlock(block)).toBe(true);
+        expect(isCustom(block)).toBe(true);
         expect(isTitle(block)).toBe(false);
     });
 });
@@ -142,8 +142,8 @@ describe('type guards return false for wrong block types', () => {
         expect(isVideo(createImageBlock())).toBe(false);
     });
 
-    it('isSocialIcons returns false for menu block', () => {
-        expect(isSocialIcons(createMenuBlock())).toBe(false);
+    it('isSocial returns false for menu block', () => {
+        expect(isSocial(createMenuBlock())).toBe(false);
     });
 
     it('isSpacer returns false for divider block', () => {
@@ -166,8 +166,8 @@ describe('type guards return false for wrong block types', () => {
         expect(isCountdown(createParagraphBlock())).toBe(false);
     });
 
-    it('isCustomBlock returns false for title block', () => {
-        expect(isCustomBlock(createTitleBlock())).toBe(false);
+    it('isCustom returns false for title block', () => {
+        expect(isCustom(createTitleBlock())).toBe(false);
     });
 
     it('isSection returns false for paragraph block', () => {

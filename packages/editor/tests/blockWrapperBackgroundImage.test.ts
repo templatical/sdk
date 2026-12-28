@@ -165,7 +165,7 @@ describe("BlockWrapper hero box", () => {
         naturalWidth: 1200,
         naturalHeight: 800,
       },
-      hero: { height: "image", verticalAlign: "middle" },
+      hero: { height: "image", verticalAlign: "center" },
       wrapper: { padding: { top: 0, right: 20, bottom: 0, left: 20 } },
     });
     const content = createDefaultTemplateContent();
@@ -198,7 +198,7 @@ it.each(["width", "padding", "width with layout"])(
         naturalWidth: 1200,
         naturalHeight: 800,
       },
-      hero: { height: "image", verticalAlign: "middle" },
+      hero: { height: "image", verticalAlign: "center" },
       ...(kind === "padding"
         ? {
             wrapper: { padding: { top: 0, right: 0, bottom: 0, left: 0 } },

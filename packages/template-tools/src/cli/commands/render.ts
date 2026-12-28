@@ -3,8 +3,9 @@ import { dirname } from "node:path";
 import { renderToMjml } from "@templatical/renderer";
 import type { TemplateContent } from "@templatical/types";
 import { flagValue, type ParsedArgs } from "../args";
-import { emit, note } from "../output";
+import { emitResult, note } from "../output";
 import {
+  currentTemplate,
   EXIT,
   InvalidTemplateError,
   readTemplateFile,
@@ -13,6 +14,7 @@ import {
 } from "../io";
 import { requireMjml } from "../mjml";
 import { validateTemplate } from "../../index";
+import { readAtCurrentVersion } from "../../current-version";
 import { customBlockRenderOptions, readDefinitions } from "../definitions";
 
 const FORMATS = new Set(["mjml", "html"]);
@@ -32,20 +34,21 @@ export async function runRender(args: ParsedArgs): Promise<number> {
 
   const cwd = flagValue(args, "cwd") ?? process.cwd();
   const definitions = readDefinitions(args, cwd);
-  const data = readTemplateFile(file, cwd);
+  const { data } = readAtCurrentVersion(readTemplateFile(file, cwd));
 
   // A structurally invalid template must fail with the error list (exit 1),
   // not surface as a renderer-internals crash (exit 2) — edit.ts validates
   // for the same reason before it writes.
-  const { valid, errors } = validateTemplate(data, definitions);
-  if (!valid) {
+  const structural = validateTemplate(data, { definitions });
+  if (!structural.valid) {
+    const messages = structural.issues.map((item) => item.message);
     throw new InvalidTemplateError(
-      `${file} is not structurally valid (${errors.length} error(s)).`,
-      errors,
+      `${file} is not structurally valid (${messages.length} error(s)).`,
+      messages,
     );
   }
 
-  const content = data as TemplateContent;
+  const content = currentTemplate(data, file) as TemplateContent;
   const mjml = await renderToMjml(content, {
     locale,
     ...customBlockRenderOptions(definitions),
@@ -65,9 +68,10 @@ export async function runRender(args: ParsedArgs): Promise<number> {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, output, "utf8");
     note(`Wrote ${path}`);
+    emitResult({ format, file: path }, () => undefined);
     return EXIT.ok;
   }
 
-  emit({ format, output }, () => output);
+  emitResult({ format, output }, () => output);
   return EXIT.ok;
 }

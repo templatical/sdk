@@ -5,9 +5,11 @@
     "outDir": "./dist",
     "jsx": "preserve",
     "paths": {
+      "@templatical/types/internal": ["../types/src/internal.ts"],
       "@templatical/types": ["../types/src/index.ts"],
       "@templatical/core": ["../core/src/index.ts"],
       "@templatical/media-library": ["../media-library/src/index.ts"],
+      "@templatical/quality/internal": ["../quality/src/internal.ts"],
       "@templatical/quality": ["../quality/src/index.ts"]
     }
   },

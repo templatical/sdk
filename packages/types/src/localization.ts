@@ -225,18 +225,33 @@ export function isStructuralLocalePath(
     return true;
   const depth = elementPath.split(".").length;
   if (segments[depth] === "id") return true;
+  // A cell's span is the table's shape: every language shares it.
+  if (block.type === "table" && depth === 4 && segments[4] === "colSpan")
+    return true;
   if (segments.length !== depth) return false;
   const before = readPath(block, elementPath);
   if (!isRecord(before) || !isRecord(value) || before.id !== value.id)
     return true;
+  if (block.type === "table" && depth === 4)
+    return storedSpan(before) !== storedSpan(value);
   if (block.type === "table" && depth === 2) {
-    const ids = (cells: unknown) =>
+    const shape = (cells: unknown) =>
       Array.isArray(cells)
-        ? cells.map((cell) => (isRecord(cell) ? cell.id : undefined))
+        ? cells.map((cell) =>
+            isRecord(cell) ? [cell.id, storedSpan(cell)] : undefined,
+          )
         : null;
-    return !deepEqual(ids(before.cells), ids(value.cells));
+    return !deepEqual(shape(before.cells), shape(value.cells));
   }
   return false;
+}
+
+/** A stored cell's `colSpan`, read as `cellColSpan` reads it (table.ts). */
+function storedSpan(cell: Json): number {
+  const span = cell.colSpan;
+  return typeof span === "number" && Number.isInteger(span) && span >= 2
+    ? Math.min(span, 1000)
+    : 1;
 }
 
 /** Remove unresolved settings layer paths and empty localization members. Pure. */
@@ -247,7 +262,11 @@ export function pruneSettingsLocaleOrphans(
 }
 
 /** Write at a field path; returns false when the path's parent doesn't resolve. */
-export function writePath(target: Json, path: string, value: unknown): boolean {
+export function writePath(
+  target: Record<string, unknown>,
+  path: string,
+  value: unknown,
+): boolean {
   if (!isSafePath(path)) return false;
   const segments = path.split(".");
   const last = segments.pop()!;
@@ -338,16 +357,21 @@ export function translatableFields(
   );
 }
 
+/** Is `path` an instance of `pattern`, where `*` matches one segment? */
+export function matchesPathPattern(pattern: string, path: string): boolean {
+  const want = pattern.split(".");
+  const have = path.split(".");
+  return (
+    want.length === have.length &&
+    want.every((segment, i) => segment === "*" || segment === have[i])
+  );
+}
+
 /** Is `path` an instance of one of the block type's text patterns? */
 export function isTranslatablePath(blockType: string, path: string): boolean {
-  return (TRANSLATABLE_FIELDS[blockType] ?? []).some((pattern) => {
-    const want = pattern.split(".");
-    const have = path.split(".");
-    return (
-      want.length === have.length &&
-      want.every((segment, i) => segment === "*" || segment === have[i])
-    );
-  });
+  return (TRANSLATABLE_FIELDS[blockType] ?? []).some((pattern) =>
+    matchesPathPattern(pattern, path),
+  );
 }
 
 /** FNV-1a 32-bit over the UTF-8 bytes, as 8 lowercase hex digits. */
@@ -406,6 +430,7 @@ function applyBlockLocaleLayer(
     writePath(view, path, value);
   for (const [path, text] of Object.entries(layer.text ?? {}))
     if (readPath(block, path) !== undefined) writePath(view, path, text.value);
+  if (block.type === "table") useSharedSpans(json, view);
   // Cached HTML belongs to the default fields; a localized custom block
   // needs its resolver to render those fields again. Its stylesheet is shared.
   if (
@@ -415,6 +440,31 @@ function applyBlockLocaleLayer(
   )
     delete view.renderedHtml;
   return view as unknown as Block;
+}
+
+/**
+ * Give each cell of a table's language view the default row's span. Spans are
+ * shared structure, and a whole-cell or whole-row override stored before a
+ * later span change still carries the earlier span.
+ */
+function useSharedSpans(block: Json, view: Json): void {
+  if (!Array.isArray(block.rows) || !Array.isArray(view.rows)) return;
+  for (const row of view.rows) {
+    if (!isRecord(row) || !Array.isArray(row.cells)) continue;
+    const baseRow = block.rows.find(
+      (entry: unknown) => isRecord(entry) && entry.id === row.id,
+    ) as Json | undefined;
+    const baseCells = Array.isArray(baseRow?.cells) ? baseRow.cells : [];
+    for (const cell of row.cells) {
+      if (!isRecord(cell)) continue;
+      const base = baseCells.find(
+        (entry: unknown) => isRecord(entry) && entry.id === cell.id,
+      ) as Json | undefined;
+      if (!base) continue;
+      if (Object.hasOwn(base, "colSpan")) cell.colSpan = base.colSpan;
+      else delete cell.colSpan;
+    }
+  }
 }
 
 function localizeBlockOwnFields(
@@ -468,11 +518,9 @@ export function resolveLocale(
   if (locale !== fallback && !locales.includes(locale)) {
     if (options?.missing === "default") locale = fallback;
     else
-      throw new SdkError(
-        `This template has no "${locale}" version.`,
-        undefined,
-        "unknown_locale",
-      );
+      throw new SdkError(`This template has no "${locale}" version.`, {
+        code: "unknown_locale",
+      });
   }
   const project = (blocks: Block[]): Block[] =>
     blocks.flatMap((block) => {
@@ -507,6 +555,7 @@ export function resolveLocale(
   }
   settings.locale = locale;
   return {
+    schemaVersion: content.schemaVersion,
     blocks: project(content.blocks),
     settings: settings as unknown as TemplateSettings,
   };
@@ -687,6 +736,9 @@ export function rebaseDefaultLocale(
     for (const [path, value] of Object.entries(promoted.text ?? {}))
       if (readPath(target, path) !== undefined)
         writePath(next, path, value.value);
+    // An override stored before a later span change still carries the old span.
+    if ((target as unknown as Json).type === "table")
+      useSharedSpans(target as unknown as Json, next);
     delete layers[locale];
     const old: BlockLocaleLayer = {};
     const paths = new Set([
@@ -837,5 +889,9 @@ export function rebaseDefaultLocale(
   settings.locales = content.settings.locales!.map((tag) =>
     tag === locale ? previous : tag,
   );
-  return { blocks: walk(content.blocks), settings };
+  return {
+    schemaVersion: content.schemaVersion,
+    blocks: walk(content.blocks),
+    settings,
+  };
 }

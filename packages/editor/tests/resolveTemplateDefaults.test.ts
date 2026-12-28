@@ -7,13 +7,13 @@ describe("resolveTemplateDefaults", () => {
   // language the editor was in, so a German-authored email announced itself as
   // English to every screen reader that opened it.
   it("seeds the content language from the editor locale", () => {
-    expect(resolveTemplateDefaults({ locale: "de" }).locale).toBe("de");
+    expect(resolveTemplateDefaults({ uiLocale: "de" }).locale).toBe("de");
   });
 
   it("keeps a consumer's own content language over the editor locale", () => {
     expect(
       resolveTemplateDefaults({
-        locale: "de",
+        uiLocale: "de",
         templateDefaults: { locale: "en" },
       }).locale,
     ).toBe("en");
@@ -22,23 +22,23 @@ describe("resolveTemplateDefaults", () => {
   // `<html lang>` wants the region, unlike the UI bundles, which strip it: an
   // `en-GB` email is legitimately not `en-US` to a screen reader.
   it("keeps the region rather than stripping it to a base language", () => {
-    expect(resolveTemplateDefaults({ locale: "pt-BR" }).locale).toBe("pt-BR");
-    expect(resolveTemplateDefaults({ locale: "de-AT" }).locale).toBe("de-AT");
+    expect(resolveTemplateDefaults({ uiLocale: "pt-BR" }).locale).toBe("pt-BR");
+    expect(resolveTemplateDefaults({ uiLocale: "de-AT" }).locale).toBe("de-AT");
   });
 
   it("normalizes an underscore tag to BCP-47's hyphen", () => {
-    expect(resolveTemplateDefaults({ locale: "de_DE" }).locale).toBe("de-DE");
+    expect(resolveTemplateDefaults({ uiLocale: "de_DE" }).locale).toBe("de-DE");
   });
 
   it("trims surrounding whitespace", () => {
-    expect(resolveTemplateDefaults({ locale: "  fr  " }).locale).toBe("fr");
+    expect(resolveTemplateDefaults({ uiLocale: "  fr  " }).locale).toBe("fr");
   });
 
   // Never emit a `lang` the renderer would stamp verbatim into `<mjml lang>`.
   it.each(["", "   ", "not a locale", "de;", "<script>"])(
     "leaves the locale unset for a value that is not a language tag: %s",
     (locale) => {
-      expect(resolveTemplateDefaults({ locale })?.locale).toBeUndefined();
+      expect(resolveTemplateDefaults({ uiLocale: locale })?.locale).toBeUndefined();
     },
   );
 
@@ -51,7 +51,7 @@ describe("resolveTemplateDefaults", () => {
   // DEFAULT_TEMPLATE_DEFAULTS.
   it("passes every other template default through untouched", () => {
     const templateDefaults = { width: 700, backgroundColor: "#eeeeee" };
-    expect(resolveTemplateDefaults({ locale: "de", templateDefaults })).toEqual({
+    expect(resolveTemplateDefaults({ uiLocale: "de", templateDefaults })).toEqual({
       width: 700,
       backgroundColor: "#eeeeee",
       locale: "de",
