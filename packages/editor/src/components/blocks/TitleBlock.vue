@@ -34,7 +34,11 @@ const {
   resolvedContent,
   handleDoubleClick,
   handleEditorDone,
-} = useEditableTextBlock(() => props.block.content, titleEditorChunk);
+} = useEditableTextBlock(
+  () => props.block.content,
+  titleEditorChunk,
+  () => props.block.id,
+);
 
 const titleStyle = computed(() => {
   const fontSize = HEADING_LEVEL_FONT_SIZE[props.block.level];

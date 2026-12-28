@@ -21,6 +21,7 @@ import {
   cellColSpan,
 } from "@templatical/types/internal";
 import { useLocaleEditable } from "../../composables/useLocaleEditable";
+import { useLockedByOther } from "../../composables/useLockedByOther";
 
 const props = defineProps<{
   block: TableBlockType;
@@ -33,6 +34,7 @@ const fontsManager = requireInject(FONTS_MANAGER_KEY, "TableBlock");
 const readOnly = inject(READ_ONLY_SURFACE_KEY, null);
 const localeEditable = useLocaleEditable();
 const caps = inject(CAPABILITIES_KEY, {});
+const lockedByOther = useLockedByOther(() => props.block.id);
 
 const hasRows = computed(() => props.block.rows.length > 0);
 
@@ -78,12 +80,12 @@ const dataRows = computed(() =>
 /** The cell being edited: one TipTap editor per table at a time. */
 const editingCell = ref<{ rowId: string; cellId: string } | null>(null);
 
-// Read-only, or the cell's removal, ends the edit. A click elsewhere ends it
-// through the cell editor's click-outside handling.
+// Read-only, another collaborator's lock or the cell's removal ends the edit.
+// A click elsewhere ends it through the cell editor's click-outside handling.
 watch(
-  () => readOnly?.value,
-  (locked) => {
-    if (locked) editingCell.value = null;
+  () => readOnly?.value || lockedByOther.value,
+  (closed) => {
+    if (closed) editingCell.value = null;
   },
 );
 watch(
@@ -113,9 +115,15 @@ function isEditing(rowId: string, cellId: string): boolean {
  * A click on a cell selects the table and edits that cell. The click still
  * reaches BlockWrapper, which keeps a link in the cell from navigating and
  * picks the table during a saved-blocks pick session, when no cell opens.
+ * A table another collaborator holds opens no cell either.
  */
 function activateCell(rowId: string, cellId: string): void {
-  if (readOnly?.value || caps.savedBlocks?.isPicking.value) return;
+  if (
+    readOnly?.value ||
+    lockedByOther.value ||
+    caps.savedBlocks?.isPicking.value
+  )
+    return;
   editor.selectBlock(props.block.id);
   editingCell.value = { rowId, cellId };
 }

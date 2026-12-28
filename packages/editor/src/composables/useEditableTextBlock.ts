@@ -15,6 +15,7 @@ import {
   USE_MERGE_TAG_SAMPLES_KEY,
 } from "../keys";
 import { useMergeTag } from "./useMergeTag";
+import { useLockedByOther } from "./useLockedByOther";
 import { usePopoverPosition } from "./usePopoverPosition";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
 import type { LazyChunk } from "../utils/lazyChunk";
@@ -36,9 +37,14 @@ export interface UseEditableTextBlockReturn {
   handleEditorDone: () => void;
 }
 
+/**
+ * `blockId` names the block whose lock refuses and ends the edit. A table cell
+ * leaves it out: its table decides which cell is being edited.
+ */
 export function useEditableTextBlock(
   blockContent: () => string,
   editorChunk: LazyChunk,
+  blockId?: () => string,
 ): UseEditableTextBlockReturn {
   const mergeTags = inject(MERGE_TAGS_KEY, NO_MERGE_TAGS);
   // Defaults to `false`, so any surface that doesn't opt in — the editing
@@ -89,12 +95,13 @@ export function useEditableTextBlock(
   );
 
   const isEditing = ref(false);
-  watch(
-    () => readOnly?.value,
-    (value) => {
-      if (value) isEditing.value = false;
-    },
+  const lockedByOther = blockId ? useLockedByOther(blockId) : null;
+  const editRefused = computed(
+    () => !!readOnly?.value || !!lockedByOther?.value,
   );
+  watch(editRefused, (refused) => {
+    if (refused) isEditing.value = false;
+  });
   const blockRef = ref<HTMLElement | null>(null);
   const { top: boundingTop, left: boundingLeft } = useElementBounding(blockRef);
   // The floating toolbar teleports into the popover root and positions itself
@@ -141,7 +148,7 @@ export function useEditableTextBlock(
   );
 
   function handleDoubleClick(): void {
-    if (readOnly?.value) return;
+    if (editRefused.value) return;
     isEditing.value = true;
   }
 
