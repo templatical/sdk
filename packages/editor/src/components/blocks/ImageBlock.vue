@@ -14,6 +14,7 @@ import MediaDropOverlay from "../MediaDropOverlay.vue";
 import MergeTagPreviewText from "../MergeTagPreviewText.vue";
 import { Image } from "@lucide/vue";
 import { computed, ref } from "vue";
+import { useLockedByOther } from "../../composables/useLockedByOther";
 import { useMediaDropField } from "../../composables/useMediaDropField";
 import { useResolvedImageSrc } from "../../composables/useImageUrlResolver";
 import { usePreviewSurface } from "../../composables/usePreviewSurface";
@@ -51,6 +52,11 @@ function applyMedia(result: MediaResult): void {
   emit("update", updates);
 }
 
+// Another collaborator's lock refuses the change, so don't start an upload or a
+// pick for it. One already running is still submitted: it is saved if the lock
+// is gone by then, or refused with a notice naming the holder.
+const lockedByOther = useLockedByOther(() => props.block.id);
+
 const dropZoneRef = ref<HTMLElement>();
 const {
   canBrowse,
@@ -63,7 +69,7 @@ const {
   target: dropZoneRef,
   value: () => props.block.src,
   // A merge-tag src is a deliberate dynamic value — never clobber it via drop.
-  blocked: hasMergeTagSrc,
+  blocked: () => hasMergeTagSrc.value || lockedByOther.value,
   apply: applyMedia,
 });
 
@@ -212,8 +218,9 @@ const displayPlaceholderUrl = useResolvedImageSrc(() =>
       <button
         v-if="canBrowse"
         type="button"
+        :disabled="lockedByOther"
         :aria-label="t.image.browseMedia"
-        class="tpl:flex tpl:items-center tpl:gap-1.5 tpl:rounded-md tpl:border tpl:px-3 tpl:py-2 tpl:text-xs tpl:font-medium tpl:transition-all tpl:cursor-pointer tpl:border-[var(--tpl-border)] tpl:text-[var(--tpl-primary)] tpl:bg-[var(--tpl-bg)]"
+        class="tpl:flex tpl:items-center tpl:gap-1.5 tpl:rounded-md tpl:border tpl:px-3 tpl:py-2 tpl:text-xs tpl:font-medium tpl:transition-all tpl:cursor-pointer tpl:border-[var(--tpl-border)] tpl:text-[var(--tpl-primary)] tpl:bg-[var(--tpl-bg)] tpl:disabled:cursor-not-allowed tpl:disabled:opacity-60"
         @pointerenter="prefetchMediaBrowser"
         @focus="prefetchMediaBrowser"
         @click.stop="openMediaBrowser"

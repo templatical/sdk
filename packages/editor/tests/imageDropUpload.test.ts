@@ -33,6 +33,7 @@ import {
   ON_REQUEST_MEDIA_KEY,
   TRANSLATIONS_KEY,
 } from "../src/keys";
+import { collaboratorLock } from "./helpers/collaboratorLock";
 
 // Mock the drop composable so we can drive its onFiles callback directly and
 // assert the component's upload wiring (the composable itself is covered by
@@ -162,6 +163,88 @@ describe("ImageBlock drag-and-drop upload (#229)", () => {
       .find((b) => b.text().includes(enTranslations.image.browseMedia));
     expect(browse).toBeTruthy();
     expect(browse!.text()).toContain(enTranslations.image.browseMedia);
+  });
+});
+
+describe("ImageBlock under another collaborator's lock", () => {
+  function setup(lock: { locale: string | null } | null, src = "") {
+    const block = createImageBlock({ src });
+    const collaborator = collaboratorLock(block.id, lock);
+    let finish!: (result: MediaResult) => void;
+    const onRequestMedia = vi.fn(
+      () => new Promise<MediaResult>((resolve) => (finish = resolve)),
+    );
+    const wrapper = mount(ImageBlock, {
+      props: { block, viewport: "desktop" },
+      global: {
+        provide: { ...provideMap(onRequestMedia), ...collaborator.provides },
+      },
+    });
+    const dropEnabled = () =>
+      toValue(lastDropOptions().enabled as MaybeRefOrGetter<boolean>);
+    return {
+      ...collaborator,
+      wrapper,
+      onRequestMedia,
+      dropEnabled,
+      finish: (result: MediaResult) => finish(result),
+    };
+  }
+
+  it("disables Browse and drop until the lock is gone", async () => {
+    const { wrapper, heldLock, onRequestMedia, dropEnabled } = setup({
+      locale: null,
+    });
+    const browse = wrapper.get("button");
+    expect(browse.attributes("disabled")).toBe("");
+    expect(browse.text()).toBe(enTranslations.image.browseMedia);
+    expect(dropEnabled()).toBe(false);
+    await browse.trigger("click");
+    expect(onRequestMedia).not.toHaveBeenCalled();
+
+    heldLock.value = null;
+    await nextTick();
+    expect(browse.attributes("disabled")).toBeUndefined();
+    expect(dropEnabled()).toBe(true);
+    await browse.trigger("click");
+    expect(onRequestMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables drop on an image that already has a src", () => {
+    const { dropEnabled } = setup({ locale: null }, "https://cdn/old.png");
+    expect(dropEnabled()).toBe(false);
+  });
+
+  it("stays usable under a lock on another language, until that one is open", async () => {
+    const { wrapper, activeLocale, dropEnabled } = setup({ locale: "fr" });
+    expect(wrapper.get("button").attributes("disabled")).toBeUndefined();
+    expect(dropEnabled()).toBe(true);
+
+    activeLocale.value = "fr";
+    await nextTick();
+    expect(wrapper.get("button").attributes("disabled")).toBe("");
+    expect(dropEnabled()).toBe(false);
+  });
+
+  // The collaboration engine decides: it saves the result, or refuses it and
+  // tells the user who holds the block. Dropping it here would say nothing.
+  it.each([
+    ["a drop upload", () => void dropImage()],
+    [
+      "a Browse pick",
+      (wrapper: VueWrapper) => void wrapper.get("button").trigger("click"),
+    ],
+  ])("still submits %s that was running when the lock came", async (_, start) => {
+    const { wrapper, heldLock, finish } = setup(null);
+    start(wrapper);
+    heldLock.value = { locale: null };
+    await nextTick();
+
+    finish({ url: "https://cdn/up.png" });
+    await flushPromises();
+    expect(wrapper.emitted("update")).toEqual([
+      [{ src: "https://cdn/up.png" }],
+    ]);
   });
 });
 

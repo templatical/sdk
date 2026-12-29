@@ -1,9 +1,23 @@
+import { createCustomBlock, createImageBlock } from "@templatical/types";
+import type { TemplateContent } from "@templatical/types";
 import { createSharedCollaboration } from "../../host/collaboration/client";
+import { mediaProviderFor } from "../../host/providers";
+import { featuredArticleBlock } from "../../templates";
 import type { Scene } from "../types";
 import { storageCanvas } from "./canvas";
 
 /** The one template every tab of this setup opens. */
 export const COLLABORATION_TEMPLATE_ID = "playground-collaboration";
+
+/** The canvas plus an empty image and a custom block still to be fetched. */
+function requestsCanvas(): TemplateContent {
+  const content = storageCanvas();
+  content.blocks.push(
+    createImageBlock({ src: "" }),
+    createCustomBlock(featuredArticleBlock),
+  );
+  return content;
+}
 
 export const collaboration: Scene = {
   id: "collaboration",
@@ -20,11 +34,20 @@ export const collaboration: Scene = {
     // `?user=Ada` signs this tab in; without it, the tab joins as a guest.
     const name = ctx.search.get("user")?.trim();
     const user = name ? { id: `user-${name.toLowerCase()}`, name } : null;
-    const shared = createSharedCollaboration({ user, seed: storageCanvas });
+    // `?requests=1` adds blocks that ask the host for an image or data, which
+    // the block-lock e2e needs.
+    const requests = ctx.search.get("requests") === "1";
+    const shared = createSharedCollaboration({
+      user,
+      seed: requests ? requestsCanvas : storageCanvas,
+    });
     return {
       templates: shared.templates,
       collaboration: shared.collaboration,
       ...(user ? { user } : {}),
+      ...(requests
+        ? { media: mediaProviderFor(), customBlocks: [featuredArticleBlock] }
+        : {}),
     };
   },
   async open(editor) {

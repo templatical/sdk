@@ -3,6 +3,7 @@ import { sanitizeHtml } from "../../utils/sanitizeHtml";
 import CustomBlockIcon from "../CustomBlockIcon.vue";
 import LoadingTrack from "../LoadingTrack.vue";
 import { useI18n } from "../../composables";
+import { useLockedByOther } from "../../composables/useLockedByOther";
 import { useDataSourceFetch } from "@templatical/core";
 import type {
   CustomBlock as CustomBlockType,
@@ -63,6 +64,11 @@ const {
     emit("fetchData", { fieldValues, dataSourceFetched: fetched });
   },
 });
+
+// Another collaborator's lock refuses the result, so don't start a fetch for
+// it. One already running is still submitted: it is saved if the lock is gone
+// by then, or refused with a notice naming the holder.
+const lockedByOther = useLockedByOther(() => props.block.id);
 
 const mergeTags = inject(MERGE_TAGS_KEY, NO_MERGE_TAGS);
 const useSamples = inject(USE_MERGE_TAG_SAMPLES_KEY, null);
@@ -170,7 +176,8 @@ watch(
         <button
           v-if="!isFetching"
           type="button"
-          class="tpl:flex tpl:cursor-pointer tpl:items-center tpl:gap-2 tpl:rounded-[var(--tpl-radius-sm)] tpl:border tpl:border-[var(--tpl-border)] tpl:px-4 tpl:py-2 tpl:text-sm tpl:font-semibold tpl:shadow-[var(--tpl-shadow)] tpl:transition-all tpl:hover:border-[var(--tpl-primary)] tpl:hover:shadow-[var(--tpl-shadow-md)] tpl:bg-[var(--tpl-primary-subtle)] tpl:text-[var(--tpl-primary-hover)]"
+          :disabled="lockedByOther"
+          class="tpl:flex tpl:cursor-pointer tpl:items-center tpl:gap-2 tpl:rounded-[var(--tpl-radius-sm)] tpl:border tpl:border-[var(--tpl-border)] tpl:px-4 tpl:py-2 tpl:text-sm tpl:font-semibold tpl:shadow-[var(--tpl-shadow)] tpl:transition-all tpl:hover:border-[var(--tpl-primary)] tpl:hover:shadow-[var(--tpl-shadow-md)] tpl:bg-[var(--tpl-primary-subtle)] tpl:text-[var(--tpl-primary-hover)] tpl:disabled:pointer-events-none tpl:disabled:opacity-60"
           @click.stop="fetchData"
         >
           <CustomBlockIcon
