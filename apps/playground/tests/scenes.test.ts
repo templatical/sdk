@@ -375,6 +375,18 @@ describe("Languages scene", () => {
     });
   });
 
+  // The shared backend keeps the first seed it gets for a template id.
+  it("opens the collaboration scene's requests variant as a template of its own", async () => {
+    const scene = getScene("collaboration")!;
+    const editor = { load: vi.fn() };
+    await scene.open!(editor as never, context());
+    await scene.open!(editor as never, context("requests=1"));
+    expect(editor.load.mock.calls).toEqual([
+      ["playground-collaboration"],
+      ["playground-collaboration-requests"],
+    ]);
+  });
+
   it("builds 300 blocks of mixed types in 20 languages for the scale variant, half translated and a tenth out of date", async () => {
     const scene = getScene("languages")!;
     expect(scene.variants).toContainEqual({

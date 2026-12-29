@@ -9,6 +9,12 @@ import { storageCanvas } from "./canvas";
 /** The one template every tab of this setup opens. */
 export const COLLABORATION_TEMPLATE_ID = "playground-collaboration";
 
+/**
+ * The `?requests=1` variant's template: the shared backend keeps the first
+ * seed it gets for an id, so the two variants can't share one.
+ */
+const REQUESTS_TEMPLATE_ID = "playground-collaboration-requests";
+
 /** The canvas plus an empty image and a custom block still to be fetched. */
 function requestsCanvas(): TemplateContent {
   const content = storageCanvas();
@@ -50,8 +56,12 @@ export const collaboration: Scene = {
         : {}),
     };
   },
-  async open(editor) {
-    await editor.load(COLLABORATION_TEMPLATE_ID);
+  async open(editor, ctx) {
+    await editor.load(
+      ctx.search.get("requests") === "1"
+        ? REQUESTS_TEMPLATE_ID
+        : COLLABORATION_TEMPLATE_ID,
+    );
   },
   snippet: `import { init } from "@templatical/editor";
 import "@templatical/editor/style.css";
