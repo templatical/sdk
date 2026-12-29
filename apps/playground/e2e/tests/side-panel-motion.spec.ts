@@ -111,5 +111,23 @@ for (const { scene, trigger, panel } of [
 
     expectLockstep(await sampleToggle(page, trigger, panel), true);
     expectLockstep(await sampleToggle(page, trigger, panel), false);
+
+    // Under reduced motion the same toggles jump: no frame is part of the way.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const end of [
+      { panel: 360, properties: 360, canvas: 680 },
+      { panel: null, properties: 0, canvas: 320 },
+    ]) {
+      const frames = await sampleToggle(page, trigger, panel);
+      expect(
+        frames.filter(
+          (frame) =>
+            ![0, 360].includes(frame.properties) ||
+            ![320, 680].includes(frame.canvas) ||
+            ![null, 360].includes(frame.panel),
+        ),
+      ).toEqual([]);
+      expect(frames.at(-1)).toEqual(end);
+    }
   });
 }
