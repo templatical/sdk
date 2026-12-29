@@ -25,7 +25,11 @@ const {
   resolvedContent,
   handleDoubleClick,
   handleEditorDone,
-} = useEditableTextBlock(() => props.block.content, paragraphEditorChunk);
+} = useEditableTextBlock(
+  () => props.block.content,
+  paragraphEditorChunk,
+  () => props.block.id,
+);
 </script>
 
 <template>

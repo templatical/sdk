@@ -441,6 +441,71 @@ describe("useCollaboration at the edges", () => {
       );
     });
 
+    it("keeps accepted typing and reports unsent typing last when another session takes a lapsed lock", async () => {
+      const a = await openClient(server, "Ada");
+      const b = await openClient(server, "Grace");
+      a.editor.selectBlock("t1");
+      await settle();
+      a.editor.updateBlock("t1", { content: "Accepted" });
+      await settle();
+      await vi.advanceTimersByTimeAsync(COLLABORATION_TYPING_DEBOUNCE_MS);
+      await settle();
+      expect(text(server.content)).toBe("Accepted");
+
+      a.editor.updateBlock("t1", { content: "Accepted, unsent" });
+      await settle();
+      const submitsBefore = server.submits;
+      server.locks.delete("t1"); // lapsed on the backend
+      b.editor.selectBlock("t1");
+      await settle();
+      server.deliverAll();
+      await settle();
+      await vi.advanceTimersByTimeAsync(COLLABORATION_TYPING_DEBOUNCE_MS);
+      await settle();
+
+      expect(text(a.editor.content.value)).toBe("Accepted");
+      expect(text(server.content)).toBe("Accepted");
+      expect(server.submits).toBe(submitsBefore);
+      expect(a.editor.state.selectedBlockId).toBe(null);
+      // The editor shows the newest notice only, so the lost text comes last.
+      const holder = expect.objectContaining({ name: "Grace" });
+      expect(a.notices).toEqual([
+        { type: "selectionRefused", blockId: "t1", holder },
+        { type: "editRefused", code: "block_locked", holder },
+      ]);
+    });
+
+    it("deselects the locked block even when the host's notice handler throws", async () => {
+      const a = await openClient(server, "Ada");
+      a.editor.selectBlock("t1");
+      await settle();
+      vi.spyOn(a.notices, "push").mockImplementationOnce(() => {
+        throw new Error("host handler failed");
+      });
+
+      expect(() => a.handlers().onLock(lock("t1", GRACE))).toThrow(
+        "host handler failed",
+      );
+
+      expect(a.editor.state.selectedBlockId).toBe(null);
+    });
+
+    it("keeps a block the host's notice handler selects instead", async () => {
+      const a = await openClient(server, "Ada");
+      a.editor.selectBlock("t1");
+      await settle();
+      vi.spyOn(a.notices, "push").mockImplementationOnce(() => {
+        a.editor.selectBlock("d1");
+        return 0;
+      });
+
+      a.handlers().onLock(lock("t1", GRACE));
+      await settle();
+
+      expect(a.editor.state.selectedBlockId).toBe("d1");
+      expect([...server.locks.keys()]).toEqual(["d1"]);
+    });
+
     it("reports a renewal that fails in transit and keeps renewing", async () => {
       const a = await openClient(server, "Ada");
       const offline = new TypeError("Failed to fetch");

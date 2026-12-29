@@ -429,6 +429,104 @@ describe("TableBlock", () => {
     wrapper.unmount();
   });
 
+  describe("while another session holds a lock", () => {
+    /** `lockOf` as the collaboration capability answers it, over one lock. */
+    function mountWithLock(lock: { locale: string | null } | null) {
+      const heldLock = shallowRef(lock);
+      const activeLocale = ref<string | null>("de");
+      const editor = { selectBlock: vi.fn(), updateBlock: vi.fn() };
+      const lockOf = (blockId: string, locale = activeLocale.value) => {
+        const held = heldLock.value;
+        if (!held || blockId !== "table-1") return null;
+        const blocks =
+          held.locale === null || locale === null || held.locale === locale;
+        return blocks ? { blockId, ...held } : null;
+      };
+      const wrapper = mount(TableBlock as any, {
+        props: { block: twoByTwo(), viewport: "desktop" },
+        attachTo: document.body,
+        global: {
+          provide: {
+            ...tableProvides(editor),
+            [CAPABILITIES_KEY as symbol]: {
+              collaboration: { lockOf, agentHighlightOf: () => null },
+            },
+          },
+        },
+      });
+      return { wrapper, editor, heldLock };
+    }
+
+    it.each([
+      { name: "click", event: ["click"] },
+      { name: "Enter", event: ["keydown", { key: "Enter" }] },
+    ] as const)("refuses to open a cell on $name", async ({ event }) => {
+      const { wrapper, editor, heldLock } = mountWithLock({ locale: null });
+      const [type, init] = event;
+      await wrapper.findAll("td")[0].trigger(type, init);
+      await settle();
+      expect(editor.selectBlock).not.toHaveBeenCalled();
+      expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+        false,
+      );
+
+      heldLock.value = null;
+      await wrapper.findAll("td")[0].trigger(type, init);
+      await settle();
+      expect(editor.selectBlock).toHaveBeenCalledExactlyOnceWith("table-1");
+      expect(
+        wrapper.findComponent({ name: "TableCellEditor" }).props("content"),
+      ).toBe("<strong>Weight</strong>");
+      wrapper.unmount();
+    });
+
+    it("refuses a lock on the language being edited, and opens for one on another", async () => {
+      const { wrapper, editor, heldLock } = mountWithLock({ locale: "de" });
+      await wrapper.findAll("td")[0].trigger("click");
+      await settle();
+      expect(editor.selectBlock).not.toHaveBeenCalled();
+      expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+        false,
+      );
+
+      heldLock.value = { locale: "fr" };
+      await wrapper.findAll("td")[0].trigger("click");
+      await settle();
+      expect(editor.selectBlock).toHaveBeenCalledExactlyOnceWith("table-1");
+      expect(
+        wrapper.findComponent({ name: "TableCellEditor" }).props("content"),
+      ).toBe("<strong>Weight</strong>");
+      wrapper.unmount();
+    });
+
+    it("closes the open cell when a lock on its language arrives, not on another", async () => {
+      const { wrapper, editor, heldLock } = mountWithLock(null);
+      await wrapper.findAll("td")[0].trigger("click");
+      await settle();
+
+      heldLock.value = { locale: "fr" };
+      await settle();
+      expect(
+        wrapper.findComponent({ name: "TableCellEditor" }).props("content"),
+      ).toBe("<strong>Weight</strong>");
+
+      heldLock.value = { locale: null };
+      await settle();
+      expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+        false,
+      );
+      expect(editor.updateBlock).not.toHaveBeenCalled();
+
+      // The lock going away doesn't bring the edit back.
+      heldLock.value = null;
+      await settle();
+      expect(wrapper.findComponent({ name: "TableCellEditor" }).exists()).toBe(
+        false,
+      );
+      wrapper.unmount();
+    });
+  });
+
   it("edits, writes, moves from and finishes a header cell", async () => {
     const block = twoByTwo();
     block.hasHeaderRow = true;

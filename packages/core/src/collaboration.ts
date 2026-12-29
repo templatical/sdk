@@ -1365,12 +1365,19 @@ export function useCollaboration(
         lock.locale == null ||
         lock.locale === lockLocale.value)
     ) {
-      editor.selectBlock(null);
-      notify({
-        type: "selectionRefused",
-        blockId: lock.blockId,
-        holder: lock.holder,
-      });
+      // Before the deselection, which flushes: the lock refuses typing not sent
+      // yet, and that notice has to come last for a host showing only one.
+      // The host's handler may throw, or select another block.
+      try {
+        notify({
+          type: "selectionRefused",
+          blockId: lock.blockId,
+          holder: lock.holder,
+        });
+      } finally {
+        if (editor.state.selectedBlockId === lock.blockId)
+          editor.selectBlock(null);
+      }
     }
   }
 
