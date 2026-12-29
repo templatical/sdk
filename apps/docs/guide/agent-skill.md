@@ -23,6 +23,10 @@ npx skills update templatical
 
 If your agent doesn't pick the skill up afterwards, check that it is enabled in the agent's own skill list.
 
+::: tip Security prompt in the terminal
+The `skills` CLI may say `Security audits on skills.sh flag templatical` and ask whether to go on, with **No** preselected. Read the [audit](https://skills.sh/templatical/sdk/templatical), then choose **Yes** to install or update; **No** leaves your copy as it is. The audit names two things the skill does by design: it reads the response of an API you name when it defines a custom block that loads data, and it writes integration code and installs packages in your project once you agree.
+:::
+
 ## Capabilities
 
 - **Build** a template from a brief — "make a product-launch email", "design a welcome email".

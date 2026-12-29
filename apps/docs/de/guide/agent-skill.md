@@ -23,6 +23,10 @@ npx skills update templatical
 
 Falls Ihr Agent den Skill danach nicht aufgreift, prüfen Sie, ob er in der Skill-Liste des Agenten aktiviert ist.
 
+::: tip Sicherheitsabfrage im Terminal
+Die `skills`-CLI meldet möglicherweise `Security audits on skills.sh flag templatical` und fragt, ob sie fortfahren soll; vorausgewählt ist **No**. Lesen Sie das [Audit](https://skills.sh/templatical/sdk/templatical) und wählen Sie dann **Yes**, um den Skill zu installieren oder zu aktualisieren; **No** lässt Ihre Kopie, wie sie ist. Das Audit nennt zwei Dinge, die der Skill absichtlich tut: Er liest die Antwort einer von Ihnen genannten API, wenn er einen benutzerdefinierten Block definiert, der Daten lädt, und er schreibt Integrationscode und installiert Pakete in Ihrem Projekt, sobald Sie zustimmen.
+:::
+
 ## Fähigkeiten
 
 - **Bauen** Sie eine Vorlage aus einem Briefing — „mach mir eine Produktlaunch-E-Mail", „gestalte eine Willkommens-E-Mail".
