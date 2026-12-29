@@ -249,14 +249,14 @@ CLI on it and writes the result back: the CLI takes files, not a database.
 When stored data does need rewriting, migrate without `--write` first and
 validate what it prints:
 ```
-npx -y @templatical/template-tools@1.0.0 migrate <file> --json
+npx -y @templatical/template-tools@1.0.1 migrate <file> --json
 ```
 Validate `data.content` saved to a scratch file. Write only after it passes
 and the user has authorized the write, and only once no 0.x stack (editor,
 renderer, CLI, backend) reads these files: `--write` is the one step here that
 can't be undone without the backup.
 ```
-npx -y @templatical/template-tools@1.0.0 migrate <file> --write
+npx -y @templatical/template-tools@1.0.1 migrate <file> --write
 ```
 Exit `1` means the file can't be migrated, and change nothing. With `--json`
 the output is `{ "ok": false, "version": 1, "error": { "code": "invalid_input",
@@ -286,7 +286,7 @@ finding about the content, not the upgrade: report it with its `suggestion`, as
    incomplete.
 2. **Stored templates through the target's validator:**
    ```
-   npx -y @templatical/template-tools@1.0.0 validate <file> --json
+   npx -y @templatical/template-tools@1.0.1 validate <file> --json
    ```
    Use templates the app actually stores: an export from their database, the
    fixture, seed and preset files, or `editor.getContent()` saved to a file.
@@ -312,7 +312,7 @@ finding about the content, not the upgrade: report it with its `suggestion`, as
    `Fish &amp; Chips`. When the app localizes, run `strings export` on a
    template with a table:
    ```
-   npx -y @templatical/template-tools@1.0.0 strings export <file> --locale <tag> --json
+   npx -y @templatical/template-tools@1.0.1 strings export <file> --locale <tag> --json
    ```
    Run it at the target, like `migrate` and `validate` (step 2).
    Each table cell's entry has `format: "html"`, and its `source` shows merge
