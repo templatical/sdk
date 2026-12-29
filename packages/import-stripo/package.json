@@ -1,7 +1,7 @@
 {
   "name": "@templatical/import-stripo",
   "description": "Convert Stripo email templates to Templatical format",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "bugs": "https://github.com/templatical/sdk/issues",
   "dependencies": {
     "@templatical/import-html": "workspace:*",
