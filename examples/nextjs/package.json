@@ -8,10 +8,10 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@templatical/editor": "^1.0.0",
-    "@templatical/quality": "^1.0.0",
-    "@templatical/renderer": "^1.0.0",
-    "@templatical/types": "^1.0.0",
+    "@templatical/editor": "^1.0.1",
+    "@templatical/quality": "^1.0.1",
+    "@templatical/renderer": "^1.0.1",
+    "@templatical/types": "^1.0.1",
     "mjml": "^5.4.1",
     "next": "^16.5.3",
     "react": "^19.3.1",

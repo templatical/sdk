@@ -1,5 +1,21 @@
 # @templatical/template-tools
 
+## 1.0.1
+
+### Patch Changes
+
+- @templatical/import-beefree@1.0.1
+  - @templatical/import-chamaileon@1.0.1
+  - @templatical/import-easy-email-pro@1.0.1
+  - @templatical/import-html@1.0.1
+  - @templatical/import-mjml@1.0.1
+  - @templatical/import-stripo@1.0.1
+  - @templatical/import-topol@1.0.1
+  - @templatical/import-unlayer@1.0.1
+  - @templatical/quality@1.0.1
+  - @templatical/renderer@1.0.1
+  - @templatical/types@1.0.1
+
 ## 1.0.0
 
 ### Major Changes
