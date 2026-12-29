@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { test, expect } from "../fixtures/editor.fixture";
 import { SELECTORS } from "../helpers/selectors";
 import { EditorPage } from "../pages/editor.page";
@@ -21,13 +21,14 @@ async function openTab(
   shadowDom: boolean,
   user?: string,
   prepare?: (page: Page) => Promise<void>,
+  query: Record<string, string> = {},
 ): Promise<Tab> {
   const page = await context.newPage();
   await prepare?.(page);
   const editor = new EditorPage(page);
   await new ScenePage(page, { shadowDom }).goto(
     "collaboration",
-    user ? { user } : {},
+    user ? { user, ...query } : query,
   );
   await editor.waitForReady();
   await editor.dismissOverlays();
@@ -77,6 +78,23 @@ function lapseLock(tab: Tab): Promise<void> {
   return tab.page.evaluate(() =>
     (window as unknown as { lapse: () => void }).lapse(),
   );
+}
+
+/** Drops an image file; Playwright's own drag can't carry one. */
+async function dropImage(block: Locator): Promise<void> {
+  await block.locator('[data-testid="image-drop-zone"]').evaluate((el) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(
+      new File([new Uint8Array([137, 80, 78, 71])], "e2e.png", {
+        type: "image/png",
+      }),
+    );
+    for (const type of ["dragenter", "dragover", "drop"]) {
+      el.dispatchEvent(
+        new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true }),
+      );
+    }
+  });
 }
 
 function blockSelector(type: string): string {
@@ -208,6 +226,59 @@ test.describe("collaboration over a BYO provider", () => {
       await expect(lockOn(ada, block)).toContainText("Grace is editing");
       await expect(ada.page.locator(editable)).toHaveCount(0);
       await expect(ada.editor.getTextToolbar()).toHaveCount(0);
+    });
+  }
+
+  for (const type of ["image", "custom"]) {
+    test(`disables the ${type} block's request button while another tab holds the block`, async ({
+      context,
+      shadowDom,
+    }) => {
+      const query = { requests: "1" };
+      const ada = await openTab(context, shadowDom, "Ada", undefined, query);
+      const grace = await openTab(
+        context,
+        shadowDom,
+        "Grace",
+        undefined,
+        query,
+      );
+      const block = grace.page.locator(blockSelector(type)).first();
+      const button = block.getByRole("button", {
+        name: type === "image" ? "Browse Media" : "Change article",
+      });
+      await expect(button).toBeEnabled();
+
+      // The corner: the middle of the block is the button.
+      await ada.page
+        .locator(blockSelector(type))
+        .first()
+        .click({ position: { x: 5, y: 5 } });
+      await expect(lockOn(grace, blockSelector(type))).toContainText(
+        "Ada is editing",
+      );
+      await expect(button).toBeDisabled();
+      if (type === "image") {
+        await dropImage(block);
+        await expect(block.locator("img")).toHaveCount(0);
+      }
+
+      await ada.editor.deselectBlock();
+      await expect(button).toBeEnabled();
+      if (type === "image") {
+        await dropImage(block);
+        await expect(block.locator("img")).toHaveAttribute(
+          "src",
+          /^data:image\/png/,
+        );
+      } else {
+        await button.click();
+        await expect(grace.page.getByRole("dialog")).toBeVisible();
+      }
+      // Nothing was sent for the locked block, so nothing was refused.
+      await expect(
+        grace.page.locator('[data-testid="collaboration-notice"]'),
+      ).toHaveCount(0);
     });
   }
 

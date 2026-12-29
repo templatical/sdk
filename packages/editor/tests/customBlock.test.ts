@@ -6,6 +6,7 @@ import { flushPromises } from "@vue/test-utils";
 import { createCustomBlock } from "@templatical/types";
 import type { CustomBlockDefinition } from "@templatical/types";
 import CustomBlock from "../src/components/blocks/CustomBlock.vue";
+import { collaboratorLock } from "./helpers/collaboratorLock";
 import { mountEditor } from "./helpers/mount";
 import {
   BLOCK_REGISTRY_KEY,
@@ -38,6 +39,7 @@ function mountCustom(
     }) => Promise<string>;
     useSamples?: boolean;
     mergeTags?: Array<{ value: string; sample?: string; label?: string }>;
+    lock?: { locale: string | null } | null;
   } = {},
 ) {
   const block = createCustomBlock(def ?? definition());
@@ -54,9 +56,11 @@ function mountCustom(
         `<p>${String(b.fieldValues.title ?? "")}</p>`),
   );
 
+  const collaborator = collaboratorLock(block.id, opts.lock ?? null);
   const wrapper = mountEditor(CustomBlock, {
     props: { block, viewport: "desktop" },
     provides: {
+      ...collaborator.provides,
       [TRANSLATIONS_KEY]: en,
       [BLOCK_REGISTRY_KEY]: {
         getDefinition: (type: string) =>
@@ -72,7 +76,7 @@ function mountCustom(
     },
   });
 
-  return { wrapper, block, renderCustomBlockForCanvas };
+  return { wrapper, block, renderCustomBlockForCanvas, ...collaborator };
 }
 
 describe("CustomBlock canvas", () => {
@@ -186,6 +190,64 @@ describe("CustomBlock canvas", () => {
     await cta!.trigger("click");
     await nextTick();
     expect(onFetch).toHaveBeenCalled();
+  });
+
+  describe("fetching under another collaborator's lock", () => {
+    function setup(lock: { locale: string | null } | null) {
+      let finish!: (result: Record<string, unknown>) => void;
+      const onFetch = vi.fn(
+        () =>
+          new Promise<Record<string, unknown>>((resolve) => (finish = resolve)),
+      );
+      const mounted = mountCustom(
+        definition({ dataSource: { label: "Fetch", onFetch } }),
+        { dataSourceFetched: false, lock },
+      );
+      return {
+        ...mounted,
+        onFetch,
+        finish: (result: Record<string, unknown>) => finish(result),
+      };
+    }
+
+    it("disables the button until the lock is gone", async () => {
+      const { wrapper, heldLock, onFetch } = setup({ locale: null });
+      const button = wrapper.get("button");
+      expect(button.text()).toBe("Fetch");
+      expect(button.attributes("disabled")).toBe("");
+      await button.trigger("click");
+      expect(onFetch).not.toHaveBeenCalled();
+
+      heldLock.value = null;
+      await nextTick();
+      expect(button.attributes("disabled")).toBeUndefined();
+      await button.trigger("click");
+      expect(onFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("stays usable under a lock on another language, until that one is open", async () => {
+      const { wrapper, activeLocale } = setup({ locale: "fr" });
+      expect(wrapper.get("button").attributes("disabled")).toBeUndefined();
+
+      activeLocale.value = "fr";
+      await nextTick();
+      expect(wrapper.get("button").attributes("disabled")).toBe("");
+    });
+
+    // The collaboration engine decides: it saves the result, or refuses it and
+    // tells the user who holds the block. Dropping it here would say nothing.
+    it("still submits a fetch that was running when the lock came", async () => {
+      const { wrapper, heldLock, finish } = setup(null);
+      await wrapper.get("button").trigger("click");
+      heldLock.value = { locale: null };
+      await nextTick();
+
+      finish({ title: "from-api" });
+      await flushPromises();
+      expect(wrapper.emitted("fetchData")).toEqual([
+        [{ fieldValues: { title: "from-api" }, dataSourceFetched: true }],
+      ]);
+    });
   });
 
   it("substitutes sample values into string fields for the renderer", async () => {
