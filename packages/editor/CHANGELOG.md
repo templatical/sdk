@@ -1,5 +1,13 @@
 # @templatical/editor
 
+## 1.0.3
+
+### Patch Changes
+
+- 2a407d0: Open and close the AI and Comments panels without a slide under `prefers-reduced-motion: reduce`. The rules for it were in the stylesheet, but above the ones they override, so the panel, the properties panel and the canvas still moved for 240ms.
+- @templatical/quality@1.0.3
+  - @templatical/renderer@1.0.3
+
 ## 1.0.2
 
 ### Patch Changes
