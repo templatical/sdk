@@ -169,6 +169,8 @@ Full docs: **[docs.templatical.com](https://docs.templatical.com)** (English + D
 
 Releases are also published as [GitHub Releases](https://github.com/templatical/sdk/releases) — one per version. Subscribe via the [Atom feed](https://github.com/templatical/sdk/releases.atom) or _Watch → Custom → Releases_.
 
+For a short post per notable release instead of every patch, follow [Announcements](https://github.com/templatical/sdk/discussions/categories/announcements) in GitHub Discussions through its [Atom feed](https://github.com/templatical/sdk/discussions/categories/announcements.atom).
+
 ## Contributing
 
 Contributions, bug reports, and feature requests are welcome.

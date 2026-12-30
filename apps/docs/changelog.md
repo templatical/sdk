@@ -13,6 +13,12 @@ suite's release history in one place. Each entry lists the packages it changed.
 
 Installing or upgrading is covered in [Installation](/getting-started/installation).
 
+To follow releases, subscribe to [GitHub Releases](https://github.com/templatical/sdk/releases)
+(one per version, also as an [Atom feed](https://github.com/templatical/sdk/releases.atom)), or
+follow [Announcements](https://github.com/templatical/sdk/discussions/categories/announcements)
+in GitHub Discussions for a short post per notable release (as an
+[Atom feed](https://github.com/templatical/sdk/discussions/categories/announcements.atom)).
+
 Releases before 1.0 are in the [0.x archive](/changelog/v0).
 
 ::: v-pre
