@@ -15,7 +15,7 @@
     "@templatical/quality": "^1.0.2",
     "@templatical/renderer": "^1.0.2",
     "@templatical/types": "^1.0.2",
-    "isbot": "^5.2.8",
+    "isbot": "^5.2.10",
     "mjml": "^5.4.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

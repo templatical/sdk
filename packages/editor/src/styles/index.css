@@ -1175,16 +1175,6 @@
     .tpl-spinner {
         animation: tpl-spin 1s linear infinite;
     }
-
-    .tpl-body,
-    .tpl-right-sidebar {
-        transition: none;
-    }
-
-    .tpl-panel-enter-active,
-    .tpl-panel-leave-active {
-        animation: none;
-    }
 }
 
 /* A side panel opening shifts the properties panel left by its width and
@@ -1209,6 +1199,20 @@
 
 .tpl-panel-leave-active {
     animation: var(--tpl-panel-transition) both tpl-panel-out;
+}
+
+/* Stays below the four rules above: a media query adds no specificity, so an
+   override that comes first loses. */
+@media (prefers-reduced-motion: reduce) {
+    .tpl-body,
+    .tpl-right-sidebar {
+        transition: none;
+    }
+
+    .tpl-panel-enter-active,
+    .tpl-panel-leave-active {
+        animation: none;
+    }
 }
 
 @keyframes tpl-panel-in {
