@@ -99,4 +99,18 @@ describe("side panel motion", () => {
       /\.tpl-panel-enter-active,\s*\.tpl-panel-leave-active\s*\{\s*animation: none;\s*\}/,
     );
   });
+
+  it("puts the reduced-motion overrides below the rules they override", () => {
+    // A media query adds no specificity: of two equal selectors, the later wins.
+    const overrides = css.search(
+      /\.tpl-body,\s*\.tpl-right-sidebar\s*\{\s*transition: none;/,
+    );
+    for (const selector of [
+      ".tpl-body",
+      ".tpl-right-sidebar",
+      ".tpl-panel-enter-active",
+      ".tpl-panel-leave-active",
+    ])
+      expect(css.indexOf(`\n${selector} {`)).toBeLessThan(overrides);
+  });
 });
