@@ -513,6 +513,12 @@ export function renderMarkdown(versions, dates, { currentMajor = null, archiveMa
     "",
     "Installing or upgrading is covered in [Installation](/getting-started/installation).",
     "",
+    "To follow releases, subscribe to [GitHub Releases](https://github.com/templatical/sdk/releases)",
+    "(one per version, also as an [Atom feed](https://github.com/templatical/sdk/releases.atom)), or",
+    "follow [Announcements](https://github.com/templatical/sdk/discussions/categories/announcements)",
+    "in GitHub Discussions for a short post per notable release (as an",
+    "[Atom feed](https://github.com/templatical/sdk/discussions/categories/announcements.atom)).",
+    "",
   ];
 
   if (archiveMajors.length > 0 && currentMajor !== null) {

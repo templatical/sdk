@@ -22,6 +22,10 @@ die Pakete, die die jeweilige Änderung betrifft.
   pro Version, abonnierbar über den Atom-Feed
   (`https://github.com/templatical/sdk/releases.atom`) oder über
   _Watch → Custom → Releases_ auf GitHub.
+- [Announcements](https://github.com/templatical/sdk/discussions/categories/announcements)
+  in GitHub Discussions — ein kurzer Beitrag pro wichtigem Release, statt einer Notiz
+  pro Patch, abonnierbar über den Atom-Feed
+  (`https://github.com/templatical/sdk/discussions/categories/announcements.atom`).
 - [Installation](/de/getting-started/installation) — Upgrade auf die aktuelle Version.
 
 ## Versionierung
