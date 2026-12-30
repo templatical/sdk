@@ -23,6 +23,16 @@ Releases before 1.0 are in the [0.x archive](/changelog/v0).
 
 ::: v-pre
 
+## 1.0.3
+
+<time datetime="2026-12-30">2026-12-30</time>
+
+### Fixes and improvements
+
+**Open and close the AI and Comments panels without a slide under `prefers-reduced-motion: reduce`. The rules for it were in the stylesheet, but above the ones they override, so the panel, the properties panel and the canvas still moved for 240ms.**
+
+`@templatical/editor`
+
 ## 1.0.2
 
 <time datetime="2026-12-29">2026-12-29</time>
