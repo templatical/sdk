@@ -10,7 +10,7 @@
     "@templatical/quality": "workspace:*",
     "@templatical/renderer": "workspace:*",
     "@templatical/types": "workspace:*",
-    "ajv": "^8.20.0",
+    "ajv": "^8.21.0",
     "htmlparser2": "^12.0.0",
     "liquidjs": "^10.31.1"
   },
