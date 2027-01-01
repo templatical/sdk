@@ -37,7 +37,7 @@ If an issue has a **Jump to block** button, start there.
 
 ## Link to a number instead of a name {#deliverability-ip-address-url}
 
-> *This link points to the IP address 203.0.113.7 instead of a domain. Spam filters score links like this as spam.*
+> *This link leads to a number (203.0.113.7) instead of a website name, which spam filters distrust.*
 
 **What it means.** The link leads to a number such as 203.0.113.7 instead of a name such as www.example.com.
 

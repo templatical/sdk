@@ -80,8 +80,8 @@ describe("structure rule messages", () => {
       count: 3,
     });
     expect(out).toEqual({
-      message: "Block id appears 3 times in the tree.",
-      suggestion: "Give each block a unique id.",
+      message: "The same block id is used 3 times, so the editor can't tell the blocks apart.",
+      suggestion: "Ask your technical team to give each block its own id.",
     });
   });
 
@@ -89,23 +89,23 @@ describe("structure rule messages", () => {
     expect(
       formatStructureMessage("en", "structure.duplicate-block-id", { count: 1 })
         .message,
-    ).toBe("Block id appears 1 time in the tree.");
+    ).toBe("The same block id is used 1 time, so the editor can't tell the blocks apart.");
   });
 
   it("keeps the German -mal wording for one and three duplicates", () => {
     expect(
       formatStructureMessage("de", "structure.duplicate-block-id", { count: 1 })
         .message,
-    ).toBe("Block-ID erscheint 1-mal im Baum.");
+    ).toBe("Dieselbe Block-ID kommt 1-mal vor, deshalb kann der Editor die Blöcke nicht unterscheiden.");
     expect(
       formatStructureMessage("de", "structure.duplicate-block-id", { count: 3 })
         .message,
-    ).toBe("Block-ID erscheint 3-mal im Baum.");
+    ).toBe("Dieselbe Block-ID kommt 3-mal vor, deshalb kann der Editor die Blöcke nicht unterscheiden.");
   });
 
   it("uses the German template when locale=de", () => {
     const out = formatStructureMessage("de", "structure.empty-section");
-    expect(out.message).toContain("Sektion");
+    expect(out.message).toContain("Abschnitt");
   });
 
   it("exports the supported locale list", () => {

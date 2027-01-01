@@ -2,19 +2,18 @@ import type en from "./en";
 
 const de: typeof en = {
   "localization.untranslated": {
-    message: "Das Feld {field} hat keine Übersetzung.",
+    message: "Dieser Text ist noch nicht übersetzt ({field}).",
     suggestion:
-      "Übersetze {field} oder verwende die Standardsprache als Fallback.",
+      "Übersetze ihn oder lass ihn so, dann erscheint die Standardsprache.",
   },
   "localization.stale": {
-    message: "Die Übersetzung von {field} ist nicht mehr aktuell.",
-    suggestion:
-      "Vergleiche {field} mit der Standardsprache und aktualisiere oder behalte den Wert.",
+    message: "Der Originaltext wurde nach der Übersetzung geändert ({field}).",
+    suggestion: "Prüfe die Übersetzung und ändere oder behalte sie.",
   },
   "localization.merge-tags-differ": {
-    message: "Die Merge-Tags in {field} weichen von der Standardsprache ab.",
-    suggestion:
-      "Verwende in {field} dieselben Merge-Tags mit derselben Anzahl an Vorkommen.",
+    message:
+      "Die Merge-Tags in dieser Übersetzung weichen vom Original ab ({field}).",
+    suggestion: "Verwende dieselben Merge-Tags, gleich oft.",
   },
 };
 

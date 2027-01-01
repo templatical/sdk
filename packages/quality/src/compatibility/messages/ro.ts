@@ -99,9 +99,9 @@ const ro: typeof en = {
     },
     "compat.gmail-clipping": {
       message:
-        "Dimensiunea HTML a acestui e-mail: {size} KB. Gmail taie mesajele peste aproximativ 102 KB și afișează restul numai după un clic; serviciile de trimitere adaugă linkuri de urmărire înainte de măsurare.",
+        "Codul HTML al acestui e-mail are {size} KB. Gmail taie e-mailurile al căror cod depășește aproximativ 102 KB, iar serviciile de trimitere mai adaugă puțin.",
       suggestion:
-        "Reduceți dimensiunea sub {max} KB: scurtați conținutul, mutați secțiunile lungi pe o pagină web sau înlocuiți imaginile Base64 cu imagini găzduite.",
+        "Reduceți-l sub {max} KB: scurtați-l, mutați părțile lungi pe o pagină web sau înlocuiți imaginile salvate în e-mail cu unele încărcate.",
     },
   },
 };

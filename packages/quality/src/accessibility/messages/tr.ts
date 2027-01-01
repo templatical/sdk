@@ -21,56 +21,58 @@ const tr: typeof en = {
   },
   "a11y.img-linked-no-context": {
     message:
-      "Bağlantılı görselin alternatif metni görseli açıklıyor ancak bağlantının hedefini belirtmiyor.",
-    suggestion:
-      'Bağlantının nereye gittiğini belirtin (ör. "Bahar indiriminden satın al").',
+      "Bu bağlantılı görselin alternatif metni, bağlantının nereye gittiğini söylemiyor.",
+    suggestion: 'Neyin açılacağını yazın, ör. "Bahar indirimlerini gör".',
   },
   "a11y.heading-empty": {
     message: "Başlık boş.",
     suggestion: "Metin ekleyin veya bloğu kaldırın.",
   },
   "a11y.heading-skip-level": {
-    message: "Başlık düzeyi H{from} seviyesinden H{to} seviyesine atlıyor.",
-    suggestion: "Düzeyleri sırayla kullanın.",
+    message: "Bu başlık {from}. düzeyden {to}. düzeye atlıyor.",
+    suggestion: "Her seferinde bir düzey aşağı inin.",
   },
   "a11y.heading-multiple-h1": {
-    message: "E-postada birden fazla H1 var.",
-    suggestion: "H1'i yalnızca ana başlık için kullanın.",
+    message: "E-postada birden fazla ana başlık (1. düzey) var.",
+    suggestion: "1. düzeyi yalnızca bir kez, en önemli başlık için kullanın.",
   },
   "a11y.link-empty": {
-    message: "Bu bloktaki bağlantının metni veya açıklanmış görseli yok.",
-    suggestion: "Bağlantı metni ekleyin veya bağlantılı görseli açıklayın.",
+    message: "Bu blokta metni olmayan bir bağlantı var.",
+    suggestion:
+      "Bağlantıya metin ekleyin, görselini açıklayın veya bağlantıyı kaldırın.",
   },
   "a11y.link-vague-text": {
     message: '"{text}" bağlantı metni belirsiz.',
     suggestion: "Bağlantının hedefini açıklayın.",
   },
   "a11y.link-href-empty": {
-    message: 'Bu bloktaki bağlantının href değeri boş veya "#".',
-    suggestion: "Hedef URL ekleyin veya bağlantıyı kaldırın.",
+    message: "Bu bloktaki bir bağlantı hiçbir yere gitmiyor.",
+    suggestion: "Web adresini ekleyin veya bağlantıyı kaldırın.",
   },
   "a11y.link-target-blank-no-rel": {
-    message: 'Bağlantı yeni sekmede açılıyor ancak rel="noopener" eksik.',
+    message:
+      'Yeni sekme açan bir bağlantıda bir güvenlik ayarı (rel="noopener") eksik.',
     suggestion:
-      'Hedef sayfanın window.opener erişimini engellemek için rel="noopener" ekleyin.',
+      "Eklemek için düzeltmeyi uygulayın. Okurlar için hiçbir şey değişmez.",
   },
   "a11y.link-nested-anchor": {
-    message:
-      "Bir bağlantı başka bir bağlantının içinde. İç içe bağlantılar geçersiz HTML oluşturur ve e-posta istemcilerinde tutarsız görüntülenir.",
-    suggestion: "Tek bir bağlantı kullanın.",
+    message: "İki bağlantı üst üste geliyor; okurlar yanlış yere gidebilir.",
+    suggestion: "Bağlantıyı kaldırın ve bir kez ekleyin.",
   },
   "a11y.text-all-caps": {
-    message: "Tamamı büyük harfli uzun metinleri okumak zordur.",
-    suggestion: "Normal cümle düzenini kullanın.",
+    message: "Tamamı büyük harfli uzun metni okumak zordur.",
+    suggestion: "Metni normal harflerle yazın.",
   },
   "a11y.text-justified": {
     message:
-      "İki yana yaslı metindeki düzensiz boşluklar disleksi veya görme güçlüğü olan kişiler için okumayı zorlaştırır.",
+      "İki yana yaslı metinde sözcük araları düzensizdir, bu da okumayı zorlaştırır.",
     suggestion: "Metni sola hizalayın.",
   },
   "a11y.text-low-contrast": {
-    message: "Başlık kontrastı {ratio}:1.",
-    suggestion: "WCAG AA için kontrastı en az {required}:1 düzeyine çıkarın.",
+    message:
+      "Bu başlığı okumak zor, çünkü rengi arka plana çok yakın (kontrast {ratio}).",
+    suggestion:
+      "Kontrast en az {required} olacak şekilde daha koyu veya daha açık bir renk seçin.",
   },
   "a11y.text-too-small": {
     message: "Metin boyutu: {size}px.",
@@ -81,22 +83,23 @@ const tr: typeof en = {
     suggestion: "Eylemi açıklayın.",
   },
   "a11y.button-touch-target": {
-    message: "Düğmenin yaklaşık yüksekliği: {height}px.",
-    suggestion:
-      "Mobilde yanlış dokunmaları önlemek için yüksekliği en az {min}px yapın.",
+    message: "Düğme yaklaşık {height}px yüksekliğinde; bu, parmak için küçük.",
+    suggestion: "Yüksekliğini en az {min}px yapın.",
   },
   "a11y.button-low-contrast": {
-    message: "Düğme metninin kontrastı {ratio}:1.",
-    suggestion: "WCAG AA için kontrastı en az {required}:1 düzeyine çıkarın.",
+    message:
+      "Düğme metnini okumak zor, çünkü rengi düğmeye çok yakın (kontrast {ratio}).",
+    suggestion:
+      "Kontrast en az {required} olacak şekilde daha koyu veya daha açık bir renk seçin.",
   },
   "a11y.missing-preheader": {
-    message:
-      "Önizleme metni yok; gelen kutuları ilk bloğun bir bölümünü gösterir.",
-    suggestion: "E-postayı özetleyen bir önizleme metni ekleyin.",
+    message: "Konu satırından sonra görünen ön başlık metni boş.",
+    suggestion: "Şablon ayarlarına kısa bir cümle yazın.",
   },
   "a11y.social-icon-missing-alt": {
-    message: "{iconIndex}. simge özel bir simge ve alternatif metni yok.",
-    suggestion: "Alternatif metin ekleyin. Görsel, bağlantının tek içeriğidir.",
+    message:
+      "{iconIndex}. simgenin alternatif metni yok; ekran okuyucular nereye gittiğini söyleyemez.",
+    suggestion: 'Bir ad ekleyin, ör. "Podcast\'imiz".',
   },
 };
 

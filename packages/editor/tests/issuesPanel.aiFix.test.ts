@@ -35,7 +35,7 @@ const issue = (patch: Partial<LintIssue> = {}): LintIssue => ({
   blockId: "p1",
   severity: "warning",
   message: "All caps.",
-  suggestion: "Use sentence case.",
+  suggestion: "Write it in normal letters.",
   reference: "https://docs.templatical.com/quality/",
   ...patch,
 });
@@ -193,7 +193,7 @@ describe("IssuesPanel Fix with AI", () => {
         ruleId: "a11y.text-all-caps",
         blockId: "p1",
         message: "All caps.",
-        suggestion: "Use sentence case.",
+        suggestion: "Write it in normal letters.",
         reference: "https://docs.templatical.com/quality/",
         excerpt: "CAPS",
       });
@@ -267,7 +267,7 @@ describe("IssuesPanel Fix with AI", () => {
       ruleId: "deliverability.low-text",
       blockId: null,
       message: "All caps.",
-      suggestion: "Use sentence case.",
+      suggestion: "Write it in normal letters.",
       reference: "https://docs.templatical.com/quality/",
     });
   });

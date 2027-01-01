@@ -9,7 +9,7 @@ description: So beheben Sie Probleme mit Abschnitten, Spalten, Hintergrundbilder
 
 # Layout
 
-Diese Seite erklärt, wie Sie Probleme mit Abschnitten und Spalten, Hintergründen, Farben, Tabellen und den Einstellungen für Smartphones beheben. In den Meldungen heißt ein Abschnitt auch „Sektion“.
+Diese Seite erklärt, wie Sie Probleme mit Abschnitten und Spalten, Hintergründen, Farben, Tabellen und den Einstellungen für Smartphones beheben.
 
 Wenn ein Problem die Schaltfläche **Zum Block springen** hat, beginnen Sie dort. Sie wählt den richtigen Block aus und öffnet rechts seine Einstellungen.
 
@@ -19,7 +19,7 @@ Einige Probleme lassen sich im Editor nicht beheben. Sie sind entstanden, als di
 
 ### Leerer Abschnitt {#structure-empty-section}
 
-> *Sektion enthält keine Blöcke.*
+> *Dieser Abschnitt enthält keine Blöcke.*
 
 **Was es bedeutet.** Ein Abschnitt enthält nichts.
 
@@ -29,7 +29,7 @@ Einige Probleme lassen sich im Editor nicht beheben. Sie sind entstanden, als di
 
 ### Leere Spalte {#structure-empty-column}
 
-> *Spalte 2 dieser Sektion ist leer.*
+> *Spalte 2 dieses Abschnitts ist leer.*
 
 **Was es bedeutet.** Eine der Spalten in diesem Abschnitt enthält nichts.
 
@@ -39,7 +39,7 @@ Einige Probleme lassen sich im Editor nicht beheben. Sie sind entstanden, als di
 
 ### Abschnitt in einem anderen Abschnitt {#structure-nested-section}
 
-> *Sektion ist in einer anderen Sektion verschachtelt. Sektionen können nicht verschachtelt werden; der Renderer wird sich falsch verhalten.*
+> *Dieser Abschnitt steckt in einem anderen Abschnitt und fehlt deshalb in der E-Mail.*
 
 **Was es bedeutet.** Ein Abschnitt steckt in der Spalte eines anderen Abschnitts. So lässt sich eine E-Mail nicht aufbauen.
 
@@ -49,7 +49,7 @@ Einige Probleme lassen sich im Editor nicht beheben. Sie sind entstanden, als di
 
 ### Unpassende Spaltenzahl {#structure-section-column-mismatch}
 
-> *Sektion verwendet Layout „2" (erwartet 2 Spalten), hat aber 3.*
+> *Dieser Abschnitt enthält die falsche Zahl von Spalten: 3 statt 2 (Layout „2“).*
 
 **Was es bedeutet.** Für den Abschnitt ist eine andere Zahl von Spalten eingestellt, als er enthält. Durch normales Bearbeiten passiert das nicht. Meist kommt es von einem Import.
 
@@ -65,7 +65,7 @@ Einige Probleme lassen sich im Editor nicht beheben. Sie sind entstanden, als di
 
 ### In Outlook verdecktes Hintergrundbild {#structure-wrapper-color-over-background-image}
 
-> *Outlook unter Windows malt die Hintergrundfarbe des Wrappers über das Hintergrundbild dieser Sektion.*
+> *In Outlook unter Windows verdeckt die Hintergrundfarbe des Wrappers das Hintergrundbild dieses Abschnitts.*
 
 **Was es bedeutet.** Der Abschnitt hat ein Hintergrundbild, und das breite Band um ihn herum, der Wrapper, hat eine Hintergrundfarbe.
 
@@ -75,7 +75,7 @@ Einige Probleme lassen sich im Editor nicht beheben. Sie sind entstanden, als di
 
 ### Zwei Hintergrundbilder übereinander {#structure-nested-background-image}
 
-> *Diese Sektion und ihr Wrapper haben beide ein Hintergrundbild. Outlook unter Windows kann sie nicht übereinanderlegen und zerstört das Layout.*
+> *Dieser Abschnitt und sein Wrapper haben beide ein Hintergrundbild. Outlook unter Windows kann die Bilder nicht übereinanderlegen und zerstört das Layout.*
 
 **Was es bedeutet.** Der Abschnitt hat ein Hintergrundbild, und das breite Band um ihn herum, der Wrapper, ebenfalls.
 
@@ -99,7 +99,7 @@ Brauchen Sie keinen Hero, stellen Sie **Höhe** auf **Wie Inhalt**. Diese Einste
 
 ### Nicht lesbare Farbe {#structure-color-invalid}
 
-> *Farbfeld backgroundColor kann nicht gelesen werden.*
+> *Eine Farbe ist nicht lesbar (backgroundColor).*
 
 **Was es bedeutet.** Eine Farbe ist so geschrieben, dass sie nicht zu verstehen ist.
 
@@ -109,7 +109,7 @@ Brauchen Sie keinen Hero, stellen Sie **Höhe** auf **Wie Inhalt**. Diese Einste
 
 ### Ungewöhnliche Schreibweise einer Farbe {#structure-color-non-canonical}
 
-> *Farbfeld backgroundColor hat keine kanonische Schreibweise.*
+> *Eine Farbe ist auf ungewöhnliche Weise gespeichert (backgroundColor).*
 
 **Was es bedeutet.** Die Farbe stimmt, ist aber auf ungewöhnliche Weise gespeichert.
 
@@ -117,7 +117,7 @@ Brauchen Sie keinen Hero, stellen Sie **Höhe** auf **Wie Inhalt**. Diese Einste
 
 ### Teilweise durchsichtige Farbe {#structure-color-alpha}
 
-> *Farbfeld backgroundColor hat teilweise transparentes Alpha. Es wird nur dort einheitlich dargestellt, wo der E-Mail-Client Alpha unterstützt.*
+> *Eine Farbe ist teilweise durchsichtig (backgroundColor) und kann deshalb je nach E-Mail-Programm anders aussehen.*
 
 **Was es bedeutet.** Durch die Farbe scheint der Hintergrund ein wenig durch.
 
@@ -141,7 +141,7 @@ Brauchen Sie keinen Hero, stellen Sie **Höhe** auf **Wie Inhalt**. Diese Einste
 
 ### Social-Media-Symbol ohne Bild {#structure-social-icon-missing-image}
 
-> *Symbol 2 ist ein benutzerdefiniertes Symbol ohne Bild.*
+> *Symbol 2 hat kein Bild und fehlt deshalb in der E-Mail.*
 
 **Was es bedeutet.** Eines Ihrer eigenen Symbole hat kein Bild.
 
@@ -151,7 +151,7 @@ Brauchen Sie keinen Hero, stellen Sie **Höhe** auf **Wie Inhalt**. Diese Einste
 
 ### Tabellenzeile mit zu wenigen Zellen {#structure-table-row-span-mismatch}
 
-> *Zeile 3 endet vor dem Rand der Tabelle: ihre Zellen umfassen 2, die Tabelle 3.*
+> *Zeile 3 ist kürzer als die Tabelle (gefüllte Spalten: 2 von 3).*
 
 **Was es bedeutet.** Eine Zeile der Tabelle ist kürzer als die anderen. Meist kommt das von einem Import.
 
@@ -163,7 +163,7 @@ Brauchen Sie keinen Hero, stellen Sie **Höhe** auf **Wie Inhalt**. Diese Einste
 
 ### Block mit doppelter ID {#structure-duplicate-block-id}
 
-> *Block-ID erscheint 2-mal im Baum.*
+> *Dieselbe Block-ID kommt 2-mal vor, deshalb kann der Editor die Blöcke nicht unterscheiden.*
 
 **Was es bedeutet.** Jeder Block hat eine unsichtbare Nummer, und zwei Blöcke haben dieselbe. Das liegt nicht an Ihnen. Meist kommt es von einem Import oder einem anderen Programm.
 

@@ -225,7 +225,7 @@ Die meisten dieser Probleme nennen die betroffenen E-Mail-Programme. Nutzt sie n
 
 ### Von Gmail abgeschnittene E-Mail {#compat-gmail-clipping}
 
-> *Das HTML dieser E-Mail ist 110 KB groß. Gmail schneidet Nachrichten ab etwa 102 KB ab und zeigt den Rest erst nach einem Klick; Versanddienste ergänzen Tracking-Links, bevor Gmail misst.*
+> *Der HTML-Code dieser E-Mail ist 110 KB groß. Gmail schneidet E-Mails ab etwa 102 KB Code ab, und Versanddienste fügen noch etwas hinzu.*
 
 **Was es bedeutet.** Text und Code Ihrer E-Mail sind fast so groß oder größer, als Gmail vollständig anzeigt. Das sehen Sie, nachdem Sie im Tab „Probleme“ **Größe prüfen** gewählt haben. Aus dem Internet geladene Bilder zählen nicht mit.
 

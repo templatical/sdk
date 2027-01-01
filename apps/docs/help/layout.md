@@ -39,7 +39,7 @@ A few of them can't be fixed in the editor. They point to a problem in how the e
 
 ### Section inside another section {#structure-nested-section}
 
-> *Section is nested inside another section. Sections cannot nest; the renderer will misbehave.*
+> *This section sits inside another section, so it will be missing from the email.*
 
 **What it means.** A section sits inside a column of another section. Emails can't be built that way.
 
@@ -49,7 +49,7 @@ A few of them can't be fixed in the editor. They point to a problem in how the e
 
 ### Mismatched number of columns {#structure-section-column-mismatch}
 
-> *Section uses layout "2" (expects 2 columns) but has 3.*
+> *This section contains the wrong number of columns: 3 instead of 2 (layout "2").*
 
 **What it means.** The section is set to one number of columns but contains a different number. This doesn't happen through normal editing. It usually comes from an import.
 
@@ -65,7 +65,7 @@ A few of them can't be fixed in the editor. They point to a problem in how the e
 
 ### Background image covered in Outlook {#structure-wrapper-color-over-background-image}
 
-> *Outlook on Windows paints the wrapper's background color over this section's background image.*
+> *In Outlook on Windows, the wrapper's background color hides this section's background image.*
 
 **What it means.** The section has a background image, and the wide band around it, the wrapper, has a background colour.
 
@@ -99,7 +99,7 @@ If you don't need a hero, set **Height** to **Fit content**. You see this settin
 
 ### Unreadable colour {#structure-color-invalid}
 
-> *Colour field backgroundColor cannot be read.*
+> *A color can't be read (backgroundColor).*
 
 **What it means.** A colour is written in a way that can't be understood.
 
@@ -109,7 +109,7 @@ If you don't need a hero, set **Height** to **Fit content**. You see this settin
 
 ### Unusual way of writing a colour {#structure-color-non-canonical}
 
-> *Colour field backgroundColor is not in canonical form.*
+> *A color is saved in an unusual way (backgroundColor).*
 
 **What it means.** The colour is fine, but it is saved in an unusual way.
 
@@ -117,7 +117,7 @@ If you don't need a hero, set **Height** to **Fit content**. You see this settin
 
 ### Partly transparent colour {#structure-color-alpha}
 
-> *Colour field backgroundColor has partial alpha. It renders consistently only where the email client supports alpha.*
+> *A color is partly transparent (backgroundColor), so it can look different from one email app to another.*
 
 **What it means.** The colour lets some of the background show through.
 
@@ -141,7 +141,7 @@ If you don't need a hero, set **Height** to **Fit content**. You see this settin
 
 ### Social icon without an image {#structure-social-icon-missing-image}
 
-> *Icon 2 is a custom icon with no image.*
+> *Icon 2 has no image, so it will be missing from the email.*
 
 **What it means.** One of your own social icons has no image.
 
@@ -151,7 +151,7 @@ If you don't need a hero, set **Height** to **Fit content**. You see this settin
 
 ### Table row with too few cells {#structure-table-row-span-mismatch}
 
-> *Row 3 ends before the table's edge: its cells span 2, the table 3.*
+> *Row 3 is shorter than the table (columns filled: 2 of 3).*
 
 **What it means.** One row of the table is shorter than the others. This usually comes from an import.
 
@@ -163,7 +163,7 @@ If you don't need a hero, set **Height** to **Fit content**. You see this settin
 
 ### Block with a duplicate ID {#structure-duplicate-block-id}
 
-> *Block id appears 2 times in the tree.*
+> *The same block id is used 2 times, so the editor can't tell the blocks apart.*
 
 **What it means.** Every block has a hidden number, and two blocks have the same one. You didn't cause this. It usually comes from an import or another program.
 

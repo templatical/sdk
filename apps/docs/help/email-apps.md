@@ -225,7 +225,7 @@ Most of these issues name the email apps that have the problem. If none of your 
 
 ### Email cut off by Gmail {#compat-gmail-clipping}
 
-> *This email's HTML is 110 KB. Gmail clips messages over about 102 KB and shows the rest only after a click, and sending services add tracking links before Gmail measures.*
+> *The HTML code of this email is 110 KB. Gmail cuts off emails whose code is over about 102 KB, and sending services add a little more.*
 
 **What it means.** The text and code of your email are close to or over the size Gmail shows in full. You see this after selecting **Check size** in the Issues tab. Pictures loaded from the internet don't count.
 

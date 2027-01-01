@@ -20,56 +20,62 @@ const de: typeof en = {
       "Entferne den Alt-Text oder hebe die Markierung als dekorativ auf.",
   },
   "a11y.img-linked-no-context": {
-    message: "Verlinktes Bild beschreibt nur das Motiv, nicht das Linkziel.",
-    suggestion: "Nenne das Ziel (z. B. „Frühlingssale ansehen“).",
+    message:
+      "Der Alternativtext dieses verlinkten Bildes sagt nicht, wohin der Link führt.",
+    suggestion:
+      "Nenne, was sich öffnet, zum Beispiel „Frühlingsangebote ansehen“.",
   },
   "a11y.heading-empty": {
     message: "Überschrift ist leer.",
     suggestion: "Füge Text hinzu oder entferne den Block.",
   },
   "a11y.heading-skip-level": {
-    message: "Überschrift springt von H{from} auf H{to}.",
-    suggestion: "Gehe jeweils nur eine Ebene weiter.",
+    message:
+      "Diese Überschrift springt von Überschrift {from} auf Überschrift {to}.",
+    suggestion: "Gehe immer nur eine Ebene tiefer.",
   },
   "a11y.heading-multiple-h1": {
-    message: "E-Mail enthält mehr als eine H1.",
-    suggestion: "Verwende H1 nur einmal für die Hauptüberschrift.",
+    message: "Die E-Mail hat mehr als eine Hauptüberschrift (Überschrift 1).",
+    suggestion: "Verwende Überschrift 1 nur einmal, für die wichtigste.",
   },
   "a11y.link-empty": {
-    message:
-      "Ein Link in diesem Block hat keinen Text und kein beschriebenes Bild.",
-    suggestion: "Ergänze Link-Text oder beschreibe das verlinkte Bild.",
+    message: "Dieser Block enthält einen Link ohne Text.",
+    suggestion:
+      "Gib dem Link einen Text, beschreibe sein Bild oder entferne den Link.",
   },
   "a11y.link-vague-text": {
     message: "Link-Text „{text}“ ist unspezifisch.",
     suggestion: "Beschreibe stattdessen das Ziel.",
   },
   "a11y.link-href-empty": {
-    message: "Ein Link in diesem Block hat ein leeres oder „#“-href.",
-    suggestion: "Ergänze eine Ziel-URL oder entferne den Link.",
+    message: "Ein Link in diesem Block führt ins Leere.",
+    suggestion: "Ergänze die Webadresse oder entferne den Link.",
   },
   "a11y.link-target-blank-no-rel": {
-    message: 'Link öffnet in neuem Tab, aber rel="noopener" fehlt.',
+    message:
+      'Einem Link, der einen neuen Tab öffnet, fehlt eine Sicherheitseinstellung (rel="noopener").',
     suggestion:
-      'Ergänze rel="noopener", damit das Ziel nicht auf window.opener zugreifen kann.',
+      "Wende die Korrektur an, um sie zu ergänzen. Für die Leser ändert sich nichts.",
   },
   "a11y.link-nested-anchor": {
     message:
-      "Ein Link liegt innerhalb eines anderen Links. Verschachtelte Anker sind ungültiges HTML und werden von E-Mail-Clients unterschiedlich gerendert.",
-    suggestion: "Fasse sie zu einem einzigen Anker zusammen.",
+      "Zwei Links überschneiden sich, sodass man am falschen Ziel landen kann.",
+    suggestion: "Entferne den Link und füge ihn einmal neu hinzu.",
   },
   "a11y.text-all-caps": {
-    message: "Längere Texte in Großbuchstaben sind schwerer lesbar.",
-    suggestion: "Verwende Groß- und Kleinschreibung.",
+    message: "Langer Text in Großbuchstaben ist schwer zu lesen.",
+    suggestion: "Schreibe ihn in normaler Groß- und Kleinschreibung.",
   },
   "a11y.text-justified": {
     message:
-      "Blocksatz dehnt die Wortabstände zu ungleichmäßigen „Flüssen“ aus Leerraum, die für Menschen mit Legasthenie und Sehbeeinträchtigung am schwersten zu verfolgen sind.",
-    suggestion: "Verwende linksbündigen Text.",
+      "Blocksatz hat ungleiche Abstände zwischen den Wörtern und ist deshalb schwer zu lesen.",
+    suggestion: "Richte den Text linksbündig aus.",
   },
   "a11y.text-low-contrast": {
-    message: "Überschriftskontrast beträgt {ratio}:1.",
-    suggestion: "Erhöhe den Kontrast für WCAG AA auf mindestens {required}:1.",
+    message:
+      "Diese Überschrift ist schwer zu lesen, weil ihre Farbe dem Hintergrund zu ähnlich ist (Kontrast {ratio}).",
+    suggestion:
+      "Wähle eine dunklere oder hellere Farbe, für einen Kontrast von mindestens {required}.",
   },
   "a11y.text-too-small": {
     message: "Text ist {size}px groß.",
@@ -80,24 +86,25 @@ const de: typeof en = {
     suggestion: "Beschreibe die Aktion.",
   },
   "a11y.button-touch-target": {
-    message: "Button ist etwa {height}px hoch.",
-    suggestion:
-      "Erhöhe ihn auf mindestens {min}px, um Fehltipper auf Mobilgeräten zu vermeiden.",
+    message:
+      "Die Schaltfläche ist etwa {height}px hoch, das ist klein für einen Finger.",
+    suggestion: "Mache sie mindestens {min}px hoch.",
   },
   "a11y.button-low-contrast": {
-    message: "Buttontextkontrast beträgt {ratio}:1.",
-    suggestion: "Erhöhe den Kontrast für WCAG AA auf mindestens {required}:1.",
+    message:
+      "Der Text der Schaltfläche ist schwer zu lesen, weil seine Farbe der Schaltfläche zu ähnlich ist (Kontrast {ratio}).",
+    suggestion:
+      "Wähle eine dunklere oder hellere Farbe, für einen Kontrast von mindestens {required}.",
   },
   "a11y.missing-preheader": {
-    message:
-      "Kein Preheader-Text gesetzt, daher zeigen Postfächer Bruchstücke des ersten Blocks.",
-    suggestion: "Ergänze einen Preheader-Text als Vorschau auf die E-Mail.",
+    message: "Der Preheader, der Vorschautext nach der Betreffzeile, ist leer.",
+    suggestion:
+      "Schreibe einen kurzen Satz in die Einstellungen des Templates.",
   },
   "a11y.social-icon-missing-alt": {
     message:
-      "Symbol {iconIndex} ist ein benutzerdefiniertes Symbol ohne Alternativtext.",
-    suggestion:
-      "Füge einen Alt-Text hinzu. Das Bild ist der einzige Inhalt des Links.",
+      "Symbol {iconIndex} hat keinen Alternativtext, deshalb können Screenreader nicht sagen, wohin es führt.",
+    suggestion: "Ergänze einen Namen, zum Beispiel „Unser Podcast“.",
   },
 };
 

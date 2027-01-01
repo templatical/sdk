@@ -159,6 +159,26 @@ describe("a11y.img-decorative-needs-empty-alt", () => {
 });
 
 describe("a11y.img-linked-no-context", () => {
+  it.each(["en", "de", "pl", "ro", "ru", "tr"])(
+    "suggests an example in %s that clears the warning",
+    (messageLocale) => {
+      const linked = (alt: string) =>
+        issuesFor(
+          createImageBlock({
+            src: "x.png",
+            alt,
+            linkUrl: "https://example.com/sale",
+          }),
+          "a11y.img-linked-no-context",
+          { messageLocale },
+        );
+      const [issue] = linked("Tulips");
+      const example = issue.suggestion.match(/["„«“](.+)["“”»]/u)?.[1];
+      expect(example?.split(" ").length).toBeGreaterThan(1);
+      expect(linked(example as string)).toEqual([]);
+    },
+  );
+
   it("fires when linked image alt has no action verb", () => {
     const block = createImageBlock({
       src: "x.png",
@@ -284,8 +304,8 @@ describe("a11y.img-linked-no-context", () => {
         category: "a11y",
         severity: "warning",
         message:
-          "Linked image alt describes the image but not the link destination.",
-        suggestion: "Include where the link goes (e.g. 'Buy spring sale').",
+          "This linked image's alt text doesn't say where the link goes.",
+        suggestion: 'Say what opens, for example "Shop the spring sale".',
         reference:
           "https://docs.templatical.com/help/accessibility#a11y-img-linked-no-context",
         fix: undefined,

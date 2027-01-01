@@ -3,33 +3,32 @@ import type en from "./en";
 const ro: typeof en = {
   "link.javascript-protocol": {
     message:
-      "URL-ul folosește protocolul „{protocol}:”, care poate rula scripturi arbitrare și este eliminat la redare din motive de securitate.",
-    suggestion: "Înlocuiți-l cu un link real sau eliminați URL-ul.",
+      "Acest link conține cod de program („{protocol}:”) și este eliminat din motive de siguranță înainte de trimitere.",
+    suggestion: "Introduceți o adresă web sau eliminați linkul.",
   },
   "link.unsupported-protocol": {
     message:
-      "URL-ul folosește protocolul „{protocol}”, neacceptat de majoritatea clienților de e-mail.",
-    suggestion: "Folosiți http, https, mailto, tel sau sms.",
+      "Majoritatea aplicațiilor de e-mail nu deschid linkuri care încep cu „{protocol}:”.",
+    suggestion: "Începeți linkul cu https:, mailto:, tel: sau sms:.",
   },
   "link.malformed-mailto": {
-    message: "Linkul mailto: este incorect.",
-    suggestion:
-      "Puneți o singură adresă de destinatar înaintea parametrilor (de ex. mailto:hello@example.com).",
+    message:
+      "Adresa de e-mail din acest link este incompletă sau are o greșeală de scriere.",
+    suggestion: "Scrieți-o așa: mailto:hello@example.com",
   },
   "link.malformed-tel": {
-    message:
-      "Linkul tel: conține alte caractere decât cifre, +, spații, cratime, paranteze sau puncte.",
-    suggestion:
-      "Folosiți în numărul de telefon doar cifre, +, spații, cratime, paranteze sau puncte.",
+    message: "Numărul de telefon din acest link nu poate fi format.",
+    suggestion: "Scrieți-l așa: tel:+4930123456",
   },
   "link.localhost-or-staging": {
-    message: "Gazda URL „{host}” corespunde unui mediu de testare.",
-    suggestion: "Înlocuiți-o cu URL-ul de producție înainte de trimitere.",
+    message:
+      "{host} pare un site de test pe care cititorii s-ar putea să nu îl poată deschide.",
+    suggestion: "Folosiți adresa site-ului public.",
   },
   "link.relative-url": {
     message:
-      "URL-ul „{url}” este relativ. Un e-mail trimis nu are o adresă de pagină față de care să fie rezolvat, așa că linkul nu va funcționa.",
-    suggestion: "Folosiți un URL absolut (https://…).",
+      "Adresa „{url}” este incompletă, așa că linkul nu va funcționa într-un e-mail.",
+    suggestion: "Folosiți adresa întreagă, care începe cu https://",
   },
 };
 

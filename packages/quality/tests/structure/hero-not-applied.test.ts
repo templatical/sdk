@@ -59,20 +59,20 @@ describe(RULE, () => {
       severity: "warning",
     });
     expect(issues[0].message).toBe(
-      "Hero mode needs a one-column section, so this section renders as a regular one.",
+      "A hero needs a single column, so this shows as a normal section.",
     );
     expect(issues[0].suggestion).toBe(
-      "Switch it back to one column, or turn hero mode off.",
+      "If you want a hero, switch to one column.",
     );
   });
 
   it("explains a hero without a background image", () => {
     const issues = hits([createSectionBlock({ hero: MATCH })]);
     expect(issues[0].message).toBe(
-      "Hero mode needs a background image, so this section renders as a regular one until it has one.",
+      "A hero needs a background image, so this shows as a normal section.",
     );
     expect(issues[0].suggestion).toBe(
-      "Add a background image or turn hero mode off.",
+      "Add a background image, or set the height to “Fit content”.",
     );
   });
 
@@ -84,10 +84,10 @@ describe(RULE, () => {
       }),
     ]);
     expect(issues[0].message).toBe(
-      "Hero mode can't match this background image's shape because its size is unknown (a merge-tag URL, or an image the editor didn't measure), so the section renders as a regular one.",
+      "The size of the background image isn't known, so this hero shows as a normal section.",
     );
     expect(issues[0].suggestion).toBe(
-      "Give it a fixed height, or set the image file's size.",
+      "Set a fixed height for the hero.",
     );
   });
 
@@ -96,10 +96,10 @@ describe(RULE, () => {
       messageLocale: "de",
     });
     expect(issues[0].message).toBe(
-      "Der Hero-Modus braucht ein Hintergrundbild, deshalb wird diese Sektion bis dahin als normale Sektion dargestellt.",
+      "Ein Hero braucht ein Hintergrundbild, deshalb erscheint hier ein normaler Abschnitt.",
     );
     expect(issues[0].suggestion).toBe(
-      "Ergänze ein Hintergrundbild oder schalte den Hero-Modus aus.",
+      "Füge ein Hintergrundbild hinzu oder stelle die Höhe auf „Wie Inhalt“.",
     );
   });
 

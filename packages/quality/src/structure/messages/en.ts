@@ -2,35 +2,36 @@ import type { PluralString } from "@templatical/types";
 
 const en = {
   "structure.color-invalid": {
-    message: "Colour field {field} cannot be read.",
-    suggestion: "Use a hex, RGB, or CSS named colour, or remove the field.",
+    message: "A color can't be read ({field}).",
+    suggestion: "Choose it again.",
   },
   "structure.color-non-canonical": {
-    message: "Colour field {field} is not in canonical form.",
-    suggestion: "Apply the fix to store the canonical colour.",
+    message: "A color is saved in an unusual way ({field}).",
+    suggestion: "Apply the fix. The color looks the same afterwards.",
   },
   "structure.color-alpha": {
     message:
-      "Colour field {field} has partial alpha. It renders consistently only where the email client supports alpha.",
-    suggestion: "Choose a solid hex colour for consistent rendering.",
+      "A color is partly transparent ({field}), so it can look different from one email app to another.",
+    suggestion: "Choose a solid color.",
   },
   "structure.duplicate-block-id": {
     message: {
-      one: "Block id appears {count} time in the tree.",
-      other: "Block id appears {count} times in the tree.",
+      one: "The same block id is used {count} time, so the editor can't tell the blocks apart.",
+      other:
+        "The same block id is used {count} times, so the editor can't tell the blocks apart.",
     } as PluralString,
-    suggestion: "Give each block a unique id.",
+    suggestion: "Ask your technical team to give each block its own id.",
   },
   "structure.section-column-mismatch": {
     message:
-      'Section uses layout "{layout}" (expects {expected} columns) but has {actual}.',
+      'This section contains the wrong number of columns: {actual} instead of {expected} (layout "{layout}").',
     suggestion:
-      "Restore {expected} columns or choose a matching layout to repair the corrupted state.",
+      "Choose a different number of columns, then the number you want.",
   },
   "structure.nested-section": {
     message:
-      "Section is nested inside another section. Sections cannot nest; the renderer will misbehave.",
-    suggestion: "Move the inner section outside its parent.",
+      "This section sits inside another section, so it will be missing from the email.",
+    suggestion: "Move it above or below the other one.",
   },
   "structure.empty-section": {
     message: "Section has no blocks.",
@@ -42,8 +43,8 @@ const en = {
   },
   "structure.wrapper-color-over-background-image": {
     message:
-      "Outlook on Windows paints the wrapper's background color over this section's background image.",
-    suggestion: "Remove the wrapper color or put the image on the wrapper.",
+      "In Outlook on Windows, the wrapper's background color hides this section's background image.",
+    suggestion: "Remove the wrapper's color, or put the image on the wrapper.",
   },
   "structure.nested-background-image": {
     message:
@@ -51,55 +52,53 @@ const en = {
     suggestion: "Keep the image on one of them.",
   },
   "structure.hero-not-applied.columns": {
-    message:
-      "Hero mode needs a one-column section, so this section renders as a regular one.",
-    suggestion: "Switch it back to one column, or turn hero mode off.",
+    message: "A hero needs a single column, so this shows as a normal section.",
+    suggestion: "If you want a hero, switch to one column.",
   },
   "structure.hero-not-applied.image": {
     message:
-      "Hero mode needs a background image, so this section renders as a regular one until it has one.",
-    suggestion: "Add a background image or turn hero mode off.",
+      "A hero needs a background image, so this shows as a normal section.",
+    suggestion: "Add a background image, or set the height to “Fit content”.",
   },
   "structure.hero-not-applied.size": {
     message:
-      "Hero mode can't match this background image's shape because its size is unknown (a merge-tag URL, or an image the editor didn't measure), so the section renders as a regular one.",
-    suggestion: "Give it a fixed height, or set the image file's size.",
+      "The size of the background image isn't known, so this hero shows as a normal section.",
+    suggestion: "Set a fixed height for the hero.",
   },
   "structure.column-widths-ignored.count": {
     message:
-      "These column widths don't match the section's column count, so the layout's split is used.",
-    suggestion: "Give one width per column, or remove the widths.",
+      "There are too many or too few column widths, so the standard widths apply.",
+    suggestion: "Enter one width per column.",
   },
   "structure.column-widths-ignored.value": {
     message:
-      "These column widths include a value that isn't a finite number above 0, so the layout's split is used.",
-    suggestion: "Use a positive number for each column, or remove the widths.",
+      "One of the column widths isn't a number above 0, so the standard widths apply.",
+    suggestion: "Enter a number above 0 for each column.",
   },
   "structure.mobile-override-ignored.type": {
     message:
-      "The mobile {fields} doesn't apply to this block type, so phones ignore it.",
-    suggestion: "Remove it from the block's mobile overrides.",
+      "This kind of block has no phone setting for {fields}, so it has no effect.",
+    suggestion: "You can leave it, or ask your technical team to remove it.",
   },
   "structure.mobile-override-ignored.value": {
     message:
-      "The mobile {fields} isn't a usable value, so phones show the desktop value.",
-    suggestion:
-      "Use a font size above 0, left, center or right, or a padding with all four sides.",
+      "The phone setting for {fields} can't be used, so phones show the same as computers.",
+    suggestion: "Enter it again, or reset it.",
   },
   "structure.mobile-override-ignored.hero": {
     message:
-      "A hero keeps its desktop padding on phones, because the padding sizes the hero.",
-    suggestion: "Remove the mobile padding, or turn hero mode off.",
+      "A hero keeps the same padding on phones, so this phone setting has no effect.",
+    suggestion: "Reset the padding for phones.",
   },
   "structure.social-icon-missing-image": {
-    message: "Icon {iconIndex} is a custom icon with no image.",
-    suggestion: "Add an image URL, or choose a platform or remove the icon.",
+    message:
+      "Icon {iconIndex} has no image, so it will be missing from the email.",
+    suggestion: "Add an image, choose a platform, or remove the icon.",
   },
   "structure.table-row-span-mismatch": {
     message:
-      "Row {row} ends before the table's edge: its cells span {filled}, the table {columns}.",
-    suggestion:
-      "Add a cell or widen a cell's span so the row fills every column.",
+      "Row {row} is shorter than the table (columns filled: {filled} of {columns}).",
+    suggestion: "Add the missing cell, or build the table again.",
   },
 };
 

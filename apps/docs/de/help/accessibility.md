@@ -63,7 +63,7 @@ Wenn ein Problem die Schaltfläche **Zum Block springen** hat, beginnen Sie dort
 
 ### Verlinktes Bild ohne Angabe des Ziels {#a11y-img-linked-no-context}
 
-> *Verlinktes Bild beschreibt nur das Motiv, nicht das Linkziel.*
+> *Der Alternativtext dieses verlinkten Bildes sagt nicht, wohin der Link führt.*
 
 **Was es bedeutet.** Das Bild ist ein Link. Die Beschreibung nennt, was zu sehen ist, aber nicht, was sich öffnet.
 
@@ -73,7 +73,7 @@ Wenn ein Problem die Schaltfläche **Zum Block springen** hat, beginnen Sie dort
 
 ### Social-Media-Symbol ohne Beschreibung {#a11y-social-icon-missing-alt}
 
-> *Symbol 2 ist ein benutzerdefiniertes Symbol ohne Alternativtext.*
+> *Symbol 2 hat keinen Alternativtext, deshalb können Screenreader nicht sagen, wohin es führt.*
 
 **Was es bedeutet.** Eines Ihrer eigenen Symbole hat keine Beschreibung.
 
@@ -95,7 +95,7 @@ Wenn ein Problem die Schaltfläche **Zum Block springen** hat, beginnen Sie dort
 
 ### Übersprungene Überschriftenebene {#a11y-heading-skip-level}
 
-> *Überschrift springt von H1 auf H3.*
+> *Diese Überschrift springt von Überschrift 1 auf Überschrift 3.*
 
 **Was es bedeutet.** Eine Überschrift ist mehr als eine Stufe kleiner als die vorige, zum Beispiel Überschrift 3 direkt nach Überschrift 1.
 
@@ -105,7 +105,7 @@ Wenn ein Problem die Schaltfläche **Zum Block springen** hat, beginnen Sie dort
 
 ### Mehrere Hauptüberschriften {#a11y-heading-multiple-h1}
 
-> *E-Mail enthält mehr als eine H1.*
+> *Die E-Mail hat mehr als eine Hauptüberschrift (Überschrift 1).*
 
 **Was es bedeutet.** Überschrift 1 kommt mehr als einmal vor.
 
@@ -117,7 +117,7 @@ Wenn ein Problem die Schaltfläche **Zum Block springen** hat, beginnen Sie dort
 
 ### Link ohne Text {#a11y-link-empty}
 
-> *Ein Link in diesem Block hat keinen Text und kein beschriebenes Bild.*
+> *Dieser Block enthält einen Link ohne Text.*
 
 **Was es bedeutet.** Im Block steckt ein Link ohne Namen: Er hat keine Wörter und kein beschriebenes Bild. Oft ist er übrig geblieben, als Text gelöscht wurde, und man kann nirgends klicken.
 
@@ -146,7 +146,7 @@ Enthält der Link stattdessen ein Bild, geben Sie dem Bild eine Beschreibung.
 
 ### Link ohne Ziel {#a11y-link-href-empty}
 
-> *Ein Link in diesem Block hat ein leeres oder „#“-href.*
+> *Ein Link in diesem Block führt ins Leere.*
 
 **Was es bedeutet.** Der Text sieht aus wie ein Link, hat aber keine Adresse.
 
@@ -156,7 +156,7 @@ Enthält der Link stattdessen ein Bild, geben Sie dem Bild eine Beschreibung.
 
 ### Ungeschützter Link in einen neuen Tab {#a11y-link-target-blank-no-rel}
 
-> *Link öffnet in neuem Tab, aber rel="noopener" fehlt.*
+> *Einem Link, der einen neuen Tab öffnet, fehlt eine Sicherheitseinstellung (rel="noopener").*
 
 **Was es bedeutet.** Einem Link, der einen neuen Tab öffnet, fehlt ein kleiner technischer Sicherheitsvermerk. Meist stammt er aus Text, der von woanders eingefügt wurde.
 
@@ -164,7 +164,7 @@ Enthält der Link stattdessen ein Bild, geben Sie dem Bild eine Beschreibung.
 
 ### Link in einem anderen Link {#a11y-link-nested-anchor}
 
-> *Ein Link liegt innerhalb eines anderen Links. Verschachtelte Anker sind ungültiges HTML und werden von E-Mail-Clients unterschiedlich gerendert.*
+> *Zwei Links überschneiden sich, sodass man am falschen Ziel landen kann.*
 
 **Was es bedeutet.** Zwei Links überschneiden sich. Das kommt meist von eingefügtem Text.
 
@@ -176,7 +176,7 @@ Enthält der Link stattdessen ein Bild, geben Sie dem Bild eine Beschreibung.
 
 ### Langer Text in Großbuchstaben {#a11y-text-all-caps}
 
-> *Längere Texte in Großbuchstaben sind schwerer lesbar.*
+> *Langer Text in Großbuchstaben ist schwer zu lesen.*
 
 **Was es bedeutet.** Ein längerer Text besteht nur aus Großbuchstaben.
 
@@ -186,7 +186,7 @@ Enthält der Link stattdessen ein Bild, geben Sie dem Bild eine Beschreibung.
 
 ### Blocksatz {#a11y-text-justified}
 
-> *Blocksatz dehnt die Wortabstände zu ungleichmäßigen „Flüssen“ aus Leerraum, die für Menschen mit Legasthenie und Sehbeeinträchtigung am schwersten zu verfolgen sind.*
+> *Blocksatz hat ungleiche Abstände zwischen den Wörtern und ist deshalb schwer zu lesen.*
 
 **Was es bedeutet.** Der Text ist so gestreckt, dass beide Ränder gerade sind.
 
@@ -196,7 +196,7 @@ Enthält der Link stattdessen ein Bild, geben Sie dem Bild eine Beschreibung.
 
 ### Schwacher Kontrast der Überschrift {#a11y-text-low-contrast}
 
-> *Überschriftskontrast beträgt 1.92:1.*
+> *Diese Überschrift ist schwer zu lesen, weil ihre Farbe dem Hintergrund zu ähnlich ist (Kontrast 1.92).*
 
 **Was es bedeutet.** Die Farbe der Überschrift ist der Farbe dahinter zu ähnlich, etwa Hellgrau auf Weiß. Die Zahl zeigt, wie stark der Unterschied ist: 1 heißt gar keiner, 21 ist Schwarz auf Weiß.
 
@@ -235,7 +235,7 @@ Muss es Ihre Markenfarbe sein, ändern Sie den Hintergrund oder nehmen Sie eine 
 
 ### Kleine Schaltfläche {#a11y-button-touch-target}
 
-> *Button ist etwa 30px hoch.*
+> *Die Schaltfläche ist etwa 30px hoch, das ist klein für einen Finger.*
 
 **Was es bedeutet.** Die Schaltfläche ist niedriger, als ein Finger es braucht.
 
@@ -245,7 +245,7 @@ Muss es Ihre Markenfarbe sein, ändern Sie den Hintergrund oder nehmen Sie eine 
 
 ### Schwacher Kontrast der Schaltfläche {#a11y-button-low-contrast}
 
-> *Buttontextkontrast beträgt 2.10:1.*
+> *Der Text der Schaltfläche ist schwer zu lesen, weil seine Farbe der Schaltfläche zu ähnlich ist (Kontrast 2.10).*
 
 **Was es bedeutet.** Der Text auf der Schaltfläche hat fast dieselbe Farbe wie die Schaltfläche.
 
@@ -259,7 +259,7 @@ Muss es Ihre Markenfarbe sein, ändern Sie den Hintergrund oder nehmen Sie eine 
 
 ### Fehlender Preheader {#a11y-missing-preheader}
 
-> *Kein Preheader-Text gesetzt, daher zeigen Postfächer Bruchstücke des ersten Blocks.*
+> *Der Preheader, der Vorschautext nach der Betreffzeile, ist leer.*
 
 **Was es bedeutet.** Der Preheader ist der kurze Text, den die meisten Postfächer nach der Betreffzeile zeigen. Ihrer ist leer.
 

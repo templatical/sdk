@@ -21,58 +21,61 @@ const ro: typeof en = {
   },
   "a11y.img-linked-no-context": {
     message:
-      "Textul alternativ al imaginii cu link descrie imaginea, dar nu și destinația.",
+      "Textul alternativ al acestei imagini cu link nu spune unde duce linkul.",
     suggestion:
-      "Menționați unde duce linkul (de ex. „Cumpără din oferta de primăvară”).",
+      "Spuneți ce se deschide, de exemplu „Vezi ofertele de primăvară”.",
   },
   "a11y.heading-empty": {
     message: "Titlul este gol.",
     suggestion: "Adăugați text sau eliminați blocul.",
   },
   "a11y.heading-skip-level": {
-    message: "Nivelul titlului sare de la H{from} la H{to}.",
-    suggestion: "Treceți la următorul nivel pe rând.",
+    message: "Acest titlu sare de la nivelul {from} la nivelul {to}.",
+    suggestion: "Coborâți câte un nivel o dată.",
   },
   "a11y.heading-multiple-h1": {
-    message: "E-mailul conține mai mult de un H1.",
-    suggestion: "Folosiți H1 o singură dată pentru titlul principal.",
+    message: "E-mailul are mai mult de un titlu principal (nivelul 1).",
+    suggestion:
+      "Folosiți nivelul 1 o singură dată, pentru cel mai important titlu.",
   },
   "a11y.link-empty": {
-    message: "Un link din acest bloc nu are text și nici o imagine descrisă.",
-    suggestion: "Adăugați text pentru link sau descrieți imaginea cu link.",
+    message: "Acest bloc conține un link fără text.",
+    suggestion:
+      "Adăugați text linkului, descrieți imaginea lui sau eliminați linkul.",
   },
   "a11y.link-vague-text": {
     message: "Textul linkului „{text}” este vag.",
     suggestion: "Descrieți destinația linkului.",
   },
   "a11y.link-href-empty": {
-    message: "Un link din acest bloc are href gol sau „#”.",
-    suggestion: "Adăugați un URL de destinație sau eliminați linkul.",
+    message: "Un link din acest bloc nu duce nicăieri.",
+    suggestion: "Adăugați adresa web sau eliminați linkul.",
   },
   "a11y.link-target-blank-no-rel": {
     message:
-      'Linkul se deschide într-o filă nouă, dar îi lipsește rel="noopener".',
+      'Unui link care deschide o filă nouă îi lipsește o setare de siguranță (rel="noopener").',
     suggestion:
-      'Adăugați rel="noopener" pentru a împiedica accesul destinației la window.opener.',
+      "Aplicați corecția pentru a o adăuga. Pentru cititori nu se schimbă nimic.",
   },
   "a11y.link-nested-anchor": {
     message:
-      "Un link este inclus în alt link. Linkurile imbricate nu sunt HTML valid și pot fi afișate diferit de clienții de e-mail.",
-    suggestion: "Înlocuiți-le cu un singur link.",
+      "Două linkuri se suprapun, așa că cititorii pot ajunge în locul greșit.",
+    suggestion: "Eliminați linkul și adăugați-l o singură dată.",
   },
   "a11y.text-all-caps": {
-    message: "Textul lung scris doar cu majuscule este mai greu de citit.",
-    suggestion: "Folosiți scrierea obișnuită a propozițiilor.",
+    message: "Un text lung scris cu majuscule este greu de citit.",
+    suggestion: "Scrieți-l cu litere obișnuite.",
   },
   "a11y.text-justified": {
     message:
-      "Alinierea justificată creează spații inegale între cuvinte, greu de urmărit pentru persoanele cu dislexie sau vedere slabă.",
-    suggestion: "Aliniați textul la stânga.",
+      "Textul aliniat pe ambele părți are spații inegale între cuvinte, așa că este greu de citit.",
+    suggestion: "Aliniați-l la stânga.",
   },
   "a11y.text-low-contrast": {
-    message: "Contrastul titlului este {ratio}:1.",
+    message:
+      "Acest titlu este greu de citit, deoarece culoarea lui este prea apropiată de fundal (contrast {ratio}).",
     suggestion:
-      "Creșteți contrastul la cel puțin {required}:1 conform WCAG AA.",
+      "Alegeți o culoare mai închisă sau mai deschisă, pentru un contrast de cel puțin {required}.",
   },
   "a11y.text-too-small": {
     message: "Dimensiunea textului: {size}px.",
@@ -83,25 +86,24 @@ const ro: typeof en = {
     suggestion: "Descrieți acțiunea.",
   },
   "a11y.button-touch-target": {
-    message: "Înălțimea aproximativă a butonului: {height}px.",
-    suggestion:
-      "Creșteți înălțimea la cel puțin {min}px pentru a evita atingerile greșite pe mobil.",
+    message:
+      "Butonul are aproximativ {height}px înălțime, prea puțin pentru un deget.",
+    suggestion: "Faceți-l de cel puțin {min}px înălțime.",
   },
   "a11y.button-low-contrast": {
-    message: "Contrastul textului butonului este {ratio}:1.",
+    message:
+      "Textul butonului este greu de citit, deoarece culoarea lui este prea apropiată de cea a butonului (contrast {ratio}).",
     suggestion:
-      "Creșteți contrastul la cel puțin {required}:1 conform WCAG AA.",
+      "Alegeți o culoare mai închisă sau mai deschisă, pentru un contrast de cel puțin {required}.",
   },
   "a11y.missing-preheader": {
-    message:
-      "Nu există text de previzualizare, așa că inboxul va afișa fragmente din primul bloc.",
-    suggestion: "Adăugați un text de previzualizare pentru e-mail.",
+    message: "Textul de preantet, afișat după subiect, este gol.",
+    suggestion: "Scrieți o propoziție scurtă în setările șablonului.",
   },
   "a11y.social-icon-missing-alt": {
     message:
-      "Pictograma {iconIndex} este personalizată și nu are text alternativ.",
-    suggestion:
-      "Adăugați text alternativ. Imaginea este singurul conținut al linkului.",
+      "Pictograma {iconIndex} nu are text alternativ, așa că cititoarele de ecran nu pot spune unde duce.",
+    suggestion: "Adăugați un nume, de exemplu „Podcastul nostru”.",
   },
 };
 
