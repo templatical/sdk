@@ -300,6 +300,12 @@
       "prompt": "Upgrading our app from @templatical/editor 0.67.8 to 1.0. Besides the editor, our Node backend reads the stored template JSON directly: `server/countdown.ts` draws the countdown GIF from the block's `backgroundColor`, and `server/search.ts` indexes table cell text. A separate reporting service in another repo also reads the templates table. What else do we need to change?",
       "expected_output": "Follows upgrade.md and reads the migration guide at https://docs.templatical.com/guide/migrating-to-1.md, including its section on code that reads templates without the SDK, then reads the changelog.json entries in range. Explains that migration runs only inside SDK entry points, so the backend sees templates stored before 1.0 in the 0.x shape and templates saved by 1.0 in the 1.0 shape. Searches the backend for the raw keys and proposes: `server/countdown.ts` reads `digitBackgroundColor` and falls back to `backgroundColor` for unmigrated templates, or passes the JSON through `migrateTemplate(json).content` from `@templatical/types` first; `server/search.ts` treats a 1.0 table cell's `content` as inline HTML (strip tags, decode `&amp;`, `&lt;`, `&gt;`) and still accepts 0.x plain text. Also checks for `verticalAlign` / `\"middle\"`, a wrapper's `borderRadius` and colour comparisons. Asks which other services read stored templates and lists the reporting service in the other repo as not checked, because it cannot search outside this codebase. Waits for approval before editing. Must not claim the reporting service is covered, read entries from the docs changelog page instead of changelog.json, or rewrite stored templates in bulk without a go-ahead.",
       "files": []
+    },
+    {
+      "id": 51,
+      "prompt": "We white-label the Templatical editor. The Issues panel's \"Learn more\" links open docs.templatical.com. Point them at our own help center where we have a page, and hide the rest.",
+      "expected_output": "Routes through integrate.md's Host capability map to quality/options#learn-more-links. Uses init({ lint: { references: (issue) => ... } }) with a synchronous lookup by issue.ruleId that returns the host's URL, or null to hide that issue's link. Mentions references: false as the way to hide every link. Needs @templatical/editor 1.1 or newer and checks the installed version. Does not hide the links with CSS through the shadow root and does not wrap the linter.",
+      "files": []
     }
   ]
 }
