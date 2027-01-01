@@ -3,33 +3,32 @@ import type en from "./en";
 const de: typeof en = {
   "link.javascript-protocol": {
     message:
-      'Die URL verwendet das Protokoll „{protocol}:", das beliebigen Skriptcode ausführen kann und aus Sicherheitsgründen beim Rendern entfernt wird.',
-    suggestion: "Ersetze sie durch eine echte URL oder entferne sie.",
+      "Dieser Link enthält Programmcode („{protocol}:“) und wird vor dem Versand aus Sicherheitsgründen entfernt.",
+    suggestion: "Gib eine Webadresse ein oder entferne den Link.",
   },
   "link.unsupported-protocol": {
     message:
-      'Die URL verwendet das Protokoll „{protocol}", das von den meisten E-Mail-Clients nicht unterstützt wird.',
-    suggestion: "Verwende http, https, mailto, tel oder sms.",
+      "Die meisten E-Mail-Programme öffnen keine Links, die mit „{protocol}:“ beginnen.",
+    suggestion: "Beginne den Link mit https:, mailto:, tel: oder sms:.",
   },
   "link.malformed-mailto": {
-    message: "mailto:-Link ist fehlerhaft.",
-    suggestion:
-      "Setze eine einzelne Empfängeradresse vor die Abfragezeichenfolge (z. B. mailto:hello@example.com).",
+    message:
+      "Die E-Mail-Adresse in diesem Link ist unvollständig oder enthält einen Tippfehler.",
+    suggestion: "Schreibe sie so: mailto:hello@example.com",
   },
   "link.malformed-tel": {
-    message:
-      "tel:-Link enthält andere Zeichen als Ziffern, +, Leerzeichen, Bindestriche, Klammern oder Punkte.",
-    suggestion:
-      "Verwende in der Telefonnummer nur Ziffern, +, Leerzeichen, Bindestriche, Klammern oder Punkte.",
+    message: "Die Telefonnummer in diesem Link lässt sich nicht wählen.",
+    suggestion: "Schreibe sie so: tel:+4930123456",
   },
   "link.localhost-or-staging": {
-    message: 'Der URL-Host „{host}" entspricht einem Nicht-Produktionsmuster.',
-    suggestion: "Ersetze ihn vor dem Versand durch die Produktions-URL.",
+    message:
+      "{host} sieht nach einer Testseite aus, die sich für die Leser vielleicht nicht öffnen lässt.",
+    suggestion: "Verwende die Adresse der öffentlichen Website.",
   },
   "link.relative-url": {
     message:
-      'Die URL „{url}" ist relativ. Eine versendete E-Mail hat keine Seitenadresse, gegen die sie aufgelöst werden kann, daher funktioniert der Link nicht.',
-    suggestion: "Verwende eine absolute URL (https://…).",
+      "Die Adresse „{url}“ ist unvollständig, deshalb funktioniert der Link in einer E-Mail nicht.",
+    suggestion: "Verwende die ganze Adresse, mit https:// am Anfang.",
   },
 };
 

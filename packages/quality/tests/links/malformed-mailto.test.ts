@@ -155,11 +155,11 @@ describe("link.malformed-mailto", () => {
         ruleId: "link.malformed-mailto",
         category: "link",
         severity: "warning",
-        message: "mailto: link is malformed.",
+        message: "The email address in this link is incomplete or has a typing mistake.",
         suggestion:
-          "Put a single recipient address before any query string (e.g. mailto:hello@example.com).",
+          "Write it like this: mailto:hello@example.com",
         reference:
-          "https://docs.templatical.com/quality/links/rule-catalog#malformed-uris",
+          "https://docs.templatical.com/help/links#link-malformed-mailto",
         fix: undefined,
       },
     ]);

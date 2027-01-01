@@ -1351,7 +1351,7 @@ describe("useAiFeature fix round 1", () => {
           : ai.fix({
               ruleId: "a11y.text-all-caps",
               message: "All caps.",
-              suggestion: "Use sentence case.",
+              suggestion: "Write it in normal letters.",
               reference: "https://docs.templatical.com/quality/",
               blockId: "t1",
             });

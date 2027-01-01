@@ -165,12 +165,12 @@ describe("--json envelope", () => {
             blockId: null,
             category: "a11y",
             message:
-              "No preheader text is set, so inboxes show fragments of the first block.",
+              "The preheader, the preview text after the subject line, is empty.",
             reference:
-              "https://docs.templatical.com/quality/accessibility/rule-catalog#template-level",
+              "https://docs.templatical.com/help/accessibility#a11y-missing-preheader",
             ruleId: "a11y.missing-preheader",
             severity: "info",
-            suggestion: "Add preheader text that previews the email.",
+            suggestion: "Write one short sentence in the template's settings.",
           },
         ],
       },

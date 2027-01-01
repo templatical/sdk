@@ -4,8 +4,6 @@ import { extractAnchors } from "../../html-utils";
 
 export const meta: RuleMeta = {
   id: "a11y.link-href-empty",
-  reference:
-    "https://docs.templatical.com/quality/accessibility/rule-catalog#links",
   severity: "error",
 };
 

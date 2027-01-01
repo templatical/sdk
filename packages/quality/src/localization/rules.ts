@@ -124,8 +124,6 @@ const untranslated: Rule = {
   meta: {
     id: "localization.untranslated",
     severity: "warning",
-    reference:
-      "https://docs.templatical.com/guide/localized-templates#missing-values",
   },
   template: (content, opts) => {
     const fields = textFields(content, opts);
@@ -139,8 +137,6 @@ const stale: Rule = {
   meta: {
     id: "localization.stale",
     severity: "warning",
-    reference:
-      "https://docs.templatical.com/guide/localized-templates#out-of-date-values",
   },
   template: (content, opts) => {
     const fields = textFields(content, opts);
@@ -152,8 +148,6 @@ const mergeTagsDiffer: Rule = {
   meta: {
     id: "localization.merge-tags-differ",
     severity: "error",
-    reference:
-      "https://docs.templatical.com/guide/localized-templates#merge-tags",
   },
   template: (content, opts) => {
     const fields = textFields(content, opts);

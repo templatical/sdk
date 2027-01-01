@@ -94,9 +94,9 @@ const en = {
     },
     "compat.gmail-clipping": {
       message:
-        "This email's HTML is {size} KB. Gmail clips messages over about 102 KB and shows the rest only after a click, and sending services add tracking links before Gmail measures.",
+        "The HTML code of this email is {size} KB. Gmail cuts off emails whose code is over about 102 KB, and sending services add a little more.",
       suggestion:
-        "Bring it under {max} KB: shorten the content, move long sections to a web page, or replace base64 images with hosted ones.",
+        "Bring it under {max} KB: shorten it, move long parts to a web page, or replace pictures stored inside the email with uploaded ones.",
     },
   },
 };

@@ -505,7 +505,7 @@ export function findOpenTagEnd(html: string, from: number): number;
 // @public
 export function firstFontFamily(value: unknown): string;
 
-// @public (undocumented)
+// @public
 interface FontFamily {
     name: string;
     quoted: boolean;
@@ -736,7 +736,7 @@ interface ParagraphBlock extends BaseBlock {
 // @public
 export function parseColor(input: unknown): ParsedColor;
 
-// @public (undocumented)
+// @public
 export type ParsedColor = {
     kind: "color";
     value: string;

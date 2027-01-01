@@ -13,8 +13,8 @@ const tr: typeof en = {
   },
   "deliverability.ip-address-url": {
     message:
-      "Bu bağlantı alan adı yerine {host} IP adresine gidiyor. Spam filtreleri bunu spam sayabilir.",
-    suggestion: "Kendi alan adınıza bağlantı verin.",
+      "Bu bağlantı bir web sitesi adı yerine bir numaraya ({host}) gidiyor; spam filtreleri buna güvenmez.",
+    suggestion: "Web sitesinin adını içeren adresi kullanın.",
   },
   "deliverability.low-text": {
     message: {

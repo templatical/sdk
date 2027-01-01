@@ -2,113 +2,108 @@ import type en from "./en";
 
 const de: typeof en = {
   "structure.color-invalid": {
-    message: "Farbfeld {field} kann nicht gelesen werden.",
-    suggestion:
-      "Verwende Hex, RGB oder eine benannte CSS-Farbe oder entferne das Feld.",
+    message: "Eine Farbe ist nicht lesbar ({field}).",
+    suggestion: "Wähle sie neu.",
   },
   "structure.color-non-canonical": {
-    message: "Farbfeld {field} hat keine kanonische Schreibweise.",
-    suggestion: "Wende den Fix an, um die kanonische Farbe zu speichern.",
+    message: "Eine Farbe ist auf ungewöhnliche Weise gespeichert ({field}).",
+    suggestion: "Wende die Korrektur an. Die Farbe sieht danach genauso aus.",
   },
   "structure.color-alpha": {
     message:
-      "Farbfeld {field} hat teilweise transparentes Alpha. Es wird nur dort einheitlich dargestellt, wo der E-Mail-Client Alpha unterstützt.",
-    suggestion:
-      "Wähle für eine einheitliche Darstellung eine deckende Hex-Farbe.",
+      "Eine Farbe ist teilweise durchsichtig ({field}) und kann deshalb je nach E-Mail-Programm anders aussehen.",
+    suggestion: "Wähle eine deckende Farbe.",
   },
   "structure.duplicate-block-id": {
     message: {
-      one: "Block-ID erscheint {count}-mal im Baum.",
-      other: "Block-ID erscheint {count}-mal im Baum.",
+      one: "Dieselbe Block-ID kommt {count}-mal vor, deshalb kann der Editor die Blöcke nicht unterscheiden.",
+      other:
+        "Dieselbe Block-ID kommt {count}-mal vor, deshalb kann der Editor die Blöcke nicht unterscheiden.",
     },
-    suggestion: "Gib jedem Block eine eindeutige ID.",
+    suggestion:
+      "Bitte dein technisches Team, jedem Block eine eigene ID zu geben.",
   },
   "structure.section-column-mismatch": {
     message:
-      'Sektion verwendet Layout „{layout}" (erwartet {expected} Spalten), hat aber {actual}.',
-    suggestion:
-      "Stelle {expected} Spalten wieder her oder wähle ein passendes Layout, um den beschädigten Zustand zu beheben.",
+      "Dieser Abschnitt enthält die falsche Zahl von Spalten: {actual} statt {expected} (Layout „{layout}“).",
+    suggestion: "Wähle eine andere Zahl von Spalten und danach die gewünschte.",
   },
   "structure.nested-section": {
     message:
-      "Sektion ist in einer anderen Sektion verschachtelt. Sektionen können nicht verschachtelt werden; der Renderer wird sich falsch verhalten.",
-    suggestion:
-      "Verschiebe die innere Sektion aus ihrer übergeordneten Sektion.",
+      "Dieser Abschnitt steckt in einem anderen Abschnitt und fehlt deshalb in der E-Mail.",
+    suggestion: "Verschiebe ihn über oder unter den anderen.",
   },
   "structure.empty-section": {
-    message: "Sektion enthält keine Blöcke.",
-    suggestion: "Entferne sie oder füge Inhalt hinzu.",
+    message: "Dieser Abschnitt enthält keine Blöcke.",
+    suggestion: "Entferne ihn oder füge Inhalt hinzu.",
   },
   "structure.empty-column": {
-    message: "Spalte {columnIndex} dieser Sektion ist leer.",
+    message: "Spalte {columnIndex} dieses Abschnitts ist leer.",
     suggestion: "Füge Inhalt hinzu oder reduziere die Spaltenanzahl.",
   },
   "structure.wrapper-color-over-background-image": {
     message:
-      "Outlook unter Windows malt die Hintergrundfarbe des Wrappers über das Hintergrundbild dieser Sektion.",
+      "In Outlook unter Windows verdeckt die Hintergrundfarbe des Wrappers das Hintergrundbild dieses Abschnitts.",
     suggestion:
-      "Entferne die Wrapper-Farbe oder lege das Bild auf den Wrapper.",
+      "Entferne die Farbe des Wrappers oder lege das Bild auf den Wrapper.",
   },
   "structure.nested-background-image": {
     message:
-      "Diese Sektion und ihr Wrapper haben beide ein Hintergrundbild. Outlook unter Windows kann sie nicht übereinanderlegen und zerstört das Layout.",
+      "Dieser Abschnitt und sein Wrapper haben beide ein Hintergrundbild. Outlook unter Windows kann die Bilder nicht übereinanderlegen und zerstört das Layout.",
     suggestion: "Behalte das Bild nur auf einem von beiden.",
   },
   "structure.hero-not-applied.columns": {
     message:
-      "Der Hero-Modus braucht eine einspaltige Sektion, deshalb wird diese Sektion als normale Sektion dargestellt.",
-    suggestion:
-      "Stelle wieder eine Spalte ein oder schalte den Hero-Modus aus.",
+      "Ein Hero braucht eine einzige Spalte, deshalb erscheint hier ein normaler Abschnitt.",
+    suggestion: "Wenn du einen Hero möchtest, stelle eine Spalte ein.",
   },
   "structure.hero-not-applied.image": {
     message:
-      "Der Hero-Modus braucht ein Hintergrundbild, deshalb wird diese Sektion bis dahin als normale Sektion dargestellt.",
-    suggestion: "Ergänze ein Hintergrundbild oder schalte den Hero-Modus aus.",
+      "Ein Hero braucht ein Hintergrundbild, deshalb erscheint hier ein normaler Abschnitt.",
+    suggestion:
+      "Füge ein Hintergrundbild hinzu oder stelle die Höhe auf „Wie Inhalt“.",
   },
   "structure.hero-not-applied.size": {
     message:
-      "Der Hero-Modus kann die Form dieses Hintergrundbilds nicht übernehmen, weil seine Größe unbekannt ist (eine Merge-Tag-URL oder ein Bild, das der Editor nicht vermessen hat), deshalb wird die Sektion als normale Sektion dargestellt.",
-    suggestion:
-      "Gib ihr eine feste Höhe oder trage die Größe der Bilddatei ein.",
+      "Die Größe des Hintergrundbilds ist nicht bekannt, deshalb erscheint statt des Heros ein normaler Abschnitt.",
+    suggestion: "Lege für den Hero eine feste Höhe fest.",
   },
   "structure.column-widths-ignored.count": {
     message:
-      "Diese Spaltenbreiten passen nicht zur Spaltenzahl der Sektion, deshalb gilt die Aufteilung des Layouts.",
-    suggestion: "Gib eine Breite pro Spalte an oder entferne die Breiten.",
+      "Es sind zu viele oder zu wenige Spaltenbreiten angegeben, deshalb gelten die normalen Breiten.",
+    suggestion: "Gib für jede Spalte eine Breite ein.",
   },
   "structure.column-widths-ignored.value": {
     message:
-      "Diese Spaltenbreiten enthalten einen Wert, der keine endliche Zahl über 0 ist, deshalb gilt die Aufteilung des Layouts.",
-    suggestion:
-      "Verwende für jede Spalte eine positive Zahl oder entferne die Breiten.",
+      "Eine der Spaltenbreiten ist keine Zahl über 0, deshalb gelten die normalen Breiten.",
+    suggestion: "Gib für jede Spalte eine Zahl über 0 ein.",
   },
   "structure.mobile-override-ignored.type": {
     message:
-      "Die mobile Einstellung {fields} gilt für diesen Blocktyp nicht, deshalb ignorieren Smartphones sie.",
-    suggestion: "Entferne sie aus den mobilen Einstellungen des Blocks.",
+      "Diese Art von Block hat keine Smartphone-Einstellung für {fields}, deshalb wirkt sie nicht.",
+    suggestion:
+      "Du kannst sie so lassen oder dein technisches Team bitten, sie zu entfernen.",
   },
   "structure.mobile-override-ignored.value": {
     message:
-      "Die mobile Einstellung {fields} hat keinen gültigen Wert, deshalb zeigen Smartphones den Desktop-Wert.",
-    suggestion:
-      "Verwende eine Schriftgröße über 0, left, center oder right oder einen Innenabstand mit allen vier Seiten.",
+      "Die Smartphone-Einstellung für {fields} ist nicht verwendbar, deshalb zeigen Smartphones dasselbe wie Computer.",
+    suggestion: "Gib sie neu ein oder setze sie zurück.",
   },
   "structure.mobile-override-ignored.hero": {
     message:
-      "Ein Hero behält auf Smartphones seinen Desktop-Innenabstand, weil der Innenabstand die Größe des Heros bestimmt.",
-    suggestion:
-      "Entferne den mobilen Innenabstand oder schalte den Hero-Modus aus.",
+      "Ein Hero behält auf Smartphones denselben Innenabstand, deshalb wirkt diese Einstellung nicht.",
+    suggestion: "Setze den Innenabstand für Smartphones zurück.",
   },
   "structure.social-icon-missing-image": {
-    message: "Symbol {iconIndex} ist ein benutzerdefiniertes Symbol ohne Bild.",
+    message:
+      "Symbol {iconIndex} hat kein Bild und fehlt deshalb in der E-Mail.",
     suggestion:
-      "Füge eine Bild-URL hinzu, wähle eine Plattform oder entferne das Symbol.",
+      "Füge ein Bild hinzu, wähle eine Plattform oder entferne das Symbol.",
   },
   "structure.table-row-span-mismatch": {
     message:
-      "Zeile {row} endet vor dem Rand der Tabelle: ihre Zellen umfassen {filled}, die Tabelle {columns}.",
-    suggestion:
-      "Füge eine Zelle hinzu oder verbreitere die Spanne einer Zelle, damit die Zeile alle Spalten füllt.",
+      "Zeile {row} ist kürzer als die Tabelle (gefüllte Spalten: {filled} von {columns}).",
+    suggestion: "Ergänze die fehlende Zelle oder baue die Tabelle neu.",
   },
 };
 

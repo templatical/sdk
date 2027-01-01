@@ -318,15 +318,20 @@ describe("upgrade playbook", () => {
     expect(md).toMatch(/no output is not "nothing changed"/);
   });
 
-  it("searches endpoint colour validation and names parseColor as the grammar to copy", () => {
+  it("searches endpoint colour validation and proposes the public parseColor from 1.1", () => {
     const triage = md.slice(
       md.indexOf("## 4. Triage"),
       md.indexOf("## 5. Proposal"),
     );
     expect(triage).toMatch(/colour validation on those URLs and endpoints/);
     expect(triage).toMatch(/`#rrggbb`, `rgba\(r, g, b, a\)` or `transparent`/);
-    expect(triage).toMatch(/The SDK has no\s+public colour normaliser/);
-    expect(triage).toContain("`parseColor`");
+    expect(triage).toMatch(
+      /target is 1\.1 or newer and the code is JavaScript or TypeScript,\s+propose `parseColor` from\s+`@templatical\/types`/,
+    );
+    expect(triage).toMatch(/Otherwise propose copying its grammar/);
+    expect(triage).toMatch(
+      /`parseFontFamilies`, `formatFontFamilies`, `isGenericFontFamily`, `parseColor`\s+and `migrateBlocks` are public on `@templatical\/types` from 1\.1/,
+    );
   });
 
   it("orders the collaboration backend and the AI routes in the rollout", () => {

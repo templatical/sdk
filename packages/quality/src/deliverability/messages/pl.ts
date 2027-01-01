@@ -14,8 +14,8 @@ const pl: typeof en = {
   },
   "deliverability.ip-address-url": {
     message:
-      "Ten link prowadzi do adresu IP {host} zamiast do domeny. Filtry antyspamowe mogą oznaczyć go jako spam.",
-    suggestion: "Podaj link do swojej domeny.",
+      "Ten link prowadzi do numeru ({host}), a nie do nazwy strony, a filtry spamu temu nie ufają.",
+    suggestion: "Użyj adresu z nazwą strony.",
   },
   "deliverability.low-text": {
     message: {

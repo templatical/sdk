@@ -2,19 +2,18 @@ import type en from "./en";
 
 const ro: typeof en = {
   "localization.untranslated": {
-    message: "Câmpul {field} nu are traducere.",
+    message: "Acest text nu este încă tradus ({field}).",
     suggestion:
-      "Traduceți {field} sau păstrați limba implicită ca alternativă.",
+      "Traduceți-l sau lăsați-l așa, iar cititorii vor vedea limba implicită.",
   },
   "localization.stale": {
-    message: "Traducerea câmpului {field} nu mai este actuală.",
-    suggestion:
-      "Comparați {field} cu limba implicită și actualizați sau păstrați traducerea.",
+    message: "Textul original s-a schimbat după traducere ({field}).",
+    suggestion: "Verificați traducerea, apoi actualizați-o sau păstrați-o.",
   },
   "localization.merge-tags-differ": {
-    message: "Etichetele de îmbinare din {field} diferă de limba implicită.",
-    suggestion:
-      "Păstrați în {field} aceleași etichete de îmbinare și același număr de apariții.",
+    message:
+      "Etichetele de îmbinare din această traducere diferă de original ({field}).",
+    suggestion: "Folosiți aceleași etichete, de același număr de ori.",
   },
 };
 

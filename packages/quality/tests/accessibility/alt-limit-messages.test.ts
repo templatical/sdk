@@ -49,8 +49,7 @@ describe("inclusive alt-text limit", () => {
         severity: "warning",
         message,
         suggestion,
-        reference:
-          "https://docs.templatical.com/quality/accessibility/rule-catalog#images",
+        reference: `https://docs.templatical.com${locale === "de" ? "/de" : ""}/help/accessibility#a11y-img-alt-too-long`,
         fix: undefined,
       },
     ]);

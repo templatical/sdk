@@ -18,7 +18,8 @@ export function resolveLintOptions(config: {
   chrome?: { mobileOverrides?: boolean };
 }): LintOptions {
   const contentLocale = config.contentLocale ?? config.content?.settings.locale;
-  const lint = config.lint || undefined;
+  // `references` belongs to the Issues panel; the linter never sees it.
+  const { references: _, ...lint } = config.lint || {};
   return {
     ...lint,
     messageLocale: config.uiLocale,
@@ -26,7 +27,7 @@ export function resolveLintOptions(config: {
     ...(config.chrome?.mobileOverrides === false
       ? {
           rules: {
-            ...lint?.rules,
+            ...lint.rules,
             "structure.mobile-override-ignored": "off" as const,
           },
         }

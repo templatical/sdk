@@ -213,7 +213,7 @@ describe('useEditorCore', () => {
       await nextTick();
       expect(lint.issues.value.map((issue) => `${issue.ruleId}@${issue.blockId}`)).toContain('localization.untranslated@card');
       expect(lint.issues.value.map((issue) => `${issue.ruleId}@${issue.blockId}`)).toContain('localization.merge-tags-differ@copy');
-      expect(lint.issues.value.find((issue) => issue.ruleId === 'localization.untranslated')?.message).toBe('The field fieldValues.label has no translation.');
+      expect(lint.issues.value.find((issue) => issue.ruleId === 'localization.untranslated')?.message).toBe("This text isn't translated yet (fieldValues.label).");
     } finally {
       captured.core!.destroy();
       wrapper.unmount();

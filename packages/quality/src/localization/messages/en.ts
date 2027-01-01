@@ -1,17 +1,16 @@
 const en = {
   "localization.untranslated": {
-    message: "The field {field} has no translation.",
-    suggestion:
-      "Translate {field}, or keep the default language as a fallback.",
+    message: "This text isn't translated yet ({field}).",
+    suggestion: "Translate it, or leave it to show the default language.",
   },
   "localization.stale": {
-    message: "The translation of {field} is out of date.",
-    suggestion:
-      "Review {field} against the default language and update or keep it.",
+    message: "The original text changed after this was translated ({field}).",
+    suggestion: "Check the translation, then update or keep it.",
   },
   "localization.merge-tags-differ": {
-    message: "The merge tags in {field} differ from the default language.",
-    suggestion: "Keep the same merge tags and occurrence counts in {field}.",
+    message:
+      "The merge tags in this translation differ from the original ({field}).",
+    suggestion: "Use the same merge tags, the same number of times.",
   },
 };
 

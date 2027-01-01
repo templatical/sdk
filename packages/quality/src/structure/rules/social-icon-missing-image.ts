@@ -5,8 +5,6 @@ import { walkBlocks } from "../../walk";
 
 export const meta: RuleMeta = {
   id: "structure.social-icon-missing-image",
-  reference:
-    "https://docs.templatical.com/quality/structure/rule-catalog#social-icons",
   severity: "error",
 };
 

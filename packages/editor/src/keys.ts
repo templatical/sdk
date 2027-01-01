@@ -452,6 +452,11 @@ export const TEMPLATE_LINT_KEY: InjectionKey<
   import("./composables/useTemplateLint").UseTemplateLintReturn | null
 > = Symbol("templateLint");
 
+/** Absent in a bare mount, where the panel links to each issue's own `reference`. */
+export const LINT_REFERENCE_KEY: InjectionKey<
+  import("./utils/createLintReferenceResolver").LintReferenceResolver
+> = Symbol("lintReference");
+
 export interface SizeCheckContext {
   renderHtml: () => Promise<string>;
   canRenderHtml: () => boolean;

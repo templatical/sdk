@@ -248,17 +248,7 @@ describe("localized template guide", () => {
     }
   });
 
-  it("resolves every lint rule reference and docs link into the guide", () => {
-    const rules = readFileSync(
-      join(DOCS, "../../packages/quality/src/localization/rules.ts"),
-      "utf8",
-    );
-    const references = [
-      ...rules.matchAll(
-        /https:\/\/docs\.templatical\.com\/guide\/localized-templates#([\w-]+)/g,
-      ),
-    ].map((match) => match[1]);
-    expect([...new Set(references)].sort()).toEqual([...anchors].sort());
+  it("resolves every docs link into the guide", () => {
     const ids = Object.fromEntries(
       pages.map((page) => [
         page,
@@ -266,7 +256,7 @@ describe("localized template guide", () => {
       ]),
     );
     for (const page of pages)
-      for (const anchor of references)
+      for (const anchor of anchors)
         expect(ids[page].has(anchor), `${page}#${anchor}`).toBe(true);
     const broken: string[] = [];
     for (const rel of markdownPages()) {

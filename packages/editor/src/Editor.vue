@@ -49,6 +49,7 @@ import { useSmallScreenNotice } from "./composables/useSmallScreenNotice";
 import { useScrollToBlock } from "./composables/useScrollToBlock";
 import { resolveAutoSave } from "./types/auto-save";
 import { effectiveAltMaxLength } from "./utils/aiFixableRules";
+import { createLintReferenceResolver } from "./utils/createLintReferenceResolver";
 import { resolveLintOptions } from "./utils/resolveLintOptions";
 import { resolveTemplateDefaults } from "./utils/resolveTemplateDefaults";
 import { insertBlockAtSelection } from "./utils/insertBlockAtSelection";
@@ -67,6 +68,7 @@ import type { UseFontsReturn } from "./composables/useFonts";
 import {
   ACTIVE_LOCALE_COVERAGE_KEY,
   AI_FEATURE_KEY,
+  LINT_REFERENCE_KEY,
   SIZE_CHECK_KEY,
   LOCALIZATION_KEY,
   LOCALE_ACTIONS_KEY,
@@ -120,6 +122,13 @@ const props = defineProps<{
   usesLocalRenderer?: () => boolean;
 }>();
 
+provide(
+  LINT_REFERENCE_KEY,
+  createLintReferenceResolver(
+    props.config.lint === false ? undefined : props.config.lint?.references,
+    props.config.onError,
+  ),
+);
 provide(SIZE_CHECK_KEY, {
   renderHtml: () =>
     props.renderHtml?.() ??

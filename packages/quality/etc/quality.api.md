@@ -488,7 +488,6 @@ export interface LintIssue {
     fix?: LintPatch;
     // (undocumented)
     message: string;
-    // (undocumented)
     reference: string;
     // (undocumented)
     ruleId: string;

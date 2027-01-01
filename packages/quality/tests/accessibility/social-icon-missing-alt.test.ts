@@ -49,12 +49,12 @@ describe(RULE, () => {
     expect(issues.map((issue) => issue.blockId)).toEqual([block.id, block.id]);
     expect(issues[0]).toMatchObject({
       severity: "warning",
-      message: "Icon 1 is a custom icon with no text alternative.",
-      suggestion: "Add alt text. The image is the link's only content.",
-      reference: "https://www.w3.org/WAI/tutorials/images/",
+      message: "Icon 1 has no alt text, so screen readers can't say where it leads.",
+      suggestion: "Add a name, for example \"Our podcast\".",
+      reference: "https://docs.templatical.com/help/accessibility#a11y-social-icon-missing-alt",
     });
     expect(issues[1].message).toBe(
-      "Icon 3 is a custom icon with no text alternative.",
+      "Icon 3 has no alt text, so screen readers can't say where it leads.",
     );
   });
 
@@ -78,7 +78,7 @@ describe(RULE, () => {
     const { issues } = hits([custom("brand", "{{ brand_icon }}")]);
     expect(issues).toHaveLength(1);
     expect(issues[0].message).toBe(
-      "Icon 1 is a custom icon with no text alternative.",
+      "Icon 1 has no alt text, so screen readers can't say where it leads.",
     );
   });
 
@@ -87,10 +87,10 @@ describe(RULE, () => {
       messageLocale: "de",
     });
     expect(issues[0].message).toBe(
-      "Symbol 1 ist ein benutzerdefiniertes Symbol ohne Alternativtext.",
+      "Symbol 1 hat keinen Alternativtext, deshalb können Screenreader nicht sagen, wohin es führt.",
     );
     expect(issues[0].suggestion).toBe(
-      "Füge einen Alt-Text hinzu. Das Bild ist der einzige Inhalt des Links.",
+      "Ergänze einen Namen, zum Beispiel „Unser Podcast“.",
     );
   });
 
@@ -100,7 +100,7 @@ describe(RULE, () => {
     const { issues } = hits([icon]);
     expect(issues).toHaveLength(1);
     expect(issues[0].message).toBe(
-      "Icon 1 is a custom icon with no text alternative.",
+      "Icon 1 has no alt text, so screen readers can't say where it leads.",
     );
   });
 
@@ -137,9 +137,9 @@ describe(RULE, () => {
         )
         .map((issue) => issue.message),
     ).toEqual([
-      "Icon 2 is a custom icon with no image.",
-      "Icon 3 is a custom icon with no image.",
-      "Icon 4 is a custom icon with no image.",
+      "Icon 2 has no image, so it will be missing from the email.",
+      "Icon 3 has no image, so it will be missing from the email.",
+      "Icon 4 has no image, so it will be missing from the email.",
     ]);
     expect(issues.filter((issue) => issue.ruleId === RULE)).toEqual([]);
   });

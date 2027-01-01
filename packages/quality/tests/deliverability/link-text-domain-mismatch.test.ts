@@ -37,7 +37,7 @@ describe(id, () => {
           "The link text shows example.com, but the link goes to other.com. Spam filters flag links like this as phishing.",
         suggestion:
           "Make the text match the destination, or use words instead of an address.",
-        reference: "https://docs.rspamd.com/modules/phishing/",
+        reference: "https://docs.templatical.com/help/spam-filters#deliverability-link-text-domain-mismatch",
         fix: undefined,
       },
     ]);

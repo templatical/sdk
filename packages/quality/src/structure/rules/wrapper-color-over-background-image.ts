@@ -5,8 +5,6 @@ import { enclosingBand, isPaintedColor } from "../band";
 
 export const meta: RuleMeta = {
   id: "structure.wrapper-color-over-background-image",
-  reference:
-    "https://docs.templatical.com/quality/structure/rule-catalog#email-client-compatibility",
   severity: "warning",
 };
 

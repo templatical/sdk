@@ -223,7 +223,7 @@ describe("readAiRequest merge-tag field validation", () => {
 const lintFinding = {
   ruleId: "a11y.text-all-caps",
   message: "All caps.",
-  suggestion: "Use sentence case.",
+  suggestion: "Write it in normal letters.",
   reference: "https://docs.templatical.com/quality/",
   blockId: null,
 };

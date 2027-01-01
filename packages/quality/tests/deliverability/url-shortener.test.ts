@@ -37,7 +37,7 @@ describe(id, () => {
         message:
           "This link goes through the URL shortener bit.ly. Spam filters treat shortener links with suspicion because they hide the destination.",
         suggestion: "Link to the destination instead.",
-        reference: "https://docs.rspamd.com/modules/phishing/",
+        reference: "https://docs.templatical.com/help/spam-filters#deliverability-url-shortener",
         fix: undefined,
       },
     ]);
@@ -121,7 +121,7 @@ describe(id, () => {
           message:
             "This link goes through the URL shortener bit.ly. Spam filters treat shortener links with suspicion because they hide the destination.",
           suggestion: "Link to the destination instead.",
-          reference: "https://docs.rspamd.com/modules/phishing/",
+          reference: "https://docs.templatical.com/help/spam-filters#deliverability-url-shortener",
           fix: undefined,
         },
       ]);
@@ -141,7 +141,7 @@ describe(id, () => {
         message:
           "This link goes through the URL shortener sub.bit.ly. Spam filters treat shortener links with suspicion because they hide the destination.",
         suggestion: "Link to the destination instead.",
-        reference: "https://docs.rspamd.com/modules/phishing/",
+        reference: "https://docs.templatical.com/help/spam-filters#deliverability-url-shortener",
         fix: undefined,
       },
     ]);

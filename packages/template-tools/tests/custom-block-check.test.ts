@@ -69,7 +69,7 @@ describe("checkCustomBlock", () => {
       { ruleId: "compat.html-script", severity: "error", path: "/template" },
     ]);
     expect(r.issues.find((issue) => issue.ruleId === "compat.html-script")?.reference).toBe(
-      "https://docs.templatical.com/quality/compatibility/rule-catalog#compat-html-script",
+      "https://docs.templatical.com/help/email-apps#compat-html-script",
     );
   });
   it("checks the definition stylesheet once with a stylesheet path", async () => {

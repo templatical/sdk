@@ -14,8 +14,8 @@ const ro: typeof en = {
   },
   "deliverability.ip-address-url": {
     message:
-      "Acest link duce la adresa IP {host}, nu la un domeniu. Filtrele antispam pot marca astfel de linkuri ca spam.",
-    suggestion: "Folosiți un link către domeniul dumneavoastră.",
+      "Acest link duce la un număr ({host}), nu la numele unui site, iar filtrele antispam nu au încredere în asta.",
+    suggestion: "Folosiți adresa cu numele site-ului.",
   },
   "deliverability.low-text": {
     message: {

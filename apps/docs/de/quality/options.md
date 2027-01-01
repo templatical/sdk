@@ -107,10 +107,35 @@ Für Nichtstandardversionen standardmäßig aktiv. `localization: false` unterdr
 
 Ausgeblendete Blöcke und ihre Nachfahren sind ausgeschlossen. Die Standardsprache erzeugt keine Lokalisierungsbefunde. Siehe [Fehlende Werte](/de/guide/localized-templates#missing-values), [Veraltete Werte](/de/guide/localized-templates#out-of-date-values) und [Merge-Tags](/de/guide/localized-templates#merge-tags). `validate --locale` endet bei dieser Regel mit Exit 1, weil ihr Schweregrad `error` ist. Fehlende und veraltete Übersetzungen bleiben Warnungen.
 
+## „Mehr erfahren“-Links {#learn-more-links}
+
+`init({ lint: { references } })` (nur im Editor, ab 1.1) steuert den Link „Mehr erfahren“ jedes Problems im Tab „Probleme“, etwa um Ihre eigenen Hilfeseiten zu öffnen. Der Typ ist `false | ((issue: LintIssue) => string | null)`.
+
+| Wert | Link |
+| --- | --- |
+| weggelassen | Die eigene `reference` des Problems, der Abschnitt der Regel in den [Hilfeseiten](/de/help/) |
+| `false` | Keiner, bei keinem Problem |
+| eine Funktion | Die URL, die sie für das Problem zurückgibt; `null` oder `""` blendet den Link dieses Problems aus |
+
+```ts
+import { init } from "@templatical/editor";
+
+const helpPages: Record<string, string> = {
+  "a11y.img-missing-alt": "https://help.example.com/alt-text",
+};
+
+await init({
+  container: "#editor",
+  lint: { references: (issue) => helpPages[issue.ruleId] ?? null },
+});
+```
+
+Die Funktion ist synchron und läuft bei jedem Rendern des Panels. Schlagen Sie die URL also nach, statt sie abzurufen. Wirft sie einen Fehler, wird der Link ausgeblendet, und `onError` erhält den Fehler einmal pro Regel. Die Headless-Funktionen `lint*` kennen diese Option nicht; lesen oder ersetzen Sie dort `issue.reference` selbst.
+
 ## Lint deaktivieren
 
-Headless-Aufrufer können mit `disabled: true` sofort ein leeres Ergebnis erhalten. Im Editor verwenden Sie `init({ container, lint: false })`: Das Quality-Paket wird nicht importiert, der Tab „Probleme“ und Inline-Badges erscheinen nicht. `EditorLintOptions` lässt `disabled`, `messageLocale`, `contentLocale`, `customBlocks` und `mergeTagSyntax` aus. Wenn alle Kategorien `false` sind, wird Quality ebenfalls nicht importiert.
+Headless-Aufrufer können mit `disabled: true` sofort ein leeres Ergebnis erhalten. Im Editor verwenden Sie `init({ container, lint: false })`: Das Quality-Paket wird nicht importiert, der Tab „Probleme“ und Inline-Badges erscheinen nicht. `EditorLintOptions` lässt `disabled`, `messageLocale`, `contentLocale`, `customBlocks` und `mergeTagSyntax` aus. Hinzu kommt `references`. Wenn alle Kategorien `false` sind, wird Quality ebenfalls nicht importiert.
 
 ## Prüfung
 
-`pnpm --filter @templatical/quality run test` prüft Regel-Overrides und Kategorien. Prüfen Sie in einer Editor-Instanz mit `lint: false`, dass der Tab „Probleme“ und Inline-Badges fehlen.
+`pnpm --filter @templatical/quality run test` prüft Regel-Overrides und Kategorien. Prüfen Sie in einer Editor-Instanz mit `lint: false`, dass der Tab „Probleme“ und Inline-Badges fehlen. Öffnen Sie mit `references: false` den Tab „Probleme“ und prüfen Sie, dass kein Problem einen Link „Mehr erfahren“ hat.

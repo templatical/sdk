@@ -20,57 +20,58 @@ const pl: typeof en = {
   },
   "a11y.img-linked-no-context": {
     message:
-      "Tekst alternatywny obrazu z linkiem opisuje obraz, ale nie cel linku.",
-    suggestion: "Wskaż, dokąd prowadzi link (np. „Kup w wiosennej promocji”).",
+      "Tekst alternatywny tego obrazu z linkiem nie mówi, dokąd prowadzi link.",
+    suggestion: "Napisz, co się otworzy, np. „Zobacz wiosenną promocję”.",
   },
   "a11y.heading-empty": {
     message: "Nagłówek jest pusty.",
     suggestion: "Dodaj tekst lub usuń blok.",
   },
   "a11y.heading-skip-level": {
-    message: "Poziom nagłówka przeskakuje z H{from} na H{to}.",
-    suggestion: "Zmieniaj poziom nagłówka o jeden stopień naraz.",
+    message: "Ten nagłówek przeskakuje z poziomu {from} na poziom {to}.",
+    suggestion: "Schodź w dół o jeden poziom naraz.",
   },
   "a11y.heading-multiple-h1": {
-    message: "Wiadomość zawiera więcej niż jeden nagłówek H1.",
-    suggestion: "Użyj H1 tylko raz dla głównego nagłówka.",
+    message: "Wiadomość ma więcej niż jeden nagłówek główny (poziom 1).",
+    suggestion: "Użyj poziomu 1 tylko raz, dla najważniejszego nagłówka.",
   },
   "a11y.link-empty": {
-    message: "Link w tym bloku nie ma tekstu ani opisanego obrazu.",
-    suggestion: "Dodaj tekst linku lub opisz połączony obraz.",
+    message: "Ten blok zawiera link bez tekstu.",
+    suggestion: "Dodaj tekst linku, opisz jego obraz albo usuń link.",
   },
   "a11y.link-vague-text": {
     message: "Tekst linku „{text}” jest niejasny.",
     suggestion: "Opisz, dokąd prowadzi link.",
   },
   "a11y.link-href-empty": {
-    message: "Link w tym bloku ma pusty adres href lub „#”.",
-    suggestion: "Dodaj docelowy adres URL albo usuń link.",
+    message: "Link w tym bloku prowadzi donikąd.",
+    suggestion: "Dodaj adres strony albo usuń link.",
   },
   "a11y.link-target-blank-no-rel": {
-    message: 'Link otwiera się w nowej karcie, ale nie ma rel="noopener".',
+    message:
+      'Linkowi, który otwiera nową kartę, brakuje ustawienia bezpieczeństwa (rel="noopener").',
     suggestion:
-      'Dodaj rel="noopener", aby strona docelowa nie miała dostępu do window.opener.',
+      "Zastosuj poprawkę, aby je dodać. Dla odbiorców nic się nie zmieni.",
   },
   "a11y.link-nested-anchor": {
     message:
-      "Link jest zagnieżdżony w innym linku. Zagnieżdżone linki są niepoprawnym HTML i mogą być różnie wyświetlane.",
-    suggestion: "Zastąp je jednym linkiem.",
+      "Dwa linki nakładają się na siebie, więc odbiorca może trafić w niewłaściwe miejsce.",
+    suggestion: "Usuń link i dodaj go raz.",
   },
   "a11y.text-all-caps": {
-    message:
-      "Długi tekst zapisany samymi wielkimi literami jest trudniejszy do czytania.",
-    suggestion: "Stosuj zwykłą pisownię zdań.",
+    message: "Długi tekst pisany wielkimi literami trudno się czyta.",
+    suggestion: "Zapisz go zwykłymi literami.",
   },
   "a11y.text-justified": {
     message:
-      "Justowanie tworzy nierówne odstępy między wyrazami, które utrudniają czytanie osobom z dysleksją lub słabym wzrokiem.",
-    suggestion: "Wyrównaj tekst do lewej.",
+      "Wyjustowany tekst ma nierówne odstępy między wyrazami, przez co trudno się go czyta.",
+    suggestion: "Wyrównaj go do lewej.",
   },
   "a11y.text-low-contrast": {
-    message: "Kontrast nagłówka wynosi {ratio}:1.",
+    message:
+      "Ten nagłówek trudno odczytać, bo jego kolor jest zbyt podobny do tła (kontrast {ratio}).",
     suggestion:
-      "Zwiększ kontrast do co najmniej {required}:1 zgodnie z WCAG AA.",
+      "Wybierz ciemniejszy lub jaśniejszy kolor, aby kontrast wynosił co najmniej {required}.",
   },
   "a11y.text-too-small": {
     message: "Rozmiar tekstu: {size}px.",
@@ -81,24 +82,23 @@ const pl: typeof en = {
     suggestion: "Opisz działanie przycisku.",
   },
   "a11y.button-touch-target": {
-    message: "Przybliżona wysokość przycisku: {height}px.",
-    suggestion:
-      "Zwiększ ją do co najmniej {min}px, aby łatwiej było nacisnąć przycisk na telefonie.",
+    message: "Przycisk ma około {height}px wysokości, to mało dla palca.",
+    suggestion: "Ustaw wysokość co najmniej {min}px.",
   },
   "a11y.button-low-contrast": {
-    message: "Kontrast tekstu przycisku wynosi {ratio}:1.",
+    message:
+      "Tekst przycisku trudno odczytać, bo jego kolor jest zbyt podobny do przycisku (kontrast {ratio}).",
     suggestion:
-      "Zwiększ kontrast do co najmniej {required}:1 zgodnie z WCAG AA.",
+      "Wybierz ciemniejszy lub jaśniejszy kolor, aby kontrast wynosił co najmniej {required}.",
   },
   "a11y.missing-preheader": {
-    message:
-      "Brak tekstu podglądu, więc skrzynka odbiorcza pokaże fragment pierwszego bloku.",
-    suggestion: "Dodaj tekst podglądu zapowiadający wiadomość.",
+    message: "Tekst podglądu, widoczny po temacie wiadomości, jest pusty.",
+    suggestion: "Wpisz jedno krótkie zdanie w ustawieniach szablonu.",
   },
   "a11y.social-icon-missing-alt": {
     message:
-      "Ikona {iconIndex} jest niestandardowa i nie ma tekstu alternatywnego.",
-    suggestion: "Dodaj tekst alternatywny. Obraz jest jedyną treścią linku.",
+      "Ikona {iconIndex} nie ma tekstu alternatywnego, więc czytnik ekranu nie powie, dokąd prowadzi.",
+    suggestion: "Dodaj nazwę, np. „Nasz podcast”.",
   },
 };
 

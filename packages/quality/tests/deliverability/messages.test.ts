@@ -61,8 +61,8 @@ describe("deliverability messages", () => {
       }),
     ).toEqual({
       message:
-        "This link points to the IP address 203.0.113.7 instead of a domain. Spam filters score links like this as spam.",
-      suggestion: "Link to your domain.",
+        "This link leads to a number (203.0.113.7) instead of a website name, which spam filters distrust.",
+      suggestion: "Use the address with the website's name.",
     });
     expect(
       formatDeliverabilityMessage(

@@ -41,15 +41,15 @@ describe("formatIssueMessage", () => {
     expect(
       formatIssueMessage("structure.duplicate-block-id", { count: 2 }),
     ).toEqual({
-      message: "Block id appears 2 times in the tree.",
-      suggestion: "Give each block a unique id.",
+      message: "The same block id is used 2 times, so the editor can't tell the blocks apart.",
+      suggestion: "Ask your technical team to give each block its own id.",
     });
     expect(
       formatIssueMessage("link.relative-url", { url: "/pricing" }),
     ).toEqual({
       message:
-        'URL "/pricing" is relative. A sent email has no page address to resolve it against, so the link breaks.',
-      suggestion: "Use an absolute URL (https://…).",
+        "The address \"/pricing\" is incomplete, so the link won't work in an email.",
+      suggestion: "Use the whole address, starting with https://",
     });
     expect(
       formatIssueMessage("deliverability.low-text", { count: 12, min: 200 }),
@@ -66,9 +66,9 @@ describe("formatIssueMessage", () => {
     expect(
       formatIssueMessage("localization.untranslated", { field: "Title" }),
     ).toEqual({
-      message: "The field Title has no translation.",
+      message: "This text isn't translated yet (Title).",
       suggestion:
-        "Translate Title, or keep the default language as a fallback.",
+        "Translate it, or leave it to show the default language.",
     });
   });
 
