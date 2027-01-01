@@ -549,14 +549,8 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   const loadVersion = ref(0);
   const contentReplaced = ref(0);
-  const pendingCreates = ref(0);
+  const pendingCreates = ref<number[]>([]);
   const applyingLoad = ref(false);
-  // A `create()` counts only while `isLoading`: one that a newer load overtook
-  // can still be waiting, but it won't touch the canvas any more. A load that
-  // lands counts always: an older one can land after a newer one failed.
-  const isReplacing = computed(
-    () => applyingLoad.value || (state.isLoading && pendingCreates.value > 0),
-  );
   let loadingRequest = 0;
   /**
    * The newest `create()`/`load()` request whose answer reached the editor.
@@ -565,12 +559,24 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
    * or pair one template's id with another's content, so the next save writes
    * into the wrong template.
    */
-  let appliedRequest = 0;
+  const appliedRequest = ref(0);
+
+  // A `create()` that a newer answer overtook can still be waiting, but it
+  // won't touch the canvas any more, so it doesn't count. A load that lands
+  // counts always: an older one can land after a newer one failed.
+  const isReplacing = computed(
+    () =>
+      applyingLoad.value ||
+      (state.isLoading &&
+        pendingCreates.value.some(
+          (request) => request >= appliedRequest.value,
+        )),
+  );
 
   /** Claim the editor for `request`'s answer, unless a newer one has it. */
   function claim(request: number): boolean {
-    if (request < appliedRequest) return false;
-    appliedRequest = request;
+    if (request < appliedRequest.value) return false;
+    appliedRequest.value = request;
     return true;
   }
 
@@ -1066,7 +1072,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     let created: Template;
     const request = ++loadingRequest;
     state.isLoading = true;
-    pendingCreates.value++;
+    pendingCreates.value.push(request);
     try {
       // Omit `name` entirely when unset rather than sending `undefined` — a
       // provider serialising the input to JSON would otherwise receive a key it
@@ -1100,7 +1106,9 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       options.onError?.(error as Error);
       throw error;
     } finally {
-      pendingCreates.value--;
+      pendingCreates.value = pendingCreates.value.filter(
+        (pending) => pending !== request,
+      );
       if (loadingRequest === request) state.isLoading = false;
     }
     // Release this request's loading flag before notifying the consumer. A
@@ -1134,7 +1142,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       // if this answer were about to land. A guarded load that was overtaken
       // ends as a refused one, without `onLoaded`: the guard marks an internal
       // reload the consumer never asked for.
-      if (request < appliedRequest) {
+      if (request < appliedRequest.value) {
         if (shouldApply) return loaded;
       } else {
         if (shouldApply && !shouldApply()) return loaded;

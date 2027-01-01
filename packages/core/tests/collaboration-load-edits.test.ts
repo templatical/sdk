@@ -275,6 +275,27 @@ describe("collaboration: edits made while a load is pending", () => {
     a.scope.stop();
   });
 
+  it("keeps typing during a second load while an overtaken create still waits", async () => {
+    const a = await open();
+    const creating = a.editor.create({ content: BASE });
+    await a.editor.load(server.templateId);
+    const answer = a.hold();
+    const loading = a.editor.load(server.templateId);
+    type(a, "Typed");
+    answer.open();
+    await loading;
+    await settle();
+
+    expect(text(a.editor.content.value)).toBe("Typed");
+    expect(text(server.content)).toBe("Typed");
+    a.finishCreate();
+    await creating;
+    await settle();
+    expect(text(a.editor.content.value)).toBe("Typed");
+    expect(a.editor.state.template?.id).toBe(server.templateId);
+    a.scope.stop();
+  });
+
   it("sends typing before an older load lands after a newer one failed", async () => {
     const a = await open();
     const older = a.hold();

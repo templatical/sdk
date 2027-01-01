@@ -103,7 +103,7 @@ Network errors, 5xx, 408 and 429 are retried with the same `batchId` after 1, 2,
 
 With a collaboration provider, `templates.load` must return the template's `revision` along with its content, and may return its unexpired `locks`. `templates.save` receives only `{ name }`; the content is already on your backend. `create` works as usual and starts a template at revision 0.
 
-Edits made while `templates.load` is running are sent to the template that is still open. Loading that same template again keeps them.
+Content edits made while `templates.load` is running are sent to the template that is still open. Loading that same template again keeps them. A new template name isn't an operation: it goes through `templates.save`, and a load replaces a name that isn't saved yet.
 
 ## Building a backend
 
