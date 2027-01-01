@@ -1,10 +1,12 @@
 import type { UseHistoryReturn } from "@templatical/core";
-import { computed, ref } from "vue";
+import { computed, readonly, ref, type Ref } from "vue";
 
 export interface PausableHistory extends UseHistoryReturn {
   /** Stop reading and writing steps until `resume()`. */
   pause: () => void;
   resume: () => void;
+  /** True while `record` writes nothing. */
+  isPaused: Readonly<Ref<boolean>>;
 }
 
 /**
@@ -36,5 +38,6 @@ export function pausableHistory(history: UseHistoryReturn): PausableHistory {
     resume: () => {
       paused.value = false;
     },
+    isPaused: readonly(paused),
   };
 }

@@ -94,18 +94,16 @@ describe.each([true, false])(
       expect(scope.activeElement).toBe(button("undo"));
     });
 
-    it("header.historyButtons: false hides them for the session, not the shortcut", async () => {
-      const header = reactive({ historyButtons: false });
+    it("header.historyButtons: false hides them, not the shortcut", async () => {
       const { button, blockIds, deleteFirstBlock } = await open({
         shadowDom,
-        header,
+        header: { historyButtons: false },
       });
       expect(button("undo")).toBeNull();
-      header.historyButtons = true;
-      await nextTick();
-      expect(button("undo")).toBeNull();
+      expect(button("redo")).toBeNull();
 
       await deleteFirstBlock();
+      expect(blockIds()).toEqual(["second"]);
       document.dispatchEvent(
         new KeyboardEvent("keydown", {
           key: "z",
@@ -114,6 +112,14 @@ describe.each([true, false])(
         }),
       );
       expect(blockIds()).toEqual(["first", "second"]);
+    });
+
+    it("read the option once, so a later change doesn't move the header", async () => {
+      const header = reactive({ historyButtons: false });
+      const { button } = await open({ shadowDom, header });
+      header.historyButtons = true;
+      await nextTick();
+      expect(button("undo")).toBeNull();
     });
   },
 );
