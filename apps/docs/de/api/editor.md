@@ -366,7 +366,7 @@ await editor.save();
 ```
 
 - **`create(input?)`** speichert den aktuellen Inhalt als neue Vorlage und übernimmt das Ergebnis. Übergeben Sie `content`, um stattdessen diesen Inhalt zu speichern; er ersetzt den Inhalt des Editors, sobald die Vorlage angelegt ist.
-- **`load(id)`** holt eine Vorlage und macht sie zum Inhalt des Editors; lokale Änderungen werden verworfen.
+- **`load(id)`** holt eine Vorlage und macht sie zum Inhalt des Editors; lokale Änderungen werden verworfen. Mit [Zusammenarbeit](/de/backend/collaboration#templates) werden sie stattdessen an die geöffnete Vorlage gesendet.
 - **`save()`** speichert Name und Inhalt der geladenen Vorlage als einen Patch.
 
 `load(id)` und `create({ content })` löschen den Rückgängig- und den Wiederholen-Verlauf; `create()` und `create({ name })` behalten ihn bei.

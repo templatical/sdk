@@ -256,7 +256,7 @@ editor.isDirty(); // boolean
 ```
 
 - **`create(input?)`** speichert den aktuellen Inhalt als neue Vorlage. Übergeben Sie `content`, um stattdessen diesen Inhalt zu speichern. Er ersetzt den Inhalt des Editors und verwirft lokale Änderungen, sobald der Provider die Vorlage angelegt hat; lehnt der Provider ab, bleibt die geöffnete Vorlage unverändert.
-- **`load(id)`** holt eine Vorlage und macht sie zum Inhalt des Editors; lokale Änderungen werden verworfen.
+- **`load(id)`** holt eine Vorlage und macht sie zum Inhalt des Editors; lokale Änderungen werden verworfen. Mit [Zusammenarbeit](/de/backend/collaboration#templates) werden sie stattdessen an die geöffnete Vorlage gesendet.
 - **`save()`** speichert ohne Zusammenarbeit Name und Inhalt als einen Patch; mit Zusammenarbeit wartet es auf die Inhaltsbatches und speichert nur den Namen.
 
 Überlappende Aufrufe von `create()` und `load()` wirken in der Reihenfolge, in der Sie sie gemacht haben. Antwortet ein früherer Aufruf erst, nachdem die Antwort eines späteren bereits übernommen wurde, wird sein Promise trotzdem erfüllt und `onCreated` / `onLoaded` werden trotzdem ausgelöst, da die Vorlage tatsächlich angelegt oder geholt wurde, aber der Editor bleibt bei der Vorlage des späteren Aufrufs. Ein `create()` ohne `content` wird ebenso übergangen, wenn ein Laden oder ein `create()` mit `content` den Inhalt ersetzt hat, den es gespeichert hat. `onCreated` und `onLoaded` melden also, was Ihr Provider getan hat, nicht, was geöffnet ist.

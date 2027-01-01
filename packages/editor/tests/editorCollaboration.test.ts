@@ -131,6 +131,50 @@ async function mountEditor(config: Record<string, unknown> = {}) {
 }
 
 describe("Editor.vue with a collaboration provider", () => {
+  it("sends and keeps an edit made while a load of the open template is pending", async () => {
+    let answer: (() => void) | null = null;
+    const content: TemplateContent = {
+      ...createDefaultTemplateContent(),
+      blocks: [createTitleBlock({ id: "title", content: "<p>Hello</p>" })],
+    };
+    const { wrapper, provider } = await mountEditor({
+      templates: {
+        load: async (id: string): Promise<Template> => {
+          const stored = { id, revision: 0, content: structuredClone(content) };
+          if (answer === null) answer = () => {};
+          else await new Promise<void>((resolve) => (answer = resolve));
+          return stored;
+        },
+        create: false,
+        save: false,
+      },
+    });
+    const editor = wrapper.vm as unknown as {
+      load: (id: string) => Promise<Template>;
+      insertBlock: (block: ReturnType<typeof createTitleBlock>) => string;
+    };
+    const loading = editor.load("tpl-1");
+    const added = editor.insertBlock(
+      createTitleBlock({ content: "<p>New</p>" }),
+    );
+    await flushPromises();
+    answer!();
+    await loading;
+    await flushPromises();
+
+    expect(
+      vi
+        .mocked(provider.submit)
+        .mock.calls.flatMap(([, batch]) => batch.ops.map((op) => op.op)),
+    ).toEqual(["addBlock"]);
+    expect(
+      wrapper
+        .findAll('[data-block-type="title"]')
+        .map((block) => block.attributes("data-block-id")),
+    ).toEqual(["title", added]);
+    wrapper.unmount();
+  });
+
   it("shows everyone else in the header", async () => {
     const { wrapper } = await mountEditor();
 

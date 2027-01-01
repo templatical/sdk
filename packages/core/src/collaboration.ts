@@ -95,6 +95,11 @@ export interface CollaborationEditor {
   loadVersion?: Readonly<Ref<number>>;
   /** Distinguishes a replacement from create() persisting the current content. */
   contentReplaced?: Readonly<Ref<number>>;
+  /**
+   * Whether the canvas may hold content the user didn't edit. Without it,
+   * `state.isLoading` decides, and edits made during a load aren't sent.
+   */
+  isReplacing?: Readonly<Ref<boolean>>;
   /** `useEditor`'s: whether its last load of the template migrated it. */
   takeMigratedTemplate?: (templateId: string) => boolean;
 }
@@ -553,15 +558,20 @@ export function useCollaboration(
     }
   }
 
+  /** Whether a load or create may be changing the canvas right now. */
+  function isReplacing(target: CollaborationEditor): boolean {
+    return target.isReplacing?.value ?? target.state.isLoading;
+  }
+
   /**
-   * Diff the canvas against the view and send what changed. `duringLoad` is
-   * for the moment a load or create starts: the canvas still shows this
-   * template, and its unsent typing must go before the content is replaced.
+   * Diff the canvas against the view and send what changed. `beforeReplace` is
+   * for the moment a replacement starts: the canvas still shows this template,
+   * and its unsent typing must go before the content is replaced.
    */
-  function capture(force: boolean, duringLoad = false): void {
+  function capture(force: boolean, beforeReplace = false): void {
     const session = active;
     if (!editor || !session || suspended || writing) return;
-    if (editor.state.isLoading && !duringLoad) return;
+    if (isReplacing(editor) && !beforeReplace) return;
     if (editor.state.template?.id !== session.templateId) return;
     const ops = diffContent(session.view, editor.content.value);
     if (ops.length === 0) {
@@ -1728,7 +1738,7 @@ export function useCollaboration(
           session &&
           !suspended &&
           !writing &&
-          !target.state.isLoading &&
+          !isReplacing(target) &&
           target.state.template?.id === session.templateId;
         if (capturing) capture(true);
         original(...args);
@@ -1782,6 +1792,13 @@ export function useCollaboration(
         (loading) => (loading ? capture(true, true) : scheduleCapture()),
       ),
     );
+    if (target.isReplacing) {
+      stopWatching.push(
+        watch(target.isReplacing, (replacing) =>
+          replacing ? capture(true, true) : scheduleCapture(),
+        ),
+      );
+    }
     const replacement = target.contentReplaced;
     const committed = target.loadVersion;
     if (replacement && committed) {

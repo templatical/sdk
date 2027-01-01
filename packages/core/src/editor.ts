@@ -190,6 +190,13 @@ export interface UseEditorReturn {
   loadVersion: Readonly<Ref<number>>;
   /** Increments when load or create with content replaces the open document. */
   contentReplaced: Readonly<Ref<number>>;
+  /**
+   * True while `load()` puts its answer on the canvas, and while a `create()`
+   * is running, unless a newer load has finished since it started. While a
+   * `load()` only waits for its provider this is false: the template that is
+   * open stays editable, and edits still belong to it.
+   */
+  isReplacing: Readonly<Ref<boolean>>;
   content: Ref<TemplateContent>;
   selectedBlock: Ref<Block | null>;
   activeLocale: Ref<string | null>;
@@ -542,6 +549,14 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   const loadVersion = ref(0);
   const contentReplaced = ref(0);
+  const pendingCreates = ref(0);
+  const applyingLoad = ref(false);
+  // A `create()` counts only while `isLoading`: one that a newer load overtook
+  // can still be waiting, but it won't touch the canvas any more. A load that
+  // lands counts always: an older one can land after a newer one failed.
+  const isReplacing = computed(
+    () => applyingLoad.value || (state.isLoading && pendingCreates.value > 0),
+  );
   let loadingRequest = 0;
   /**
    * The newest `create()`/`load()` request whose answer reached the editor.
@@ -1051,6 +1066,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     let created: Template;
     const request = ++loadingRequest;
     state.isLoading = true;
+    pendingCreates.value++;
     try {
       // Omit `name` entirely when unset rather than sending `undefined` — a
       // provider serialising the input to JSON would otherwise receive a key it
@@ -1084,6 +1100,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       options.onError?.(error as Error);
       throw error;
     } finally {
+      pendingCreates.value--;
       if (loadingRequest === request) state.isLoading = false;
     }
     // Release this request's loading flag before notifying the consumer. A
@@ -1125,11 +1142,18 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
         // Only a load that commits says whether the editor's content was migrated.
         if (loaded !== stored) migratedTemplateIds.add(stored.id);
         else migratedTemplateIds.delete(stored.id);
-        state.template = loaded;
-        state.content = content;
-        contentReplaced.value++;
-        state.isDirty = false;
-        loadVersion.value++;
+        // Collaboration sends what is still unsent as this turns true, so it
+        // has to come before anything here changes.
+        applyingLoad.value = true;
+        try {
+          state.template = loaded;
+          state.content = content;
+          contentReplaced.value++;
+          state.isDirty = false;
+          loadVersion.value++;
+        } finally {
+          applyingLoad.value = false;
+        }
       }
     } catch (error) {
       options.onError?.(error as Error);
@@ -1210,6 +1234,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     state: readonly(state),
     loadVersion: readonly(loadVersion),
     contentReplaced: readonly(contentReplaced),
+    isReplacing,
     content,
     selectedBlock,
     activeLocale,

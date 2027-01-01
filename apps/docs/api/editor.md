@@ -366,7 +366,7 @@ await editor.save();
 ```
 
 - **`create(input?)`** persists the current content as a new template and adopts the result. Pass `content` to store that instead; it replaces the editor's content once the template is created.
-- **`load(id)`** fetches a template and makes it the editor's content, discarding local edits.
+- **`load(id)`** fetches a template and makes it the editor's content, discarding local edits. With [collaboration](/backend/collaboration#templates), they are sent to the open template instead.
 - **`save()`** persists the loaded template's name and content as one patch.
 
 `load(id)` and `create({ content })` clear undo and redo history; `create()` and `create({ name })` keep it.
