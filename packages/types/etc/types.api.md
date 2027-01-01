@@ -1179,6 +1179,12 @@ export class EventEmitter<TEvents extends Record<string, unknown> = Record<strin
 // @public
 export function extractUrlScheme(value: string): string | null;
 
+// @public
+export interface FontFamily {
+    name: string;
+    quoted: boolean;
+}
+
 // @public (undocumented)
 export interface FontsConfig {
     builtIns?: boolean | string[];
@@ -1189,6 +1195,9 @@ export interface FontsConfig {
     // (undocumented)
     defaultFont?: string;
 }
+
+// @public
+export function formatFontFamilies(families: readonly FontFamily[]): string;
 
 // @public (undocumented)
 export function generateId(): string;
@@ -1314,6 +1323,9 @@ export function isCustom(block: Block): block is CustomBlock;
 
 // @public (undocumented)
 export function isDivider(block: Block): block is DividerBlock;
+
+// @public
+export function isGenericFontFamily(family: FontFamily): boolean;
 
 // @public (undocumented)
 export function isHtml(block: Block): block is HtmlBlock;
@@ -1726,6 +1738,9 @@ export interface MergeTagsConfig {
 }
 
 // @public
+export function migrateBlocks(blocks: unknown, schemaVersion: unknown): Block[];
+
+// @public
 export function migrateTemplate(input: unknown): TemplateMigration;
 
 // @public
@@ -1822,6 +1837,25 @@ export interface ParagraphBlock extends BaseBlock {
     // (undocumented)
     type: "paragraph";
 }
+
+// @public
+export function parseColor(input: unknown): ParsedColor;
+
+// @public
+export type ParsedColor = {
+    kind: "color";
+    value: string;
+} | {
+    kind: "transparent";
+} | {
+    kind: "unset";
+} | {
+    kind: "invalid";
+    value: unknown;
+};
+
+// @public
+export function parseFontFamilies(value: unknown): FontFamily[];
 
 // @public
 export function parsePercentWidth(value: unknown): number | null;

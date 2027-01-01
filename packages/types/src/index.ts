@@ -276,6 +276,7 @@ export type {
 export {
   CURRENT_SCHEMA_VERSION,
   TemplateSchemaVersionError,
+  migrateBlocks,
   migrateTemplate,
 } from "./schema-version";
 export type {
@@ -399,7 +400,18 @@ export { isBlankRichText } from "./rich-text";
 export { tableColumnCount, MAX_TABLE_COL_SPAN, changeTableSpan } from "./table";
 export type { TableSpanChange } from "./table";
 
-export { canonicalFontStack } from "./fonts";
+// Fonts
+export type { FontFamily } from "./fonts";
+export {
+  canonicalFontStack,
+  formatFontFamilies,
+  isGenericFontFamily,
+  parseFontFamilies,
+} from "./fonts";
+
+// Colours
+export type { ParsedColor } from "./color";
+export { parseColor } from "./color";
 
 // Merge tags
 export { convertMergeTagsToValues } from "./merge-tag-html";
