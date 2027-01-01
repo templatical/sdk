@@ -21,7 +21,7 @@ lintAccessibility(content, {
 });
 ```
 
-Jedes Issue hat verpflichtend `category` und `message` (Problem), `suggestion` (Handlung) und eine absolute `reference`-URL. Kompatibilitätsmeldungen können zusätzlich `clients` und `excerpt` enthalten; `fix` bleibt optional.
+Jedes Issue hat verpflichtend `category` und `message` (Problem), `suggestion` (Handlung) und eine absolute `reference`-URL. `reference` öffnet den Abschnitt der Regel in den [Hilfeseiten](/de/help/), die jedes Issue für die Person erklären, die die E-Mail bearbeitet. Ist `messageLocale` Deutsch, führt der Link zu den deutschen Seiten, sonst zu den englischen. Die technischen Details stehen in den Regelkatalogen. Kompatibilitätsmeldungen können zusätzlich `clients` und `excerpt` enthalten; `fix` bleibt optional.
 
 ## Auto-Fix
 

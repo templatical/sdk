@@ -91,7 +91,7 @@ describe("a11y.img-alt-is-filename", () => {
           suggestion:
             "Replace with a short description of what the image conveys.",
           reference:
-            "https://docs.templatical.com/quality/accessibility/rule-catalog#images",
+            "https://docs.templatical.com/help/accessibility#a11y-img-alt-is-filename",
           fix: undefined,
         },
       ]);
@@ -287,7 +287,7 @@ describe("a11y.img-linked-no-context", () => {
           "Linked image alt describes the image but not the link destination.",
         suggestion: "Include where the link goes (e.g. 'Buy spring sale').",
         reference:
-          "https://docs.templatical.com/quality/accessibility/rule-catalog#images",
+          "https://docs.templatical.com/help/accessibility#a11y-img-linked-no-context",
         fix: undefined,
       },
     ]);

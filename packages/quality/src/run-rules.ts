@@ -19,6 +19,7 @@ import {
   DEFAULT_NON_PRODUCTION_HOSTS,
 } from "./types";
 import { DEFAULT_SHORTENER_HOSTS } from "./deliverability/shorteners";
+import { helpUrl } from "./help-url";
 import { knownRuleOverrides } from "./rule-ids";
 import { walkBlocks } from "./walk";
 
@@ -58,7 +59,7 @@ export function runRules(
       category: ruleId.split(".")[0] as LintIssue["category"],
       severity,
       ...formatted,
-      reference: rules.find((rule) => rule.meta.id === ruleId)!.meta.reference,
+      reference: helpUrl(ruleId, opts.locale),
       ...(hit.clients ? { clients: hit.clients } : {}),
       ...(hit.excerpt ? { excerpt: hit.excerpt } : {}),
       fix: hit.fix,

@@ -151,7 +151,6 @@ export type RuleId = "a11y.button-low-contrast" | "a11y.button-touch-target" | "
 export interface RuleMeta {
     id: string;
     messageVariants?: readonly string[];
-    reference: string;
     severity: Exclude<Severity, "off">;
 }
 

@@ -19,6 +19,10 @@ export interface LintIssue {
   severity: Exclude<Severity, "off">;
   message: string;
   suggestion: string;
+  /**
+   * The help page section that explains the issue to the person editing the
+   * email, in German for German messages and in English otherwise.
+   */
   reference: string;
   clients?: ClientSupport[];
   excerpt?: string;
@@ -213,8 +217,6 @@ export interface RuleMeta {
   id: string;
   /** Default severity when no override is supplied. */
   severity: Exclude<Severity, "off">;
-  /** Absolute documentation or source URL explaining the rule. */
-  reference: string;
   /**
    * For a rule whose hits explain themselves in more than one way: each
    * variant has its own localized message, keyed `<id>.<variant>`, and a hit

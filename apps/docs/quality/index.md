@@ -117,7 +117,7 @@ import { init } from "@templatical/editor";
 
 const editor = init({
   container: "#editor",
-  locale: "en",
+  uiLocale: "en",
   lint: {
     rules: {
       "a11y.img-missing-alt": "warning",
@@ -137,6 +137,8 @@ const editor = init({
 
 The Issues tab and inline canvas badges appear automatically once the quality package is available. When `lint === false` — or when every per-tool key (`a11y`, `structure`, `link`, `deliverability`, `compat`, `localization`) is `false` — the editor never lazy-loads the package: no chunk download, no UI surface.
 
+By default, each issue has a **Learn more** link for the person who edits the email. It opens the rule's section in the [help pages](/help/), which explain the problem and the fix in plain language, without code. [`lint.references`](./options#learn-more-links) changes or hides the link.
+
 Set any single linter to `false` to drop just that tool's rules:
 
 ```ts
@@ -147,6 +149,7 @@ init({ container: "#editor", lint: { link: false } });
 
 - [Options](./options) — `rules`, `messageLocale`, per-tool `a11y` / `structure` / `link` / `deliverability` / `compat` / `localization` namespaces.
 - [Severity & fixes](./severity-and-fixes) — severity model + how auto-fix patches land in the editor.
+- [Help pages](/help/) — what your users see when they select **Learn more** on an issue.
 - [Headless usage](./headless-usage) — `lintTemplate` + validating stored templates in CI / server save handlers.
 - [Contributing locales](./contributing-locales) — adding rule messages + vague-text dictionaries.
 - [Accessibility linter](./accessibility/) — what it catches, rule catalog.

@@ -6,8 +6,6 @@ import { walkBlocks } from "../../walk";
 
 export const meta: RuleMeta = {
   id: "structure.table-row-span-mismatch",
-  reference:
-    "https://docs.templatical.com/quality/structure/rule-catalog#tables",
   severity: "warning",
 };
 

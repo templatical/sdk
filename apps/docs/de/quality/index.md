@@ -106,7 +106,7 @@ import { init } from "@templatical/editor";
 
 const editor = init({
   container: "#editor",
-  locale: "de",
+  uiLocale: "de",
   lint: {
     rules: {
       "a11y.img-missing-alt": "warning",
@@ -126,6 +126,8 @@ const editor = init({
 
 Der Tab „Probleme“ und die Canvas-Badges erscheinen automatisch, sobald das Quality-Paket verfügbar ist. Bei `lint === false` — oder wenn jeder Linter-Key (`a11y`, `structure`, `link`, `deliverability`, `compat`, `localization`) auf `false` steht — lädt der Editor das Paket gar nicht erst nach: kein Chunk-Download, keine UI.
 
+Standardmäßig hat jedes Issue einen Link **Mehr erfahren** für die Person, die die E-Mail bearbeitet. Er öffnet den Abschnitt der Regel in den [Hilfeseiten](/de/help/), die das Problem und die Lösung in einfacher Sprache und ohne Code erklären. [`lint.references`](./options#learn-more-links) ändert oder verbirgt den Link.
+
 Setzen Sie einen einzelnen Linter auf `false`, um nur dessen Regeln auszuschalten:
 
 ```ts
@@ -136,6 +138,7 @@ init({ container: "#editor", lint: { link: false } });
 
 - [Optionen](./options) — `rules`, `messageLocale`, pro-Tool-Namensräume `a11y` / `structure` / `link` / `deliverability` / `compat` / `localization`.
 - [Schweregrade & Fixes](./severity-and-fixes) — Schweregrad-Modell + wie Auto-Fix-Patches im Editor landen.
+- [Hilfeseiten](/de/help/) — was Ihre Nutzer sehen, wenn sie bei einem Issue **Mehr erfahren** wählen.
 - [Headless-Nutzung](./headless-usage) — `lintTemplate` + Validierung gespeicherter Templates in CI / Server-Save-Handlern.
 - [Lokalen beitragen](./contributing-locales) — Regel-Nachrichten + Vague-Text-Dictionaries hinzufügen.
 - [Barrierefreiheits-Linter](./accessibility/) — was er erkennt, Regelkatalog.

@@ -33,7 +33,7 @@ describe(id, () => {
           "This link points to the IP address 203.0.113.7 instead of a domain. Spam filters score links like this as spam.",
         suggestion: "Link to your domain.",
         reference:
-          "https://svn.apache.org/repos/asf/spamassassin/branches/b2_4_0/rules/20_uri_tests.cf",
+          "https://docs.templatical.com/help/spam-filters#deliverability-ip-address-url",
         fix: undefined,
       },
     ]);

@@ -113,7 +113,7 @@ Hidden blocks and their descendants are excluded. The default language produces 
 
 | Value | Link |
 | --- | --- |
-| omitted | The issue's own `reference`, a page that explains the rule |
+| omitted | The issue's own `reference`, the rule's section in the [help pages](/help/) |
 | `false` | None, on any issue |
 | a function | The URL it returns for that issue; `null` or `""` hides that issue's link |
 

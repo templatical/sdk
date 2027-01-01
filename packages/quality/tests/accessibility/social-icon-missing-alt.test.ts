@@ -51,7 +51,7 @@ describe(RULE, () => {
       severity: "warning",
       message: "Icon 1 is a custom icon with no text alternative.",
       suggestion: "Add alt text. The image is the link's only content.",
-      reference: "https://www.w3.org/WAI/tutorials/images/",
+      reference: "https://docs.templatical.com/help/accessibility#a11y-social-icon-missing-alt",
     });
     expect(issues[1].message).toBe(
       "Icon 3 is a custom icon with no text alternative.",

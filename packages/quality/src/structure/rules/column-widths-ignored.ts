@@ -3,8 +3,6 @@ import type { Rule, RuleMeta } from "../../types";
 
 export const meta: RuleMeta = {
   id: "structure.column-widths-ignored",
-  reference:
-    "https://docs.templatical.com/quality/structure/rule-catalog#section-layout",
   severity: "warning",
   messageVariants: ["count", "value"],
 };

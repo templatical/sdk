@@ -25,7 +25,7 @@ lintAccessibility(content, {
 });
 ```
 
-Every emitted issue has a required `category` and `message` (problem), `suggestion` (one action) and absolute `reference` URL. Compatibility findings can also carry affected `clients` and a short `excerpt`; `fix` remains optional. The editor displays the suggestion and a Learn more link.
+Every emitted issue has a required `category` and `message` (problem), `suggestion` (one action) and absolute `reference` URL. `reference` opens the rule's section in the [help pages](/help/), which explain each issue to the person who edits the email. It points to the German pages when `messageLocale` is German and to the English ones otherwise. The rule catalogs hold the technical details. Compatibility findings can also carry affected `clients` and a short `excerpt`; `fix` remains optional. The editor displays the suggestion and a Learn more link.
 
 ## Auto-fix
 

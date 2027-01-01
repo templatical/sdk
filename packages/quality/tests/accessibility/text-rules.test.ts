@@ -155,7 +155,7 @@ describe("a11y.text-justified", () => {
           "Justified text stretches word spacing into uneven 'rivers' of white space, which is hardest to track for dyslexic and low-vision readers.",
         suggestion: "Use left-aligned text.",
         reference:
-          "https://www.w3.org/WAI/WCAG21/Understanding/visual-presentation",
+          "https://docs.templatical.com/help/accessibility#a11y-text-justified",
       },
     ]);
     expect(applyFix(html)).toBe("<p>Body copy.</p>");

@@ -5,7 +5,6 @@ import { walkBlocks } from "../../walk";
 
 export const meta: RuleMeta = {
   id: "a11y.social-icon-missing-alt",
-  reference: "https://www.w3.org/WAI/tutorials/images/",
   severity: "warning",
 };
 

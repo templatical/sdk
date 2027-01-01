@@ -159,7 +159,7 @@ describe("link.malformed-mailto", () => {
         suggestion:
           "Put a single recipient address before any query string (e.g. mailto:hello@example.com).",
         reference:
-          "https://docs.templatical.com/quality/links/rule-catalog#malformed-uris",
+          "https://docs.templatical.com/help/links#link-malformed-mailto",
         fix: undefined,
       },
     ]);

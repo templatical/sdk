@@ -113,7 +113,7 @@ Ausgeblendete Blöcke und ihre Nachfahren sind ausgeschlossen. Die Standardsprac
 
 | Wert | Link |
 | --- | --- |
-| weggelassen | Die eigene `reference` des Problems, eine Seite, die die Regel erklärt |
+| weggelassen | Die eigene `reference` des Problems, der Abschnitt der Regel in den [Hilfeseiten](/de/help/) |
 | `false` | Keiner, bei keinem Problem |
 | eine Funktion | Die URL, die sie für das Problem zurückgibt; `null` oder `""` blendet den Link dieses Problems aus |
 

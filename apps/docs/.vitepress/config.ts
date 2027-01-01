@@ -22,6 +22,22 @@ const enNav: DefaultTheme.NavItem[] = [
 ];
 
 const enSidebar: DefaultTheme.SidebarMulti = {
+  // The pages the editor's "Learn more" links open. Their readers write
+  // emails, so they get a sidebar of their own without the developer docs.
+  "/help/": [
+    {
+      text: "Help with email issues",
+      items: [
+        { text: "Overview", link: "/help/" },
+        { text: "Readability and accessibility", link: "/help/accessibility" },
+        { text: "Links", link: "/help/links" },
+        { text: "Layout", link: "/help/layout" },
+        { text: "Email apps", link: "/help/email-apps" },
+        { text: "Spam filters", link: "/help/spam-filters" },
+        { text: "Languages", link: "/help/languages" },
+      ],
+    },
+  ],
   "/": [
     {
       text: "Start here",
@@ -242,6 +258,22 @@ const deNav: DefaultTheme.NavItem[] = [
 ];
 
 const deSidebar: DefaultTheme.SidebarMulti = {
+  // The pages the editor's "Learn more" links open. Their readers write
+  // emails, so they get a sidebar of their own without the developer docs.
+  "/de/help/": [
+    {
+      text: "Hilfe zu Problemen in E-Mails",
+      items: [
+        { text: "Übersicht", link: "/de/help/" },
+        { text: "Lesbarkeit und Barrierefreiheit", link: "/de/help/accessibility" },
+        { text: "Links", link: "/de/help/links" },
+        { text: "Layout", link: "/de/help/layout" },
+        { text: "E-Mail-Programme", link: "/de/help/email-apps" },
+        { text: "Spamfilter", link: "/de/help/spam-filters" },
+        { text: "Sprachen", link: "/de/help/languages" },
+      ],
+    },
+  ],
   "/de/": [
     {
       text: "Einstieg",

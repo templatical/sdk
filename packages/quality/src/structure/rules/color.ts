@@ -132,14 +132,10 @@ function colourHits(
   });
 }
 
-const reference =
-  "https://docs.templatical.com/quality/structure/rule-catalog#colours";
-
 export const colorInvalid: Rule = {
   meta: {
     id: "structure.color-invalid",
     severity: "warning",
-    reference,
   } satisfies RuleMeta,
   template: (content) => colourHits(content, "invalid"),
 };
@@ -148,7 +144,6 @@ export const colorNonCanonical: Rule = {
   meta: {
     id: "structure.color-non-canonical",
     severity: "info",
-    reference,
   } satisfies RuleMeta,
   template: (content) => colourHits(content, "non-canonical"),
 };
@@ -157,7 +152,6 @@ export const colorAlpha: Rule = {
   meta: {
     id: "structure.color-alpha",
     severity: "info",
-    reference,
   } satisfies RuleMeta,
   template: (content) => colourHits(content, "alpha"),
 };
