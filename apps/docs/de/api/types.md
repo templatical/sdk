@@ -55,11 +55,11 @@ Ein Schriftfeld enthält einen CSS-Wert für `font-family`. Diese Funktionen (ab
 
 | Funktion | Rückgabe |
 |---|---|
-| `parseFontFamilies(value: unknown): FontFamily[]` | Die Familien in ihrer Reihenfolge, oder `[]`, wenn der Wert keine Schrift setzt oder ein Browser die Liste ablehnen würde |
+| `parseFontFamilies(value: unknown): FontFamily[]` | Die Familien in ihrer Reihenfolge, oder `[]`, wenn der Wert keine Schrift setzt: Er ist leer oder ein CSS-weites Schlüsselwort, oder die Liste enthält einen leeren Eintrag, ein CSS-weites Schlüsselwort oder ein nicht geschlossenes Anführungszeichen |
 | `formatFontFamilies(families: readonly FontFamily[]): string` | Der `font-family`-Wert, Familien mit Anführungszeichen in einfachen |
 | `isGenericFontFamily(family: FontFamily): boolean` | `true` für ein generisches Schlüsselwort ohne Anführungszeichen wie `sans-serif` oder `system-ui` |
 
-`FontFamily` ist `{ name: string; quoted: boolean }`. Anführungszeichen sind bei generischen Schlüsselwörtern wichtig: `serif` ohne Anführungszeichen ist die generische Familie, `'serif'` benennt eine Schrift.
+`FontFamily` ist `{ name: string; quoted: boolean }`. Anführungszeichen sind bei generischen Schlüsselwörtern wichtig: `serif` ohne Anführungszeichen ist die generische Familie, `'serif'` benennt eine Schrift. Der Parser ist kein Validator: Einen Namen ohne Anführungszeichen, der kein gültiges CSS ist, etwa `123`, gibt er trotzdem zurück. Backslash-Escapes löst er nur in Namen mit Anführungszeichen auf.
 
 ```ts
 import {

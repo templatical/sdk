@@ -55,11 +55,11 @@ A font field holds a CSS `font-family` value. These functions (since 1.1) read a
 
 | Function | Returns |
 |---|---|
-| `parseFontFamilies(value: unknown): FontFamily[]` | The families in order, or `[]` when the value sets no font or a browser would reject the list |
+| `parseFontFamilies(value: unknown): FontFamily[]` | The families in order, or `[]` when the value sets no font: it is blank or a CSS-wide keyword, or the list has an empty entry, a CSS-wide keyword or an unterminated quote |
 | `formatFontFamilies(families: readonly FontFamily[]): string` | The `font-family` value, quoted families in single quotes |
 | `isGenericFontFamily(family: FontFamily): boolean` | `true` for an unquoted generic keyword such as `sans-serif` or `system-ui` |
 
-`FontFamily` is `{ name: string; quoted: boolean }`. Quoting matters for generic keywords: unquoted `serif` is the generic family, quoted `'serif'` names a font.
+`FontFamily` is `{ name: string; quoted: boolean }`. Quoting matters for generic keywords: unquoted `serif` is the generic family, quoted `'serif'` names a font. The parser is no validator: it still returns an unquoted name that isn't valid CSS, such as `123`. It resolves backslash escapes in quoted names only.
 
 ```ts
 import {
