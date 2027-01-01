@@ -16,7 +16,7 @@ Almost all of these issues are about **HTML code** that someone added to the ema
 - **You didn't write the code?** Send the text of the issue and the link to its explanation to the person who did.
 - **You don't need the code?** Rebuild that part with normal blocks and delete the HTML block.
 
-Each issue names the email apps that have the problem. If none of your readers uses them, you can leave it.
+Most of these issues name the email apps that have the problem. If none of your readers uses them, you can leave the issue.
 
 ## Layout code
 

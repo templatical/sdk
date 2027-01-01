@@ -59,7 +59,7 @@ Einige Probleme lassen sich im Editor nicht beheben. Sie sind entstanden, als di
 
 **Was es bedeutet.** Der Abschnitt hat eigene Spaltenbreiten, die sich nicht verwenden lassen: Es sind zu viele oder zu wenige, oder eine davon ist keine gültige Zahl. Die E-Mail nutzt stattdessen die normalen Breiten.
 
-**So beheben Sie es.** Geben Sie unter **Spaltenbreiten** eine neue Breite ein. Der Editor setzt dann alle Breiten des Abschnitts. Um zu den normalen Breiten zurückzukehren, wählen Sie eine andere Zahl von **Spalten** und danach die gewünschte.
+**So beheben Sie es.** Geben Sie unter **Spaltenbreiten** eine neue Breite ein. Der Editor setzt dann alle Breiten des Abschnitts. Um zu den normalen Breiten zurückzukehren, wählen Sie eine andere Zahl von **Spalten** und danach die gewünschte. Auch hier wandert bei weniger Spalten der Inhalt der entfernten in die letzte Spalte.
 
 ## Hintergründe und Hero-Abschnitte
 

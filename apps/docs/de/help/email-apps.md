@@ -16,7 +16,7 @@ Fast alle diese Probleme betreffen **HTML-Code**, den jemand in die E-Mail einge
 - **Sie haben den Code nicht geschrieben?** Schicken Sie den Text des Problems und den Link zur Erklärung an die Person, die ihn geschrieben hat.
 - **Sie brauchen den Code nicht?** Bauen Sie diesen Teil mit normalen Blöcken nach und löschen Sie den HTML-Block.
 
-Jedes Problem nennt die betroffenen E-Mail-Programme. Nutzt sie niemand, der Ihre E-Mails bekommt, können Sie es so lassen.
+Die meisten dieser Probleme nennen die betroffenen E-Mail-Programme. Nutzt sie niemand, der Ihre E-Mails bekommt, können Sie das Problem so lassen.
 
 ## Code für die Anordnung
 

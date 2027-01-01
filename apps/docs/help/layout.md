@@ -59,7 +59,7 @@ A few of them can't be fixed in the editor. They point to a problem in how the e
 
 **What it means.** The section has its own column widths, but they can't be used: there are too many or too few of them, or one isn't a valid number. The email uses the standard widths instead.
 
-**How to fix it.** Enter a new width under **Column widths**. The editor then sets all widths of the section. To go back to the standard widths, choose a different number of **Columns**, then the number you want.
+**How to fix it.** Enter a new width under **Column widths**. The editor then sets all widths of the section. To go back to the standard widths, choose a different number of **Columns**, then the number you want. Here too, choosing fewer columns moves the content of the removed ones into the last column.
 
 ## Backgrounds and hero sections
 
