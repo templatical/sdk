@@ -58,7 +58,7 @@ describe("link.unsupported-protocol", () => {
           'URL uses the "x" protocol, which most email clients do not support.',
         suggestion: "Use http, https, mailto, tel, or sms.",
         reference:
-          "https://docs.templatical.com/quality/links/rule-catalog#unsupported-protocols",
+          "https://docs.templatical.com/help/links#link-unsupported-protocol",
         fix: undefined,
       },
     ]);
@@ -82,7 +82,7 @@ describe("link.unsupported-protocol", () => {
           'URL uses the "myapp" protocol, which most email clients do not support.',
         suggestion: "Use http, https, mailto, tel, or sms.",
         reference:
-          "https://docs.templatical.com/quality/links/rule-catalog#unsupported-protocols",
+          "https://docs.templatical.com/help/links#link-unsupported-protocol",
         fix: undefined,
       },
     ]);

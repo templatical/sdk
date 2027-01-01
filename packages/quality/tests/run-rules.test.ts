@@ -12,7 +12,6 @@ describe("runRules message variants", () => {
     meta: {
       id: "test.variant",
       severity: "warning",
-      reference: "https://docs.templatical.com/quality/structure/rule-catalog#tree-integrity",
       messageVariants: ["a", "b"],
     },
     block: (block) =>
@@ -37,7 +36,6 @@ describe("runRules message variants", () => {
       ruleId: "test.variant",
       message: "message for test.variant.b",
       suggestion: "Fix the variant.",
-      reference: "https://docs.templatical.com/quality/structure/rule-catalog#tree-integrity",
     });
   });
 });

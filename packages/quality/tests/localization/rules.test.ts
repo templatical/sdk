@@ -116,7 +116,7 @@ describe("localization rules", () => {
         severity: "warning",
         message: "The field alt has no translation.",
         reference:
-          "https://docs.templatical.com/guide/localized-templates#missing-values",
+          "https://docs.templatical.com/help/languages#localization-untranslated",
       },
       {
         blockId: null,
@@ -125,7 +125,7 @@ describe("localization rules", () => {
         severity: "warning",
         message: "The field preheaderText has no translation.",
         reference:
-          "https://docs.templatical.com/guide/localized-templates#missing-values",
+          "https://docs.templatical.com/help/languages#localization-untranslated",
       },
     ]);
     expect(

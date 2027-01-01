@@ -3,8 +3,6 @@ import type { Rule, RuleMeta } from "../../types";
 
 export const meta: RuleMeta = {
   id: "structure.mobile-override-ignored",
-  reference:
-    "https://docs.templatical.com/quality/structure/rule-catalog#mobile-overrides",
   severity: "warning",
   messageVariants: ["type", "value", "hero"],
 };

@@ -47,7 +47,7 @@ describe(id, () => {
           "This email has images but only 199 characters of text (under 200). Some spam filters score image-heavy emails with little text, and readers who block images see almost nothing.",
         suggestion: "Add text that carries the message.",
         reference:
-          "https://svn.apache.org/repos/asf/spamassassin/branches/b2_6_0/rules/20_html_tests.cf",
+          "https://docs.templatical.com/help/spam-filters#deliverability-low-text",
         fix: undefined,
       },
     ]);

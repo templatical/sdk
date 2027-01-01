@@ -4,7 +4,6 @@ import { normalizedHost, parseHttpUrl } from "../same-site";
 
 export const meta: RuleMeta = {
   id: "deliverability.url-shortener",
-  reference: "https://docs.rspamd.com/modules/phishing/",
   severity: "warning",
 };
 

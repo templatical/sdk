@@ -74,7 +74,7 @@ describe("compatibility rules", () => {
       "Lay the content out with a section and columns, or with a table.",
     );
     expect(issue.reference).toBe(
-      "https://www.caniemail.com/features/css-display-flex/",
+      "https://docs.templatical.com/help/email-apps#compat-css-display-flex",
     );
     expect(
       issue.clients?.find((client) => client.id === "outlook.windows")?.support,
@@ -117,7 +117,7 @@ describe("compatibility rules", () => {
     ]);
     expect(issues.map((i) => i.clients)).toEqual([undefined, undefined]);
     expect(issues[0].reference).toBe(
-      "https://docs.templatical.com/quality/compatibility/rule-catalog#compat-html-script",
+      "https://docs.templatical.com/help/email-apps#compat-html-script",
     );
   });
 

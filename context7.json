@@ -11,7 +11,8 @@
     "apps/docs/tests",
     "apps/docs/scripts",
     "apps/docs/.vitepress",
-    "apps/docs/changelog"
+    "apps/docs/changelog",
+    "apps/docs/help"
   ],
   "excludeFiles": ["changelog.md"],
   "rules": [

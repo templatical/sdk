@@ -4,8 +4,6 @@ import { DANGEROUS_SCRIPT_SCHEMES, extractUrlScheme } from "@templatical/types";
 
 export const meta: RuleMeta = {
   id: "link.javascript-protocol",
-  reference:
-    "https://docs.templatical.com/quality/links/rule-catalog#dangerous-protocols",
   severity: "error",
 };
 

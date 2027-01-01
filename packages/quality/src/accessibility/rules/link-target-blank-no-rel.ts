@@ -12,8 +12,6 @@ import {
 
 export const meta: RuleMeta = {
   id: "a11y.link-target-blank-no-rel",
-  reference:
-    "https://docs.templatical.com/quality/accessibility/rule-catalog#links",
   severity: "warning",
 };
 

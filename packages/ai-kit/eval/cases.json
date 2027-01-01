@@ -231,7 +231,7 @@
     "ruleId": "deliverability.link-text-domain-mismatch",
     "message": "The link text shows other.example, but the link goes to acme.example. Spam filters flag links like this as phishing.",
     "suggestion": "Make the text match the destination, or use words instead of an address.",
-    "reference": "https://docs.rspamd.com/modules/phishing/",
+    "reference": "https://docs.templatical.com/help/spam-filters#deliverability-link-text-domain-mismatch",
     "blockId": "domain-link"
   },
   "checks": [
@@ -265,7 +265,7 @@
     "ruleId": "deliverability.low-text",
     "message": "This email has images but only 75 characters of text (under 200). Some spam filters score image-heavy emails with little text, and readers who block images see almost nothing.",
     "suggestion": "Add text that carries the message.",
-    "reference": "https://svn.apache.org/repos/asf/spamassassin/branches/b2_6_0/rules/20_html_tests.cf",
+    "reference": "https://docs.templatical.com/help/spam-filters#deliverability-low-text",
     "blockId": null
   },
   "checks": [

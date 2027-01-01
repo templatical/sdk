@@ -11,23 +11,20 @@ import type {
 import { DEFAULT_COMPATIBILITY_THRESHOLDS } from "../types";
 import { walkBlocks } from "../walk";
 import { resolveCompatibilityOptions } from "../run-rules";
-import { CANIEMAIL_DATA } from "./data/caniemail.generated";
 import slugs from "./slugs.json";
 import { detect } from "./detect";
 import { scanBlock, scanHtml, type Scan } from "./scan";
 import { formatClientGroups, supportFor } from "./support";
 import { formatIssueMessage } from "../format-issue";
+import { helpUrl } from "../help-url";
 
 export { SUPPORTED_COMPATIBILITY_MESSAGE_LOCALES } from "./messages";
 
-const catalog =
-  "https://docs.templatical.com/quality/compatibility/rule-catalog";
 const handRules = ["html-script", "html-iframe"] as const;
 const dataRules: Rule[] = slugs.map((slug) => ({
   meta: {
     id: `compat.${slug}`,
     severity: "warning",
-    reference: CANIEMAIL_DATA[slug as keyof typeof CANIEMAIL_DATA].url,
   },
 }));
 
@@ -37,14 +34,12 @@ export const COMPATIBILITY_RULES: Rule[] = [
     meta: {
       id: `compat.${slug}`,
       severity: "warning",
-      reference: `${catalog}#compat-${slug}`,
     },
   })),
   {
     meta: {
       id: "compat.gmail-clipping",
       severity: "warning",
-      reference: `${catalog}#compat-gmail-clipping`,
     },
     compiledHtml(html, opts) {
       const bytes = new TextEncoder().encode(html).byteLength;
@@ -125,7 +120,7 @@ function lintScan(
       category: "compat",
       severity,
       ...formatted,
-      reference: rule.meta.reference,
+      reference: helpUrl(id, resolved.locale),
       ...(clients ? { clients } : {}),
       excerpt: finding.excerpt,
     });
@@ -195,7 +190,7 @@ export function lintCompiledHtml(
     category: "compat",
     severity: severity as Exclude<Severity, "off">,
     ...formatIssueMessage(rule.meta.id, hit.params, opts.locale),
-    reference: rule.meta.reference,
+    reference: helpUrl(rule.meta.id, opts.locale),
   }));
 }
 

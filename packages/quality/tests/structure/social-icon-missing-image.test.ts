@@ -63,7 +63,7 @@ describe(RULE, () => {
       severity: "error",
       suggestion: "Add an image URL, or choose a platform or remove the icon.",
       reference:
-        "https://docs.templatical.com/quality/structure/rule-catalog#social-icons",
+        "https://docs.templatical.com/help/layout#structure-social-icon-missing-image",
     });
   });
 

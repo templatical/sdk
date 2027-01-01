@@ -120,3 +120,11 @@
     outline: 2px solid var(--vp-c-brand-1);
     outline-offset: 2px;
 }
+
+/* The help pages are for people who write emails: no developer navigation or
+   search, only the language and theme switches. */
+.help-page .VPNavBarMenu,
+.help-page .VPNavScreenMenu,
+.help-page .VPNavBarSearch {
+    display: none;
+}
