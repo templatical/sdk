@@ -439,6 +439,38 @@ describe("collaboration: a template migrated on load", () => {
     client.scope.stop();
   });
 
+  it("ignores a same-id load that answers with an older revision at the old shape", async () => {
+    const server = v0Server();
+    const stale = server.template();
+    let answer: ((template: typeof stale) => void) | null = null;
+    const load = vi.fn(async () => server.template());
+    const client = await openClient(server, "ada", {
+      templates: { ...server.templatesProvider(), load },
+    });
+    await settle();
+    expect(client.collaboration.revision.value).toBe(1);
+
+    load.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    const loading = client.editor.load(server.templateId);
+    server.pushAs(
+      { type: "user", id: "bob", name: "Bob", sessionId: "s-bob" },
+      [{ op: "deleteBlock", blockId: "d1" }],
+    );
+    server.deliverAll();
+    answer!(stale);
+    await loading;
+    await settle();
+
+    const { content } = client.editor;
+    expect(content.value.schemaVersion).toBe(1);
+    expect(content.value.blocks.map((b) => b.id)).toEqual(["t1", "s1"]);
+    expect(content.value).toEqual(server.content);
+    expect(client.editor.takeMigratedTemplate(server.templateId)).toBe(false);
+    client.scope.stop();
+  });
+
   it("puts the migrated content on a canvas that holds the old shape", async () => {
     const server = v0Server();
     const scope = effectScope();
