@@ -507,6 +507,20 @@ export interface ChromeOptions {
 }
 
 // @public (undocumented)
+export interface ClientSupport {
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    name: string;
+    // (undocumented)
+    notes: string[];
+    // (undocumented)
+    support: "unsupported" | "partial";
+    // (undocumented)
+    testedAt: string;
+}
+
+// @public (undocumented)
 export interface CollaborationActor {
     client?: string;
     id: string | null;
@@ -1010,7 +1024,9 @@ export interface DividerBlock extends BaseBlock {
 }
 
 // @public
-export type EditorLintOptions = Omit<LintOptions, "messageLocale" | "contentLocale" | "customBlocks" | "mergeTagSyntax" | "disabled">;
+export type EditorLintOptions = Omit<LintOptions, "messageLocale" | "contentLocale" | "customBlocks" | "mergeTagSyntax" | "disabled"> & {
+    references?: false | ((issue: LintIssue) => string | null);
+};
 
 // @public
 export interface EditorUser {
@@ -1107,6 +1123,32 @@ export interface LinkLintOptions {
 }
 
 // @public (undocumented)
+export type LintCategory = RuleId extends `${infer Category}.${string}` ? Category : never;
+
+// @public (undocumented)
+export interface LintIssue {
+    blockId: string | null;
+    // (undocumented)
+    category: LintCategory;
+    // (undocumented)
+    clients?: ClientSupport[];
+    // (undocumented)
+    excerpt?: string;
+    // (undocumented)
+    fix?: LintPatch;
+    // (undocumented)
+    message: string;
+    // (undocumented)
+    reference: string;
+    // (undocumented)
+    ruleId: string;
+    // (undocumented)
+    severity: Exclude<Severity, "off">;
+    // (undocumented)
+    suggestion: string;
+}
+
+// @public (undocumented)
 export interface LintOptions {
     a11y?: false | A11yLintOptions;
     compat?: false | CompatLintOptions;
@@ -1120,6 +1162,27 @@ export interface LintOptions {
     messageLocale?: string;
     rules?: RuleOverrides;
     structure?: false | StructureLintOptions;
+}
+
+// @public (undocumented)
+export interface LintPatch {
+    // (undocumented)
+    apply: (ctx: LintPatchContext) => void;
+    // (undocumented)
+    description: string;
+    fieldPath?: string;
+    removesBlock?: boolean;
+}
+
+// @public (undocumented)
+export interface LintPatchContext {
+    // (undocumented)
+    deleteBlock: (blockId: string) => void;
+    getBlock: (blockId: string) => Block | undefined;
+    // (undocumented)
+    updateBlock: (blockId: string, patch: Partial<Block>) => void;
+    // (undocumented)
+    updateSettings: (patch: Partial<TemplateSettings>) => void;
 }
 
 // @public (undocumented)

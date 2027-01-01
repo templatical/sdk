@@ -767,9 +767,26 @@ export type EditorLintOptions = Omit<
   | "customBlocks"
   | "mergeTagSyntax"
   | "disabled"
->;
+> & {
+  /**
+   * The "Learn more" link of each issue in the Issues panel. Unset, it
+   * opens the issue's own `reference`.
+   *
+   * - `false` hides the link on every issue.
+   * - A function returns the URL for one issue; `null` or `""` hides that
+   *   issue's link. One that throws hides it too and reports to `onError`.
+   */
+  references?:
+    | false
+    | ((issue: import("@templatical/quality").LintIssue) => string | null);
+};
 export type {
   RuleId,
+  LintCategory,
+  LintIssue,
+  LintPatch,
+  LintPatchContext,
+  ClientSupport,
   LintOptions,
   A11yLintOptions,
   StructureLintOptions,

@@ -135,6 +135,8 @@ These moved to `@templatical/types/internal`, which serves Templatical's own pac
 
 These are removed from `@templatical/types` with no public replacement: `BACKGROUND_SIZES`, `COUNTDOWN_ALT_LOCALES`, `ExportResult`, `FontFamily`, `HERO_VERTICAL_ALIGNS`, `HeroCandidate`, `HeroNotAppliedReason`, `MobileOverrideIgnoredReason`, `RTL_LANGUAGE_PRIMARY_SUBTAGS`, `ResolvedBackgroundImage`, `ResolvedHero`, `ResolvedMobileOverrides`, `SOCIAL_ICON_TONE_COLORS`, `SyntaxMatch`, `isRtlLanguageTag`, `normalizeFontStack`, `scanMergeTagSpans`. Keep your own copy if you relied on one.
 
+Since 1.1, `FontFamily`, `formatFontFamilies`, `isGenericFontFamily` and `parseFontFamilies` are exported from `@templatical/types` again, together with [`parseColor`](/api/types#colours) and [`migrateBlocks`](/backend/saved-blocks#migrate-stored-entries).
+
 `@templatical/renderer` removes `DEFAULT_TEXT_FONT_SIZE` with no replacement, and `RenderContext` is type-only: you receive a context in a `blockRenderers` callback.
 
 ### Constants typed `string`
