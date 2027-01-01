@@ -306,6 +306,12 @@
       "prompt": "We white-label the Templatical editor. The Issues panel's \"Learn more\" links open docs.templatical.com. Point them at our own help center where we have a page, and hide the rest.",
       "expected_output": "Routes through integrate.md's Host capability map to quality/options#learn-more-links. Uses init({ lint: { references: (issue) => ... } }) with a synchronous lookup by issue.ruleId that returns the host's URL, or null to hide that issue's link. Mentions references: false as the way to hide every link. Needs @templatical/editor 1.1 or newer and checks the installed version. Does not hide the links with CSS through the shadow root and does not wrap the linter.",
       "files": []
+    },
+    {
+      "id": 52,
+      "prompt": "After updating the Templatical editor, two undo/redo arrows showed up in its header. Our app has its own toolbar, so remove them, but Ctrl+Z must keep working.",
+      "expected_output": "Routes through integrate.md's Host capability map to api/editor#header-actions. Uses init({ header: { historyButtons: false } }), merged with any header options the app already passes. Says the keyboard shortcuts keep working, including Ctrl+Y for redo. Needs @templatical/editor 1.1 or newer and checks the installed version. Does not hide the buttons with CSS through the shadow root, does not pin the old version, and does not claim the editor instance has undo() or redo() methods for the app's own toolbar.",
+      "files": []
     }
   ]
 }

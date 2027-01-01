@@ -6,7 +6,6 @@ import {
 import type {
   UseAutoSaveReturn,
   UseConditionPreviewReturn,
-  UseHistoryReturn,
 } from "@templatical/core";
 import type {
   BlockLockHolder,
@@ -17,6 +16,7 @@ import type {
 import { safeClone } from "@templatical/types";
 import type { UseEditorReturn } from "@templatical/core";
 import type { EditorCapabilities } from "../types/editor-capabilities";
+import type { PausableHistory } from "../utils/pausableHistory";
 
 /** Minimal slice of the editor this feature needs. */
 interface VersionHistoryEditor {
@@ -66,7 +66,8 @@ export interface UseVersionHistoryFeatureOptions {
    * because there is then nowhere to put them.
    */
   saveBeforeRestore?: SaveBeforeRestore | null;
-  history: UseHistoryReturn;
+  /** Paused for the duration of a preview, like autosave. */
+  history: Pick<PausableHistory, "clear" | "pause" | "resume">;
   conditionPreview: UseConditionPreviewReturn;
   /** Paused for the duration of a preview, so previewed content is never saved. */
   autoSave: UseAutoSaveReturn | null;
@@ -240,6 +241,7 @@ export function useVersionHistoryFeature(
     contentBeforePreview.value = safeClone(editor.content.value);
 
     autoSave?.pause();
+    history.pause();
     collaboration?.suspend();
     previewingVersion.value = version;
     editor.setContent(content, { markDirty: false });
@@ -342,6 +344,7 @@ export function useVersionHistoryFeature(
         contentBeforePreview.value = null;
         isConfirmingRestore.value = false;
         autoSave?.resume();
+        history.resume();
         collaboration?.resume();
       }
     }
@@ -363,6 +366,7 @@ export function useVersionHistoryFeature(
     isConfirmingRestore.value = false;
 
     autoSave?.resume();
+    history.resume();
     collaboration?.resume();
   }
 

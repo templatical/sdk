@@ -48,7 +48,7 @@ function setup(restore?: VersionHistoryProvider["restore"]) {
       editor.content.value = next;
     }),
   };
-  const history = { clear: vi.fn() };
+  const history = { clear: vi.fn(), pause: vi.fn(), resume: vi.fn() };
   const conditionPreview = { reset: vi.fn() };
   const autoSave = { pause: vi.fn(), resume: vi.fn() };
   let finishCatchUp!: () => void;

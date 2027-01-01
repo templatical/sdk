@@ -1,11 +1,12 @@
 import { fileURLToPath } from "node:url";
 import { test, expect } from "../fixtures/editor.fixture";
+import { expectReachable } from "../helpers/reachable";
 
 const harness = fileURLToPath(
   new URL("../helpers/localization-header.ts", import.meta.url),
 );
 
-for (const editorWidth of [530, 768]) {
+for (const editorWidth of [530, 600, 768]) {
   test(`all header controls remain clickable in a ${editorWidth}px editor in both language views`, async ({
     page,
     scenePage,
@@ -23,6 +24,10 @@ for (const editorWidth of [530, 768]) {
     const host = page.getByTestId("language-header-harness");
     const header = host.locator("header");
     await expect(header).toHaveAttribute("data-compact", "true");
+    // 530px has no room for them beside every other control.
+    await expect(header.getByTestId("history-undo")).toBeVisible({
+      visible: editorWidth >= 600,
+    });
     for (const language of ["en", "zh-Hant-HK"]) {
       if (language !== "en") {
         await host.getByTestId("language-menu").click();
@@ -31,7 +36,7 @@ for (const editorWidth of [530, 768]) {
       const controls = header.locator("button:visible:enabled");
       expect(await controls.count()).toBeGreaterThan(8);
       for (const control of await controls.all()) {
-        await control.click({ trial: true });
+        await expectReachable(control);
         await control.focus();
       }
       expect(
@@ -97,7 +102,7 @@ test("the 768px Languages scene keeps its code label clear of Docs and its edito
     for (const control of await root
       .locator("header button:visible:enabled")
       .all()) {
-      await control.click({ trial: true });
+      await expectReachable(control);
       await control.focus();
     }
     expect(
@@ -306,7 +311,7 @@ test("a header with fewer features keeps full labels below the former 1024px bre
   await expect(host.locator(".tpl-language-name")).toBeVisible();
   await expect(host.locator(".tpl-language-tag")).toBeHidden();
   for (const control of await header.locator("button:visible:enabled").all()) {
-    await control.click({ trial: true });
+    await expectReachable(control);
   }
   const englishRequired = Number(await header.getAttribute("data-full-width"));
   expect(englishRequired).toBeLessThanOrEqual(800);

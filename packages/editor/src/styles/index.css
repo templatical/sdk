@@ -1293,6 +1293,9 @@
 .tpl-header[data-compact="true"] .tpl-header-center {
     gap: 4px;
 }
+.tpl-header[data-compact="true"] .tpl-history-button {
+    padding: 6px;
+}
 /* Sized by the name itself (capped by its own 260px and the 100% rule
    above); it gives way only when the header has no room left. */
 .tpl-header[data-compact="true"] .tpl-header-identity {
