@@ -161,6 +161,10 @@ import { localizedContentDefaults } from "../i18n/contentDefaults";
 import { collectColorFieldIssues } from "../utils/collectColorFieldIssues";
 import { logger } from "../utils/logger";
 import { handleEditorKeydown } from "../utils/keyboardShortcuts";
+import {
+  pausableHistory,
+  type PausableHistory,
+} from "../utils/pausableHistory";
 
 // Built-in block components
 import { defineAsyncComponent } from "vue";
@@ -327,7 +331,7 @@ export interface UseEditorCoreReturn {
   editorRoot: Document | ShadowRoot;
   t: Translations;
   format: UseI18nReturn["format"];
-  history: UseHistoryReturn;
+  history: PausableHistory;
   blockActions: UseBlockActionsReturn;
   conditionPreview: UseConditionPreviewReturn;
   autoSave: UseAutoSaveReturn | null;
@@ -456,16 +460,17 @@ export function useEditorCore(
   // --- History ---
   // Snapshots unless collaboration supplies its own. Its `record` does
   // nothing, so the interceptor that calls it is left out with it.
-  const history =
+  const history = pausableHistory(
     options.history ??
-    useHistory({
-      content: editor.content,
-      setContent: (
-        content: TemplateContent,
-        options?: { markDirty?: boolean },
-      ) => editor.setContent(content, options),
-      markDirty: () => editor.markDirty(),
-    });
+      useHistory({
+        content: editor.content,
+        setContent: (
+          content: TemplateContent,
+          options?: { markDirty?: boolean },
+        ) => editor.setContent(content, options),
+        markDirty: () => editor.markDirty(),
+      }),
+  );
   if (options.history) {
     if (editor.contentReplaced)
       watch(editor.contentReplaced, () => history.clear(), { flush: "sync" });

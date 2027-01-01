@@ -219,6 +219,8 @@ export const SELECTORS = {
   viewportMobile: '[role="radio"][aria-label="Mobile"]',
   darkModeToggle: ".tpl-dark-mode-toggle",
   previewToggle: ".tpl-preview-toggle",
+  historyUndo: '[data-testid="history-undo"]',
+  historyRedo: '[data-testid="history-redo"]',
   // The header itself. Its centre track must hold a constant width, so nothing
   // conditional may render there — see `header-layout-stability.spec.ts`.
   editorHeader: ".tpl-header",

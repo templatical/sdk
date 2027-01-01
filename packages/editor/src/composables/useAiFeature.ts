@@ -50,6 +50,7 @@ import {
   type AiImageSnapshot,
 } from "../utils/aiImageContext";
 import { DEFAULT_ALT_MAX_LENGTH } from "../utils/aiFixableRules";
+import type { PausableHistory } from "../utils/pausableHistory";
 import type { EditorCapabilities } from "../types/editor-capabilities";
 import {
   AGENT_HIGHLIGHT_MS,
@@ -124,7 +125,8 @@ export interface UseAiFeatureOptions {
   editor: AiFeatureEditor;
   collaboration: Pick<UseCollaborationFeatureReturn, "core" | "outline"> | null;
   /** The snapshot history; read at call time (core is built after this). */
-  history: () => Pick<UseHistoryReturn, "record">;
+  history: () => Pick<UseHistoryReturn, "record"> &
+    Partial<Pick<PausableHistory, "isPaused">>;
   /** Reload after a server-applied turn; check the guard before committing. */
   reload:
     | ((templateId: string, shouldApply?: () => boolean) => Promise<unknown>)
@@ -667,8 +669,11 @@ export function useAiFeature(options: UseAiFeatureOptions): UseAiFeatureReturn {
       throw error;
     }
     if (scope.lastRecordedTurn !== turn) {
-      options.history().record();
-      scope.lastRecordedTurn = turn;
+      const history = options.history();
+      history.record();
+      // A paused history wrote nothing, so the turn's next batch still needs
+      // its step once the version preview closes.
+      if (!history.isPaused?.value) scope.lastRecordedTurn = turn;
     }
     applyingAi = true;
     try {

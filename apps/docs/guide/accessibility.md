@@ -18,8 +18,11 @@ While a text field or TipTap surface is focused, undo/redo and Delete/Backspace 
 | `Mod+S` | Save, when a templates provider can save |
 | `Mod+Z` | Undo. TipTap handles this while editing text |
 | `Mod+Shift+Z` | Redo. Same text-editing exception |
+| `Ctrl+Y` | Redo, with the Control key on every platform. Same text-editing exception |
 | `Escape` | Deselect the current block |
 | `Delete` / `Backspace` | Remove the selected block. No-op while typing |
+
+The header's **Undo** and **Redo** buttons do the same and keep focus after the last step: an unavailable button is `aria-disabled`, not `disabled`. While a version from the version history is on the canvas, undo and redo do nothing; the steps are back when the preview closes.
 
 ### Palette
 
