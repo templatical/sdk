@@ -7,10 +7,12 @@ import { safeClone } from "@templatical/types";
 import {
   AGENT,
   BASE,
+  gate,
   gateSubmit,
   ids,
   openClient,
   settle,
+  text,
 } from "./helpers/collaboration-harness";
 import { FakeCollaborationServer } from "./helpers/fake-collaboration-server";
 
@@ -144,6 +146,62 @@ describe("collaboration history across a loaded or created document", () => {
     ]);
     expect(ids(server.content)).toEqual(["s1"]);
     expect(a.editor.content.value).toEqual(server.content);
+    a.scope.stop();
+  });
+
+  /** A backend that reads the template at once and answers on `open()`. */
+  function slowLoads() {
+    let held: ReturnType<typeof gate> | undefined;
+    const templates: TemplatesProvider = {
+      ...server.templatesProvider(),
+      load: async () => {
+        const read = server.template();
+        await held?.wait;
+        return read;
+      },
+    };
+    return { templates, hold: () => (held = gate()) };
+  }
+
+  it("keeps a remote batch that is newer than a same-id load's answer", async () => {
+    const { templates, hold } = slowLoads();
+    const a = await openClient(server, "Ada", { templates });
+    const answer = hold();
+    const loading = a.editor.load(server.templateId);
+    server.pushAs(AGENT, [
+      { op: "updateBlock", blockId: "t1", set: { content: "Remote" } },
+    ]);
+    server.deliver(a.collaboration.sessionId);
+    expect(a.collaboration.revision.value).toBe(1);
+
+    answer.open();
+    await loading;
+    await settle();
+    expect(a.collaboration.revision.value).toBe(1);
+    expect(text(a.editor.content.value)).toBe("Remote");
+    expect(a.editor.content.value).toEqual(server.content);
+    expect(server.submits).toBe(0);
+    a.scope.stop();
+  });
+
+  it("keeps the author's typing confirmed before an older same-id load answers", async () => {
+    const { templates, hold } = slowLoads();
+    const a = await openClient(server, "Ada", { templates });
+    const { release } = gateSubmit(a.provider);
+    a.editor.updateBlock("t1", { content: "Typed" });
+    const answer = hold();
+    const loading = a.editor.load(server.templateId);
+    release();
+    await settle();
+    expect(server.revision).toBe(1);
+
+    answer.open();
+    await loading;
+    await settle();
+    expect(a.collaboration.revision.value).toBe(1);
+    expect(text(a.editor.content.value)).toBe("Typed");
+    expect(a.editor.content.value).toEqual(server.content);
+    expect(server.submits).toBe(1);
     a.scope.stop();
   });
 

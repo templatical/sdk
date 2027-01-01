@@ -1792,8 +1792,15 @@ export function useCollaboration(
           replacementAtLastCommit = replacement.value;
           const template = target.state.template;
           if (active?.templateId === template?.id) {
-            if (replaced && active && template)
-              adoptConfirmed(active, template);
+            if (replaced && active && template) {
+              if ((template.revision ?? active.revision) < active.revision) {
+                // As in `reload`: batches arrived while the request was out,
+                // and adopting this answer would take them back. The load has
+                // put it on the canvas, so the session's view goes back there.
+                renderView(active.view);
+                storeMigration(active, false);
+              } else adoptConfirmed(active, template);
+            }
             return;
           }
           // A contentless create copies the current document and its valid steps.
