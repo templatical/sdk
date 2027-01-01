@@ -190,6 +190,12 @@ export interface UseEditorReturn {
   loadVersion: Readonly<Ref<number>>;
   /** Increments when load or create with content replaces the open document. */
   contentReplaced: Readonly<Ref<number>>;
+  /**
+   * True while `load()` or `create()` applies its provider's answer. While it
+   * only waits for the provider this is false: the template that is open stays
+   * editable, and edits still belong to it.
+   */
+  isReplacing: Readonly<Ref<boolean>>;
   content: Ref<TemplateContent>;
   selectedBlock: Ref<Block | null>;
   activeLocale: Ref<string | null>;
@@ -542,6 +548,9 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   const loadVersion = ref(0);
   const contentReplaced = ref(0);
+  // Collaboration sends what is still unsent as this turns true, so it has to
+  // turn true before anything an answer changes.
+  const isReplacing = ref(false);
   let loadingRequest = 0;
   /**
    * The newest `create()`/`load()` request whose answer reached the editor.
@@ -1067,18 +1076,23 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
         supplied !== undefined ||
         contentReplaced.value === replacementAtRequest;
       if (storedWhatIsOpen && claim(request)) {
-        state.template = created;
-        if (supplied !== undefined) {
-          // Only now, as in `load()`: until the provider answers, the previous
-          // template is still the open one, and a save, an autosave or a
-          // collaboration batch would write this content into it.
-          state.content = supplied;
-          contentReplaced.value++;
-          state.isDirty = false;
-        } else if (revision === revisionAtRequest) {
-          state.isDirty = false;
+        isReplacing.value = true;
+        try {
+          state.template = created;
+          if (supplied !== undefined) {
+            // Only now, as in `load()`: until the provider answers, the previous
+            // template is still the open one, and a save, an autosave or a
+            // collaboration batch would write this content into it.
+            state.content = supplied;
+            contentReplaced.value++;
+            state.isDirty = false;
+          } else if (revision === revisionAtRequest) {
+            state.isDirty = false;
+          }
+          loadVersion.value++;
+        } finally {
+          isReplacing.value = false;
         }
-        loadVersion.value++;
       }
     } catch (error) {
       options.onError?.(error as Error);
@@ -1125,11 +1139,16 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
         // Only a load that commits says whether the editor's content was migrated.
         if (loaded !== stored) migratedTemplateIds.add(stored.id);
         else migratedTemplateIds.delete(stored.id);
-        state.template = loaded;
-        state.content = content;
-        contentReplaced.value++;
-        state.isDirty = false;
-        loadVersion.value++;
+        isReplacing.value = true;
+        try {
+          state.template = loaded;
+          state.content = content;
+          contentReplaced.value++;
+          state.isDirty = false;
+          loadVersion.value++;
+        } finally {
+          isReplacing.value = false;
+        }
       }
     } catch (error) {
       options.onError?.(error as Error);
@@ -1210,6 +1229,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     state: readonly(state),
     loadVersion: readonly(loadVersion),
     contentReplaced: readonly(contentReplaced),
+    isReplacing: readonly(isReplacing),
     content,
     selectedBlock,
     activeLocale,

@@ -76,6 +76,7 @@ export type CollaborationApplyResult = {
 export interface CollaborationEditor {
     content: Ref<TemplateContent>;
     contentReplaced?: Readonly<Ref<number>>;
+    isReplacing?: Readonly<Ref<boolean>>;
     loadVersion?: Readonly<Ref<number>>;
     // (undocumented)
     markDirty: () => void;
@@ -482,6 +483,7 @@ export interface UseEditorReturn {
     hasTemplate: () => boolean;
     // (undocumented)
     isBlockLocked: (blockId: string) => boolean;
+    isReplacing: Readonly<Ref<boolean>>;
     // (undocumented)
     keepTranslations: (blockId: string, paths: string[]) => void;
     load: (templateId: string, shouldApply?: () => boolean) => Promise<Template>;

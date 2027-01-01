@@ -256,7 +256,7 @@ editor.isDirty(); // boolean
 ```
 
 - **`create(input?)`** persists the current content as a new template. Pass `content` to store that instead. It replaces the editor's content, discarding local edits, once the provider has created the template; if the provider rejects, the open template stays as it was.
-- **`load(id)`** fetches a template and makes it the editor's content, discarding local edits.
+- **`load(id)`** fetches a template and makes it the editor's content, discarding local edits. With [collaboration](/backend/collaboration#templates), content edits are sent to the open template instead.
 - **`save()`** persists the loaded template's name and content as one patch without collaboration; with it, waits for content batches and saves only the name.
 
 Overlapping `create()` and `load()` calls land in the order you made them. If an earlier call answers after a later call's answer has already been applied, its promise still resolves and `onCreated` / `onLoaded` still fire, since the template really was created or fetched, but the editor stays on the later call's template. A `create()` without `content` is passed over the same way when a load or a create with content has replaced the content it stored. So `onCreated` and `onLoaded` report what your provider did, not what is open.
