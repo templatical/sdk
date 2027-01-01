@@ -140,7 +140,7 @@ Most of these issues name the email apps that have the problem. If none of your 
 
 **Why it matters.** Some email apps don't show such pictures, and they make the email very large.
 
-**How to fix it.** Upload the picture and use that one, or enter its web address in **Image URL**.
+**How to fix it.** Replace it with an uploaded picture or its web address, in the setting the picture belongs to: **Image URL** on an image, **Custom Thumbnail** on a video, or the picture under **Background** on a section.
 
 **Read more:** [Which email apps support it, on Can I email](https://www.caniemail.com/features/image-base64/) (technical)
 
