@@ -62,11 +62,11 @@ To share a file, upload it somewhere first and link to its web address.
 
 ## Link to a test website {#link-localhost-or-staging}
 
-> *staging.example.com looks like a test website that your readers can't open.*
+> *staging.example.com looks like a test website that your readers may not be able to open.*
 
-**What it means.** The link leads to an internal or test version of a website.
+**What it means.** The address looks like an internal or test version of a website.
 
-**Why it matters.** It may open for you and your colleagues, but your readers see an error.
+**Why it matters.** It may open for you and your colleagues, but your readers may see an error.
 
 **How to fix it.** Open the page on your public website, copy its address and use that one. If you believe the address is public, ask your technical team: they can adjust the list this check uses.
 

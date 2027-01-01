@@ -62,11 +62,11 @@ Möchten Sie eine Datei teilen, laden Sie sie zuerst hoch und verlinken Sie ihre
 
 ## Link zu einer Testseite {#link-localhost-or-staging}
 
-> *staging.example.com sieht nach einer Testseite aus, die sich für die Leser nicht öffnen lässt.*
+> *staging.example.com sieht nach einer Testseite aus, die sich für die Leser vielleicht nicht öffnen lässt.*
 
-**Was es bedeutet.** Der Link führt zu einer internen Seite oder zur Testversion einer Website.
+**Was es bedeutet.** Die Adresse sieht nach einer internen Seite oder der Testversion einer Website aus.
 
-**Warum es wichtig ist.** Bei Ihnen im Team öffnet er sich vielleicht, alle anderen sehen einen Fehler.
+**Warum es wichtig ist.** Bei Ihnen im Team öffnet er sich vielleicht, alle anderen sehen womöglich einen Fehler.
 
 **So beheben Sie es.** Öffnen Sie die Seite auf Ihrer öffentlichen Website, kopieren Sie die Adresse und verwenden Sie diese. Ist die Adresse Ihrer Meinung nach öffentlich, fragen Sie Ihr technisches Team: Es kann die Liste für diese Prüfung anpassen.
 

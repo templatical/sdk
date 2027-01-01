@@ -22,7 +22,7 @@ const de: typeof en = {
   },
   "link.localhost-or-staging": {
     message:
-      "{host} sieht nach einer Testseite aus, die sich für die Leser nicht öffnen lässt.",
+      "{host} sieht nach einer Testseite aus, die sich für die Leser vielleicht nicht öffnen lässt.",
     suggestion: "Verwende die Adresse der öffentlichen Website.",
   },
   "link.relative-url": {

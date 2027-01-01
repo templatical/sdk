@@ -20,7 +20,8 @@ const pl: typeof en = {
     suggestion: "Zapisz go tak: tel:+4930123456",
   },
   "link.localhost-or-staging": {
-    message: "{host} wygląda na stronę testową, której odbiorcy nie otworzą.",
+    message:
+      "{host} wygląda na stronę testową, której odbiorcy mogą nie otworzyć.",
     suggestion: "Użyj adresu publicznej strony.",
   },
   "link.relative-url": {

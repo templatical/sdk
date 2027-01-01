@@ -20,7 +20,7 @@ const tr: typeof en = {
     suggestion: "Şöyle yazın: tel:+4930123456",
   },
   "link.localhost-or-staging": {
-    message: "{host}, okurlarınızın açamayacağı bir test sitesine benziyor.",
+    message: "{host} bir test sitesine benziyor; okurlarınız onu açamayabilir.",
     suggestion: "Herkese açık web sitesinin adresini kullanın.",
   },
   "link.relative-url": {

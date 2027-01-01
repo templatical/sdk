@@ -18,7 +18,8 @@ const en = {
     suggestion: "Write it like this: tel:+4930123456",
   },
   "link.localhost-or-staging": {
-    message: "{host} looks like a test website that your readers can't open.",
+    message:
+      "{host} looks like a test website that your readers may not be able to open.",
     suggestion: "Use the address of the public website.",
   },
   "link.relative-url": {

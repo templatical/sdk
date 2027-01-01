@@ -23,7 +23,7 @@ const ro: typeof en = {
     message:
       "Textul alternativ al acestei imagini cu link nu spune unde duce linkul.",
     suggestion:
-      "Spuneți ce se deschide, de exemplu „Vedeți ofertele de primăvară”.",
+      "Spuneți ce se deschide, de exemplu „Vezi ofertele de primăvară”.",
   },
   "a11y.heading-empty": {
     message: "Titlul este gol.",

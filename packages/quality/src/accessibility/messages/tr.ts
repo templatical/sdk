@@ -22,7 +22,7 @@ const tr: typeof en = {
   "a11y.img-linked-no-context": {
     message:
       "Bu bağlantılı görselin alternatif metni, bağlantının nereye gittiğini söylemiyor.",
-    suggestion: 'Neyin açılacağını yazın, ör. "Bahar indirimlerine bakın".',
+    suggestion: 'Neyin açılacağını yazın, ör. "Bahar indirimlerini gör".',
   },
   "a11y.heading-empty": {
     message: "Başlık boş.",

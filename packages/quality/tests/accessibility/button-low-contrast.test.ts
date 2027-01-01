@@ -68,6 +68,8 @@ describe("a11y.button-low-contrast", () => {
     // #bbbbbb on white ≈ 1.95:1 — fails even relaxed 3:1.
     const issues = lint("#bbbbbb", "#ffffff", 28);
     expect(issues).toHaveLength(1);
-    expect(issues[0].suggestion).toMatch(/at least 3\b/);
+    expect(issues[0].suggestion).toBe(
+      "Choose a darker or lighter color, for a contrast of at least 3.",
+    );
   });
 });

@@ -22,7 +22,7 @@ const ro: typeof en = {
   },
   "link.localhost-or-staging": {
     message:
-      "{host} pare un site de test pe care cititorii nu îl pot deschide.",
+      "{host} pare un site de test pe care cititorii s-ar putea să nu îl poată deschide.",
     suggestion: "Folosiți adresa site-ului public.",
   },
   "link.relative-url": {
