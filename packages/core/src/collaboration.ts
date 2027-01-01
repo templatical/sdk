@@ -558,7 +558,7 @@ export function useCollaboration(
     }
   }
 
-  /** Whether a load or create may be changing the canvas right now. */
+  /** Whether the canvas may hold content the user didn't edit right now. */
   function isReplacing(target: CollaborationEditor): boolean {
     return target.isReplacing?.value ?? target.state.isLoading;
   }
@@ -598,7 +598,14 @@ export function useCollaboration(
     capture(true);
   }
 
-  function commit(session: Session, proposed: Operation[]): void {
+  /**
+   * `recorded` is false for a change whose undo steps the session already has.
+   */
+  function commit(
+    session: Session,
+    proposed: Operation[],
+    recorded = true,
+  ): void {
     let ops = proposed;
     let next: TemplateContent;
     try {
@@ -645,10 +652,13 @@ export function useCollaboration(
         return;
       }
     }
-    const entry = guarded({ ops: invertOperations(session.view, ops) }, next);
-    pushCapped(session.undo, entry);
-    session.redo = [];
-    bumpHistory();
+    let entry: HistoryEntry | null = null;
+    if (recorded) {
+      entry = guarded({ ops: invertOperations(session.view, ops) }, next);
+      pushCapped(session.undo, entry);
+      session.redo = [];
+      bumpHistory();
+    }
     const base = session.view;
     session.view = next;
     enqueue(session, ops, "edit", entry, base);
@@ -1826,6 +1836,12 @@ export function useCollaboration(
               ? { undo: active.undo, redo: active.redo }
               : undefined;
           switchTo(template, history);
+          // The provider stored what was open when the create started. Edits
+          // made since came along on the canvas, and so did their undo steps.
+          if (history && target.isReplacing && active && !suspended) {
+            const ops = diffContent(active.view, target.content.value);
+            if (ops.length > 0) commit(active, ops, false);
+          }
         }),
       );
     }

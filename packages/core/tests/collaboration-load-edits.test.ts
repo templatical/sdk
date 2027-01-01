@@ -1,3 +1,4 @@
+import { toRaw } from "@vue/reactivity";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   CollaborationProvider,
@@ -23,6 +24,7 @@ import { FakeCollaborationServer } from "./helpers/fake-collaboration-server";
 describe("collaboration: edits made while a load is pending", () => {
   let server: FakeCollaborationServer;
   let other: FakeCollaborationServer;
+  let created: FakeCollaborationServer;
 
   beforeEach(() => {
     server = new FakeCollaborationServer(BASE);
@@ -40,10 +42,16 @@ describe("collaboration: edits made while a load is pending", () => {
     let held: ReturnType<typeof gate> | undefined;
     let failure: Error | undefined;
     const creating = gate();
-    const serverOf = (id: string) => (id === other.templateId ? other : server);
+    const serverOf = (id: string) =>
+      id === "created" ? created : id === other.templateId ? other : server;
     const own = server.provider("Ada");
     const second = other.provider("Ada");
-    const providerOf = (id: string) => (id === other.templateId ? second : own);
+    const providerOf = (id: string) =>
+      id === "created"
+        ? created.provider("Ada")
+        : id === other.templateId
+          ? second
+          : own;
     const provider: CollaborationProvider = {
       ...own,
       join: (id, ...rest) => providerOf(id).join(id, ...rest),
@@ -54,8 +62,13 @@ describe("collaboration: edits made while a load is pending", () => {
     const templates: TemplatesProvider = {
       ...server.templatesProvider(),
       create: async (input) => {
+        // Stored as sent, before anything typed while the request is out.
+        created = new FakeCollaborationServer(
+          structuredClone(toRaw(input.content)),
+          "created",
+        );
         await creating.wait;
-        return { id: "created", revision: 0, content: input.content };
+        return created.template();
       },
       load: async (id) => {
         const answer = serverOf(id).template();
@@ -295,6 +308,94 @@ describe("collaboration: edits made while a load is pending", () => {
     expect(a.editor.state.template?.id).toBe(server.templateId);
     a.scope.stop();
   });
+
+  it("keeps typing during a second load while a create whose content was replaced waits", async () => {
+    const a = await open();
+    const first = a.hold();
+    const firstLoading = a.editor.load(server.templateId);
+    const creating = a.editor.create();
+    first.open();
+    await firstLoading;
+    const second = a.hold();
+    const secondLoading = a.editor.load(server.templateId);
+    type(a, "Typed");
+    server.pushAs(AGENT, [{ op: "updateSettings", set: { width: 640 } }]);
+    server.deliver(a.collaboration.sessionId);
+    expect(text(a.editor.content.value)).toBe("Typed");
+    second.open();
+    await secondLoading;
+    await settle();
+
+    expect(text(a.editor.content.value)).toBe("Typed");
+    expect(text(server.content)).toBe("Typed");
+    a.finishCreate();
+    await creating;
+    a.scope.stop();
+  });
+
+  it("sends typing before a load overtakes a create that could still land", async () => {
+    const a = await open();
+    const creating = a.editor.create({ content: BASE });
+    const answer = a.hold();
+    const loading = a.editor.load(server.templateId);
+    type(a, "Typed");
+    server.pushAs(AGENT, [{ op: "updateSettings", set: { width: 640 } }]);
+    server.deliver(a.collaboration.sessionId);
+    expect(text(a.editor.content.value)).toBe("Typed");
+    answer.open();
+    await loading;
+    await settle();
+
+    expect(text(a.editor.content.value)).toBe("Typed");
+    expect(text(server.content)).toBe("Typed");
+    a.finishCreate();
+    await creating;
+    a.scope.stop();
+  });
+
+  it("sends typing to the open template before a create with content lands", async () => {
+    const a = await open();
+    const creating = a.editor.create({ content: other.content });
+    type(a, "Typed");
+    a.finishCreate();
+    await creating;
+    await settle();
+
+    expect(text(server.content)).toBe("Typed");
+    expect(a.editor.state.template?.id).toBe("created");
+    expect(a.editor.content.value).toEqual(other.content);
+    a.scope.stop();
+  });
+
+  it.each([
+    ["sent during the request", true],
+    ["still unsent when it answers", false],
+  ])(
+    "carries typing %s into a create without content as one undo step",
+    async (_label, sent) => {
+      const a = await open();
+      const creating = a.editor.create();
+      type(a, "Typed");
+      if (sent) a.collaboration.flush();
+      a.finishCreate();
+      await creating;
+      a.collaboration.flush();
+      await settle();
+
+      expect(text(server.content)).toBe("Typed");
+
+      expect(a.editor.state.template?.id).toBe("created");
+      expect(text(a.editor.content.value)).toBe("Typed");
+      expect(text(created.content)).toBe("Typed");
+      a.collaboration.undo();
+      expect(text(a.editor.content.value)).toBe("Hi");
+      expect(a.collaboration.canUndo.value).toBe(false);
+      a.collaboration.redo();
+      await settle();
+      expect(text(created.content)).toBe("Typed");
+      a.scope.stop();
+    },
+  );
 
   it("sends typing before an older load lands after a newer one failed", async () => {
     const a = await open();

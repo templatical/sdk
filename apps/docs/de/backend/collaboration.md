@@ -103,7 +103,7 @@ Netzwerkfehler, 5xx, 408 und 429 werden mit derselben `batchId` nach 1, 2, 5, 10
 
 Mit einem Collaboration-Provider muss `templates.load` neben dem Inhalt die `revision` des Templates liefern und kann seine nicht abgelaufenen `locks` liefern. `templates.save` erhält nur `{ name }`; der Inhalt ist schon auf Ihrem Backend. `create` funktioniert wie gewohnt und beginnt ein Template bei Revision 0.
 
-Änderungen am Inhalt, die während eines laufenden `templates.load` entstehen, werden an das noch geöffnete Template gesendet. Wird dasselbe Template erneut geladen, bleiben sie erhalten. Ein neuer Template-Name ist keine Operation: Er wird über `templates.save` gespeichert, und ein Ladevorgang ersetzt einen noch nicht gespeicherten Namen.
+Änderungen am Inhalt, die während eines laufenden `templates.load` oder `templates.create` entstehen, werden an das noch geöffnete Template gesendet. Wird dasselbe Template erneut geladen, bleiben sie erhalten; `create()` ohne `content` übernimmt sie zusätzlich in das neue Template. Ein neuer Template-Name ist keine Operation: Er wird über `templates.save` gespeichert, und ein Ladevorgang ersetzt einen noch nicht gespeicherten Namen.
 
 ## Ein Backend bauen
 

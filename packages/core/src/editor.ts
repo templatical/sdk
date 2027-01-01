@@ -191,10 +191,9 @@ export interface UseEditorReturn {
   /** Increments when load or create with content replaces the open document. */
   contentReplaced: Readonly<Ref<number>>;
   /**
-   * True while `load()` puts its answer on the canvas, and while a `create()`
-   * is running, unless a newer load has finished since it started. While a
-   * `load()` only waits for its provider this is false: the template that is
-   * open stays editable, and edits still belong to it.
+   * True while `load()` or `create()` applies its provider's answer. While it
+   * only waits for the provider this is false: the template that is open stays
+   * editable, and edits still belong to it.
    */
   isReplacing: Readonly<Ref<boolean>>;
   content: Ref<TemplateContent>;
@@ -549,8 +548,9 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
 
   const loadVersion = ref(0);
   const contentReplaced = ref(0);
-  const pendingCreates = ref<number[]>([]);
-  const applyingLoad = ref(false);
+  // Collaboration sends what is still unsent as this turns true, so it has to
+  // turn true before anything an answer changes.
+  const isReplacing = ref(false);
   let loadingRequest = 0;
   /**
    * The newest `create()`/`load()` request whose answer reached the editor.
@@ -559,24 +559,12 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
    * or pair one template's id with another's content, so the next save writes
    * into the wrong template.
    */
-  const appliedRequest = ref(0);
-
-  // A `create()` that a newer answer overtook can still be waiting, but it
-  // won't touch the canvas any more, so it doesn't count. A load that lands
-  // counts always: an older one can land after a newer one failed.
-  const isReplacing = computed(
-    () =>
-      applyingLoad.value ||
-      (state.isLoading &&
-        pendingCreates.value.some(
-          (request) => request >= appliedRequest.value,
-        )),
-  );
+  let appliedRequest = 0;
 
   /** Claim the editor for `request`'s answer, unless a newer one has it. */
   function claim(request: number): boolean {
-    if (request < appliedRequest.value) return false;
-    appliedRequest.value = request;
+    if (request < appliedRequest) return false;
+    appliedRequest = request;
     return true;
   }
 
@@ -1072,7 +1060,6 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     let created: Template;
     const request = ++loadingRequest;
     state.isLoading = true;
-    pendingCreates.value.push(request);
     try {
       // Omit `name` entirely when unset rather than sending `undefined` — a
       // provider serialising the input to JSON would otherwise receive a key it
@@ -1089,26 +1076,28 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
         supplied !== undefined ||
         contentReplaced.value === replacementAtRequest;
       if (storedWhatIsOpen && claim(request)) {
-        state.template = created;
-        if (supplied !== undefined) {
-          // Only now, as in `load()`: until the provider answers, the previous
-          // template is still the open one, and a save, an autosave or a
-          // collaboration batch would write this content into it.
-          state.content = supplied;
-          contentReplaced.value++;
-          state.isDirty = false;
-        } else if (revision === revisionAtRequest) {
-          state.isDirty = false;
+        isReplacing.value = true;
+        try {
+          state.template = created;
+          if (supplied !== undefined) {
+            // Only now, as in `load()`: until the provider answers, the previous
+            // template is still the open one, and a save, an autosave or a
+            // collaboration batch would write this content into it.
+            state.content = supplied;
+            contentReplaced.value++;
+            state.isDirty = false;
+          } else if (revision === revisionAtRequest) {
+            state.isDirty = false;
+          }
+          loadVersion.value++;
+        } finally {
+          isReplacing.value = false;
         }
-        loadVersion.value++;
       }
     } catch (error) {
       options.onError?.(error as Error);
       throw error;
     } finally {
-      pendingCreates.value = pendingCreates.value.filter(
-        (pending) => pending !== request,
-      );
       if (loadingRequest === request) state.isLoading = false;
     }
     // Release this request's loading flag before notifying the consumer. A
@@ -1142,7 +1131,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
       // if this answer were about to land. A guarded load that was overtaken
       // ends as a refused one, without `onLoaded`: the guard marks an internal
       // reload the consumer never asked for.
-      if (request < appliedRequest.value) {
+      if (request < appliedRequest) {
         if (shouldApply) return loaded;
       } else {
         if (shouldApply && !shouldApply()) return loaded;
@@ -1150,9 +1139,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
         // Only a load that commits says whether the editor's content was migrated.
         if (loaded !== stored) migratedTemplateIds.add(stored.id);
         else migratedTemplateIds.delete(stored.id);
-        // Collaboration sends what is still unsent as this turns true, so it
-        // has to come before anything here changes.
-        applyingLoad.value = true;
+        isReplacing.value = true;
         try {
           state.template = loaded;
           state.content = content;
@@ -1160,7 +1147,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
           state.isDirty = false;
           loadVersion.value++;
         } finally {
-          applyingLoad.value = false;
+          isReplacing.value = false;
         }
       }
     } catch (error) {
@@ -1242,7 +1229,7 @@ export function useEditor(options: UseEditorOptions): UseEditorReturn {
     state: readonly(state),
     loadVersion: readonly(loadVersion),
     contentReplaced: readonly(contentReplaced),
-    isReplacing,
+    isReplacing: readonly(isReplacing),
     content,
     selectedBlock,
     activeLocale,
