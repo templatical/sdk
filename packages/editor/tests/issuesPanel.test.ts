@@ -299,7 +299,7 @@ describe("IssuesPanel", () => {
     );
     expect(renderHtml).toHaveBeenCalledTimes(1);
     expect(wrapper.find("li p").text()).toBe(
-      "This email's HTML is 90.0 KB. Gmail clips messages over about 102 KB and shows the rest only after a click, and sending services add tracking links before Gmail measures.",
+      "The HTML code of this email is 90.0 KB. Gmail cuts off emails whose code is over about 102 KB, and sending services add a little more.",
     );
     expect(wrapper.findComponent(Check).exists()).toBe(false);
     content.value.settings.textColor = "#123456";
@@ -314,7 +314,7 @@ describe("IssuesPanel", () => {
       "Check again",
     );
     expect(wrapper.findComponent(Check).exists()).toBe(false);
-    expect(wrapper.text()).not.toContain("Gmail clips");
+    expect(wrapper.text()).not.toContain("The HTML code of this email");
   });
 
   it("shows a muted success line with a check icon when Gmail will show the whole email", async () => {
@@ -336,7 +336,7 @@ describe("IssuesPanel", () => {
     expect(
       wrapper.find('[data-testid="issue-size-result"]').classes(),
     ).toContain("tpl:text-[var(--tpl-text-muted)]");
-    expect(wrapper.text()).not.toContain("Gmail clips");
+    expect(wrapper.text()).not.toContain("The HTML code of this email");
   });
 
   it("uses the lint locale for the clipping issue", async () => {
@@ -429,7 +429,7 @@ describe("IssuesPanel", () => {
     expect(wrapper.find('[data-testid="issue-size-result"]').text()).toBe(
       "90.0 KB",
     );
-    expect(wrapper.text()).not.toContain("Gmail clips");
+    expect(wrapper.text()).not.toContain("The HTML code of this email");
     expect(renderHtml).toHaveBeenCalledTimes(1);
   });
 

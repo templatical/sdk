@@ -45,13 +45,13 @@ describe(RULE, () => {
       ["warning", "tb"],
     ]);
     expect(issues[0].message).toBe(
-      "Row 2 ends before the table's edge: its cells span 1, the table 3.",
+      "Row 2 is shorter than the table (columns filled: 1 of 3).",
     );
     expect(issues[1].message).toBe(
-      "Row 3 ends before the table's edge: its cells span 0, the table 3.",
+      "Row 3 is shorter than the table (columns filled: 0 of 3).",
     );
     expect(issues[0].suggestion).toBe(
-      "Add a cell or widen a cell's span so the row fills every column.",
+      "Add the missing cell, or build the table again.",
     );
   });
 
@@ -73,7 +73,7 @@ describe(RULE, () => {
         (issue) => issue.message,
       ),
     ).toEqual([
-      "Row 2 ends before the table's edge: its cells span 0, the table 1.",
+      "Row 2 is shorter than the table (columns filled: 0 of 1).",
     ]);
     const content = createDefaultTemplateContent();
     content.blocks = [{ ...createTableBlock(), rows: "x" } as never];
@@ -97,7 +97,7 @@ describe(RULE, () => {
       (entry) => entry.ruleId === RULE,
     );
     expect(issue.message).toBe(
-      "Zeile 2 endet vor dem Rand der Tabelle: ihre Zellen umfassen 1, die Tabelle 2.",
+      "Zeile 2 ist kürzer als die Tabelle (gefüllte Spalten: 1 von 2).",
     );
   });
 });

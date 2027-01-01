@@ -50,16 +50,16 @@ describe(RULE, () => {
     expect(issues).toHaveLength(1);
     expect(issues[0]).toMatchObject({ blockId: image.id, severity: "warning" });
     expect(issues[0].message).toBe(
-      "The mobile fontSize doesn't apply to this block type, so phones ignore it.",
+      "This kind of block has no phone setting for fontSize, so it has no effect.",
     );
     expect(issues[0].suggestion).toBe(
-      "Remove it from the block's mobile overrides.",
+      "You can leave it, or ask your technical team to remove it.",
     );
     expect(
       hits([withMobile(createSpacerBlock(), { padding: PAD, fontSize: 2 })])[0]
         .message,
     ).toBe(
-      "The mobile padding, fontSize doesn't apply to this block type, so phones ignore it.",
+      "This kind of block has no phone setting for padding, fontSize, so it has no effect.",
     );
   });
 
@@ -69,7 +69,7 @@ describe(RULE, () => {
     ]);
     expect(issues).toHaveLength(1);
     expect(issues[0].message).toBe(
-      "The mobile fontSize, textAlign isn't a usable value, so phones show the desktop value.",
+      "The phone setting for fontSize, textAlign can't be used, so phones show the same as computers.",
     );
   });
 
@@ -89,7 +89,7 @@ describe(RULE, () => {
     const issues = hits([hero]);
     expect(issues).toHaveLength(1);
     expect(issues[0].message).toBe(
-      "A hero keeps its desktop padding on phones, because the padding sizes the hero.",
+      "A hero keeps the same padding on phones, so this phone setting has no effect.",
     );
   });
 
@@ -111,7 +111,7 @@ describe(RULE, () => {
       messageLocale: "de",
     });
     expect(issues[0].message).toBe(
-      "Die mobile Einstellung fontSize gilt für diesen Blocktyp nicht, deshalb ignorieren Smartphones sie.",
+      "Diese Art von Block hat keine Smartphone-Einstellung für fontSize, deshalb wirkt sie nicht.",
     );
   });
 });

@@ -16,56 +16,56 @@ const en = {
     suggestion: "Either clear the alt text or unmark the image as decorative.",
   },
   "a11y.img-linked-no-context": {
-    message:
-      "Linked image alt describes the image but not the link destination.",
-    suggestion: "Include where the link goes (e.g. 'Buy spring sale').",
+    message: "This linked image's alt text doesn't say where the link goes.",
+    suggestion: 'Say what opens, for example "Shop the spring sale".',
   },
   "a11y.heading-empty": {
     message: "Heading is empty.",
     suggestion: "Add text or remove the block.",
   },
   "a11y.heading-skip-level": {
-    message: "Heading jumps from H{from} to H{to}.",
-    suggestion: "Step one level at a time.",
+    message: "This heading jumps from Heading {from} to Heading {to}.",
+    suggestion: "Go down one level at a time.",
   },
   "a11y.heading-multiple-h1": {
-    message: "Email has more than one H1.",
-    suggestion: "Use H1 once for the main heading.",
+    message: "The email has more than one main heading (Heading 1).",
+    suggestion: "Use Heading 1 once, for the most important one.",
   },
   "a11y.link-empty": {
-    message: "A link in this block has no text and no described image.",
-    suggestion: "Add link text or describe the linked image.",
+    message: "This block contains a link without any text.",
+    suggestion: "Add text to the link, describe its image, or remove the link.",
   },
   "a11y.link-vague-text": {
     message: 'Link text "{text}" is vague.',
     suggestion: "Describe the destination instead.",
   },
   "a11y.link-href-empty": {
-    message: "A link in this block has an empty or '#' href.",
-    suggestion: "Add a destination URL or remove the link.",
+    message: "A link in this block leads nowhere.",
+    suggestion: "Add its web address, or remove the link.",
   },
   "a11y.link-target-blank-no-rel": {
-    message: 'Link opens in a new tab but is missing rel="noopener".',
-    suggestion:
-      'Add rel="noopener" to prevent the destination from accessing window.opener.',
+    message:
+      'A link that opens a new tab is missing a safety setting (rel="noopener").',
+    suggestion: "Apply the fix to add it. Nothing changes for your readers.",
   },
   "a11y.link-nested-anchor": {
-    message:
-      "A link is nested inside another link. Nested anchors are invalid HTML and clients render them inconsistently.",
-    suggestion: "Flatten them to a single anchor.",
+    message: "Two links overlap, so readers may end up in the wrong place.",
+    suggestion: "Remove the link and add it once.",
   },
   "a11y.text-all-caps": {
-    message: "Long all-caps text is harder to read for everyone.",
-    suggestion: "Use sentence case.",
+    message: "A long text in capital letters is hard to read.",
+    suggestion: "Write it in normal letters.",
   },
   "a11y.text-justified": {
     message:
-      "Justified text stretches word spacing into uneven 'rivers' of white space, which is hardest to track for dyslexic and low-vision readers.",
-    suggestion: "Use left-aligned text.",
+      "Justified text has uneven gaps between words, which makes it hard to read.",
+    suggestion: "Align it to the left.",
   },
   "a11y.text-low-contrast": {
-    message: "Heading contrast is {ratio}:1.",
-    suggestion: "Increase contrast to at least {required}:1 for WCAG AA.",
+    message:
+      "This heading is hard to read because its color is too close to the background (contrast {ratio}).",
+    suggestion:
+      "Choose a darker or lighter color, for a contrast of at least {required}.",
   },
   "a11y.text-too-small": {
     message: "Text is {size}px.",
@@ -76,22 +76,25 @@ const en = {
     suggestion: "Describe the action.",
   },
   "a11y.button-touch-target": {
-    message: "Button is roughly {height}px tall.",
-    suggestion:
-      "Increase its height to at least {min}px to avoid mis-taps on mobile.",
+    message:
+      "The button is about {height}px high, which is small for a finger.",
+    suggestion: "Make it at least {min}px high.",
   },
   "a11y.button-low-contrast": {
-    message: "Button text contrast is {ratio}:1.",
-    suggestion: "Increase contrast to at least {required}:1 for WCAG AA.",
+    message:
+      "The button text is hard to read because its color is too close to the button's (contrast {ratio}).",
+    suggestion:
+      "Choose a darker or lighter color, for a contrast of at least {required}.",
   },
   "a11y.missing-preheader": {
     message:
-      "No preheader text is set, so inboxes show fragments of the first block.",
-    suggestion: "Add preheader text that previews the email.",
+      "The preheader, the preview text after the subject line, is empty.",
+    suggestion: "Write one short sentence in the template's settings.",
   },
   "a11y.social-icon-missing-alt": {
-    message: "Icon {iconIndex} is a custom icon with no text alternative.",
-    suggestion: "Add alt text. The image is the link's only content.",
+    message:
+      "Icon {iconIndex} has no alt text, so screen readers can't say where it leads.",
+    suggestion: 'Add a name, for example "Our podcast".',
   },
 };
 

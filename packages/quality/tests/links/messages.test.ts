@@ -62,14 +62,14 @@ describe("link rule messages", () => {
     const out = formatLinkMessage("en", "link.unsupported-protocol", {
       protocol: "ftp",
     });
-    expect(out.message).toContain('"ftp"');
+    expect(out.message).toContain('"ftp:"');
   });
 
   it("interpolates {host} for localhost-or-staging", () => {
     const out = formatLinkMessage("en", "link.localhost-or-staging", {
       host: "localhost",
     });
-    expect(out.message).toContain('"localhost"');
+    expect(out.message).toContain("localhost ");
   });
 
   it("interpolates {url} for relative-url", () => {
@@ -78,7 +78,7 @@ describe("link rule messages", () => {
     ).toContain('"/contact"');
     expect(
       formatLinkMessage("de", "link.relative-url", { url: "/contact" }).message,
-    ).toContain('„/contact"');
+    ).toContain("„/contact“");
   });
 
   it("uses the German template when locale=de", () => {

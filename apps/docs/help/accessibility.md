@@ -63,7 +63,7 @@ If an issue has a **Jump to block** button, start there. It selects the right bl
 
 ### Linked image that doesn't name its destination {#a11y-img-linked-no-context}
 
-> *Linked image alt describes the image but not the link destination.*
+> *This linked image's alt text doesn't say where the link goes.*
 
 **What it means.** The image is a link. Its description says what is in the picture, but not what opens.
 
@@ -73,7 +73,7 @@ If an issue has a **Jump to block** button, start there. It selects the right bl
 
 ### Social icon without a description {#a11y-social-icon-missing-alt}
 
-> *Icon 2 is a custom icon with no text alternative.*
+> *Icon 2 has no alt text, so screen readers can't say where it leads.*
 
 **What it means.** One of your own social icons has no description.
 
@@ -95,7 +95,7 @@ If an issue has a **Jump to block** button, start there. It selects the right bl
 
 ### Skipped heading level {#a11y-heading-skip-level}
 
-> *Heading jumps from H1 to H3.*
+> *This heading jumps from Heading 1 to Heading 3.*
 
 **What it means.** A heading is more than one step smaller than the one before it, for example Heading 1 followed by Heading 3.
 
@@ -105,7 +105,7 @@ If an issue has a **Jump to block** button, start there. It selects the right bl
 
 ### More than one main heading {#a11y-heading-multiple-h1}
 
-> *Email has more than one H1.*
+> *The email has more than one main heading (Heading 1).*
 
 **What it means.** Heading 1 is used more than once.
 
@@ -117,7 +117,7 @@ If an issue has a **Jump to block** button, start there. It selects the right bl
 
 ### Link without text {#a11y-link-empty}
 
-> *A link in this block has no text and no described image.*
+> *This block contains a link without any text.*
 
 **What it means.** The block contains a link without a name: it has no words, and no image with a description. Often it was left over after text was deleted, and there is nothing to click.
 
@@ -146,7 +146,7 @@ If the link holds an image instead, give the image a description.
 
 ### Link without a destination {#a11y-link-href-empty}
 
-> *A link in this block has an empty or '#' href.*
+> *A link in this block leads nowhere.*
 
 **What it means.** The text looks like a link, but no address is set.
 
@@ -156,7 +156,7 @@ If the link holds an image instead, give the image a description.
 
 ### Unprotected link to a new tab {#a11y-link-target-blank-no-rel}
 
-> *Link opens in a new tab but is missing rel="noopener".*
+> *A link that opens a new tab is missing a safety setting (rel="noopener").*
 
 **What it means.** A small technical safety note is missing from a link that opens in a new tab. It usually comes from text that was copied in from somewhere else.
 
@@ -164,7 +164,7 @@ If the link holds an image instead, give the image a description.
 
 ### Link inside another link {#a11y-link-nested-anchor}
 
-> *A link is nested inside another link. Nested anchors are invalid HTML and clients render them inconsistently.*
+> *Two links overlap, so readers may end up in the wrong place.*
 
 **What it means.** Two links overlap. This usually comes from text that was copied in.
 
@@ -176,7 +176,7 @@ If the link holds an image instead, give the image a description.
 
 ### Long text in capitals {#a11y-text-all-caps}
 
-> *Long all-caps text is harder to read for everyone.*
+> *A long text in capital letters is hard to read.*
 
 **What it means.** A longer piece of text is written in capital letters only.
 
@@ -186,7 +186,7 @@ If the link holds an image instead, give the image a description.
 
 ### Justified text {#a11y-text-justified}
 
-> *Justified text stretches word spacing into uneven 'rivers' of white space, which is hardest to track for dyslexic and low-vision readers.*
+> *Justified text has uneven gaps between words, which makes it hard to read.*
 
 **What it means.** The text is stretched so that both edges are straight.
 
@@ -196,7 +196,7 @@ If the link holds an image instead, give the image a description.
 
 ### Low heading contrast {#a11y-text-low-contrast}
 
-> *Heading contrast is 1.92:1.*
+> *This heading is hard to read because its color is too close to the background (contrast 1.92).*
 
 **What it means.** The heading's colour is too close to the colour behind it, like light grey on white. The number shows how strong the difference is: 1 means none at all, 21 is black on white.
 
@@ -235,7 +235,7 @@ If it has to be your brand colour, change the background or use a larger heading
 
 ### Small button {#a11y-button-touch-target}
 
-> *Button is roughly 30px tall.*
+> *The button is about 30px high, which is small for a finger.*
 
 **What it means.** The button is lower than the height a finger needs.
 
@@ -245,7 +245,7 @@ If it has to be your brand colour, change the background or use a larger heading
 
 ### Low button contrast {#a11y-button-low-contrast}
 
-> *Button text contrast is 2.10:1.*
+> *The button text is hard to read because its color is too close to the button's (contrast 2.10).*
 
 **What it means.** The text on the button is too close in colour to the button itself.
 
@@ -259,7 +259,7 @@ If it has to be your brand colour, change the background or use a larger heading
 
 ### Missing preheader {#a11y-missing-preheader}
 
-> *No preheader text is set, so inboxes show fragments of the first block.*
+> *The preheader, the preview text after the subject line, is empty.*
 
 **What it means.** The preheader is the short text most inboxes show after the subject line. Yours is empty.
 

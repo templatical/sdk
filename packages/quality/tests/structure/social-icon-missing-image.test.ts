@@ -48,10 +48,10 @@ describe(RULE, () => {
     icons.splice(3, 0, numeric);
     const { block, issues } = hits(icons);
     expect(issues.map((issue) => issue.message)).toEqual([
-      "Icon 1 is a custom icon with no image.",
-      "Icon 3 is a custom icon with no image.",
-      "Icon 4 is a custom icon with no image.",
-      "Icon 5 is a custom icon with no image.",
+      "Icon 1 has no image, so it will be missing from the email.",
+      "Icon 3 has no image, so it will be missing from the email.",
+      "Icon 4 has no image, so it will be missing from the email.",
+      "Icon 5 has no image, so it will be missing from the email.",
     ]);
     expect(issues.map((issue) => issue.blockId)).toEqual([
       block.id,
@@ -61,7 +61,7 @@ describe(RULE, () => {
     ]);
     expect(issues[0]).toMatchObject({
       severity: "error",
-      suggestion: "Add an image URL, or choose a platform or remove the icon.",
+      suggestion: "Add an image, choose a platform, or remove the icon.",
       reference:
         "https://docs.templatical.com/help/layout#structure-social-icon-missing-image",
     });
@@ -83,10 +83,10 @@ describe(RULE, () => {
   it("explains in German", () => {
     const { issues } = hits([custom("gh", "")], { messageLocale: "de" });
     expect(issues[0].message).toBe(
-      "Symbol 1 ist ein benutzerdefiniertes Symbol ohne Bild.",
+      "Symbol 1 hat kein Bild und fehlt deshalb in der E-Mail.",
     );
     expect(issues[0].suggestion).toBe(
-      "Füge eine Bild-URL hinzu, wähle eine Plattform oder entferne das Symbol.",
+      "Füge ein Bild hinzu, wähle eine Plattform oder entferne das Symbol.",
     );
   });
 
@@ -101,7 +101,7 @@ describe(RULE, () => {
     const issues = lintStructure(content).filter((i) => i.ruleId === RULE);
     expect(issues).toHaveLength(1);
     expect(issues[0].blockId).toBe(social.id);
-    expect(issues[0].message).toBe("Icon 1 is a custom icon with no image.");
+    expect(issues[0].message).toBe("Icon 1 has no image, so it will be missing from the email.");
   });
 
   describe("severity override", () => {

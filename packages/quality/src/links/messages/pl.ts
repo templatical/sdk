@@ -3,33 +3,30 @@ import type en from "./en";
 const pl: typeof en = {
   "link.javascript-protocol": {
     message:
-      "Adres URL używa protokołu „{protocol}:”, który może uruchomić dowolny skrypt i jest usuwany podczas renderowania ze względów bezpieczeństwa.",
-    suggestion: "Zastąp go prawdziwym linkiem lub usuń adres URL.",
+      "Ten link zawiera kod programu („{protocol}:”) i ze względów bezpieczeństwa zostanie usunięty przed wysyłką.",
+    suggestion: "Wpisz adres strony albo usuń link.",
   },
   "link.unsupported-protocol": {
     message:
-      "Adres URL używa protokołu „{protocol}”, którego większość klientów poczty nie obsługuje.",
-    suggestion: "Użyj http, https, mailto, tel lub sms.",
+      "Większość programów pocztowych nie otwiera linków zaczynających się od „{protocol}:”.",
+    suggestion: "Zacznij link od https:, mailto:, tel: lub sms:.",
   },
   "link.malformed-mailto": {
-    message: "Link mailto: jest niepoprawny.",
-    suggestion:
-      "Umieść jeden adres odbiorcy przed parametrami zapytania (np. mailto:hello@example.com).",
+    message: "Adres e-mail w tym linku jest niepełny lub zawiera literówkę.",
+    suggestion: "Zapisz go tak: mailto:hello@example.com",
   },
   "link.malformed-tel": {
-    message:
-      "Link tel: zawiera znaki inne niż cyfry, +, spacje, łączniki, nawiasy lub kropki.",
-    suggestion:
-      "W numerze telefonu używaj tylko cyfr, +, spacji, łączników, nawiasów lub kropek.",
+    message: "Numeru telefonu w tym linku nie można wybrać.",
+    suggestion: "Zapisz go tak: tel:+4930123456",
   },
   "link.localhost-or-staging": {
-    message: "Host adresu URL „{host}” wygląda na adres środowiska testowego.",
-    suggestion: "Przed wysyłką zastąp go adresem produkcyjnym.",
+    message: "{host} wygląda na stronę testową, której odbiorcy nie otworzą.",
+    suggestion: "Użyj adresu publicznej strony.",
   },
   "link.relative-url": {
     message:
-      "Adres URL „{url}” jest względny. Wysłana wiadomość nie ma adresu strony, względem którego można go rozwiązać, więc link nie zadziała.",
-    suggestion: "Użyj bezwzględnego adresu URL (https://…).",
+      "Adres „{url}” jest niepełny, więc link nie zadziała w wiadomości.",
+    suggestion: "Użyj pełnego adresu, zaczynającego się od https://",
   },
 };
 

@@ -2,36 +2,36 @@ import type en from "./en";
 
 const tr: typeof en = {
   "structure.color-invalid": {
-    message: "Renk alanı {field} okunamıyor.",
-    suggestion:
-      "Onaltılık, RGB veya adlandırılmış CSS rengi kullanın ya da alanı kaldırın.",
+    message: "Bir renk okunamıyor ({field}).",
+    suggestion: "Rengi yeniden seçin.",
   },
   "structure.color-non-canonical": {
-    message: "Renk alanı {field} kanonik biçimde değil.",
-    suggestion: "Kanonik rengi saklamak için düzeltmeyi uygulayın.",
+    message: "Bir renk alışılmadık biçimde kaydedilmiş ({field}).",
+    suggestion: "Düzeltmeyi uygulayın. Renk aynı görünecek.",
   },
   "structure.color-alpha": {
     message:
-      "Renk alanı {field} kısmi alfa içeriyor. Yalnızca e-posta istemcisi alfayı desteklediğinde tutarlı görüntülenir.",
-    suggestion: "Tutarlı görünüm için düz onaltılık renk seçin.",
+      "Bir renk kısmen saydam ({field}); e-posta uygulamasına göre farklı görünebilir.",
+    suggestion: "Opak bir renk seçin.",
   },
   "structure.duplicate-block-id": {
     message: {
-      one: "Blok kimliği ağaçta {count} kez görünüyor.",
-      other: "Blok kimliği ağaçta {count} kez görünüyor.",
+      one: "Aynı blok kimliği {count} kez kullanılıyor; düzenleyici blokları ayırt edemiyor.",
+      other:
+        "Aynı blok kimliği {count} kez kullanılıyor; düzenleyici blokları ayırt edemiyor.",
     },
-    suggestion: "Her bloğa benzersiz bir kimlik verin.",
+    suggestion:
+      "Teknik ekibinizden her bloğa ayrı bir kimlik vermesini isteyin.",
   },
   "structure.section-column-mismatch": {
     message:
-      'Bölüm "{layout}" düzenini kullanıyor (beklenen sütun sayısı: {expected}), ancak farklı sayıda sütunu var ({actual}).',
-    suggestion:
-      "Sütun sayısını {expected} olarak düzeltin veya uygun bir düzen seçin.",
+      'Bu bölümdeki sütun sayısı yanlış: {expected} yerine {actual} (düzen "{layout}").',
+    suggestion: "Önce farklı bir sütun sayısı, sonra istediğinizi seçin.",
   },
   "structure.nested-section": {
     message:
-      "Bir bölüm başka bir bölümün içinde. Bölümler iç içe olamaz; görüntüleme bozulur.",
-    suggestion: "İçteki bölümü dıştaki bölümün dışına taşıyın.",
+      "Bu bölüm başka bir bölümün içinde olduğu için e-postada yer almayacak.",
+    suggestion: "Diğerinin üstüne veya altına taşıyın.",
   },
   "structure.empty-section": {
     message: "Bölümde blok yok.",
@@ -43,67 +43,63 @@ const tr: typeof en = {
   },
   "structure.wrapper-color-over-background-image": {
     message:
-      "Windows için Outlook, kapsayıcının arka plan rengini bu bölümün arka plan görselinin üzerine boyar.",
-    suggestion: "Kapsayıcı rengini kaldırın veya görseli kapsayıcıya taşıyın.",
+      "Windows'ta Outlook, çerçevenin arka plan rengiyle bu bölümün arka plan görselini gizler.",
+    suggestion: "Çerçevenin rengini kaldırın veya görseli çerçeveye koyun.",
   },
   "structure.nested-background-image": {
     message:
-      "Bu bölümde ve kapsayıcısında arka plan görseli var. Windows için Outlook bunları üst üste gösteremez ve düzen bozulur.",
+      "Bu bölümde ve çerçevesinde arka plan görseli var. Windows için Outlook bunları üst üste gösteremez ve düzen bozulur.",
     suggestion: "Görseli yalnızca birinde bırakın.",
   },
   "structure.hero-not-applied.columns": {
     message:
-      "Öne çıkan bölüm modu tek sütun gerektirir; bu nedenle bölüm normal görüntülenir.",
-    suggestion: "Tek sütuna dönün veya öne çıkan bölüm modunu kapatın.",
+      "Hero tek sütun gerektirir; bu yüzden normal bir bölüm olarak görünüyor.",
+    suggestion: "Tek sütuna geçin veya Hero'yu kapatın.",
   },
   "structure.hero-not-applied.image": {
     message:
-      "Öne çıkan bölüm modu arka plan görseli gerektirir; bu nedenle bölüm normal görüntülenir.",
-    suggestion: "Arka plan görseli ekleyin veya modu kapatın.",
+      "Hero arka plan görseli gerektirir; bu yüzden normal bir bölüm olarak görünüyor.",
+    suggestion: "Arka plan görseli ekleyin veya Hero'yu kapatın.",
   },
   "structure.hero-not-applied.size": {
     message:
-      "Arka plan görselinin boyutu bilinmediğinden (birleştirme etiketli URL veya ölçülmemiş görsel) öne çıkan bölüm modu uygulanamıyor; bölüm normal görüntülenir.",
-    suggestion:
-      "Sabit yükseklik verin veya görsel dosyasının boyutunu belirtin.",
+      "Arka plan görselinin boyutu bilinmiyor; bu yüzden hero normal bir bölüm olarak görünüyor.",
+    suggestion: "Hero için sabit bir yükseklik belirleyin.",
   },
   "structure.column-widths-ignored.count": {
     message:
-      "Sütun genişlikleri bölümün sütun sayısıyla eşleşmiyor; düzenin bölünmesi kullanılacak.",
-    suggestion: "Her sütun için bir genişlik verin veya genişlikleri kaldırın.",
+      "Çok fazla veya çok az sütun genişliği var; bu yüzden standart genişlikler geçerli.",
+    suggestion: "Her sütun için bir genişlik girin.",
   },
   "structure.column-widths-ignored.value": {
     message:
-      "Sütun genişliklerinden biri sıfırdan büyük sonlu bir sayı değil; düzenin bölünmesi kullanılacak.",
-    suggestion:
-      "Her sütun için pozitif bir sayı kullanın veya genişlikleri kaldırın.",
+      "Sütun genişliklerinden biri 0'dan büyük bir sayı değil; bu yüzden standart genişlikler geçerli.",
+    suggestion: "Her sütun için 0'dan büyük bir sayı girin.",
   },
   "structure.mobile-override-ignored.type": {
     message:
-      "{fields} mobil ayarı bu blok türüne uygulanmaz; telefonlar bunu yok sayar.",
-    suggestion: "Bunu bloğun mobil ayarlarından kaldırın.",
+      "Bu blok türünde telefonlar için {fields} ayarı yok; bu yüzden etkisi olmaz.",
+    suggestion:
+      "Olduğu gibi bırakabilir veya teknik ekibinizden kaldırmasını isteyebilirsiniz.",
   },
   "structure.mobile-override-ignored.value": {
     message:
-      "{fields} mobil ayarının değeri geçerli değil; telefonlar masaüstü değerini gösterir.",
-    suggestion:
-      "Sıfırdan büyük bir yazı tipi boyutu, left, center veya right ya da dört kenarı da olan bir iç boşluk kullanın.",
+      "Telefonlar için {fields} ayarı kullanılamıyor; bu yüzden telefonlar bilgisayarlarla aynısını gösterir.",
+    suggestion: "Yeniden girin veya sıfırlayın.",
   },
   "structure.mobile-override-ignored.hero": {
     message:
-      "Hero, telefonlarda masaüstü iç boşluğunu korur, çünkü iç boşluk hero'nun boyutunu belirler.",
-    suggestion: "Mobil iç boşluğu kaldırın veya hero modunu kapatın.",
+      "Hero telefonlarda aynı iç boşluğu korur; bu yüzden bu ayarın etkisi olmaz.",
+    suggestion: "Telefonlar için iç boşluğu sıfırlayın veya Hero'yu kapatın.",
   },
   "structure.social-icon-missing-image": {
-    message: "{iconIndex}. simge özel bir simge ancak görseli yok.",
-    suggestion:
-      "Görsel URL'si ekleyin, bir platform seçin veya simgeyi kaldırın.",
+    message:
+      "{iconIndex}. simgenin görseli yok; bu yüzden e-postada yer almayacak.",
+    suggestion: "Görsel ekleyin, bir platform seçin veya simgeyi kaldırın.",
   },
   "structure.table-row-span-mismatch": {
-    message:
-      "{row}. satır tablonun kenarından önce bitiyor: hücreleri {filled}, tablo {columns} sütuna yayılıyor.",
-    suggestion:
-      "Satırın tüm sütunları doldurması için bir hücre ekleyin veya bir hücrenin yayılımını genişletin.",
+    message: "{row}. satır tablodan kısa (dolu sütunlar: {filled}/{columns}).",
+    suggestion: "Eksik hücreyi ekleyin veya tabloyu yeniden oluşturun.",
   },
 };
 

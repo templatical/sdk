@@ -80,42 +80,42 @@ function duplicateIdMessage(locale: string, count: number): string | undefined {
 describe("localized lint output", () => {
   it("selects Polish few and many forms in lintTemplate", () => {
     expect(duplicateIdMessage("pl", 2)).toBe(
-      "2 wystąpienia tego samego identyfikatora bloku w drzewie.",
+      "To samo ID bloku występuje 2 razy, więc edytor nie może odróżnić bloków.",
     );
     expect(duplicateIdMessage("pl", 5)).toBe(
-      "5 wystąpień tego samego identyfikatora bloku w drzewie.",
+      "To samo ID bloku występuje 5 razy, więc edytor nie może odróżnić bloków.",
     );
   });
 
   it("selects Russian few and many forms in lintTemplate", () => {
     expect(duplicateIdMessage("ru", 2)).toBe(
-      "Идентификатор блока встречается в дереве 2 раза.",
+      "Один и тот же ID блока встречается 2 раза, и редактор не может различить блоки.",
     );
     expect(duplicateIdMessage("ru", 5)).toBe(
-      "Идентификатор блока встречается в дереве 5 раз.",
+      "Один и тот же ID блока встречается 5 раз, и редактор не может различить блоки.",
     );
   });
 
   it("selects Romanian few and other forms in lintTemplate", () => {
     expect(duplicateIdMessage("ro", 2)).toBe(
-      "2 apariții ale aceluiași ID de bloc în arbore.",
+      "Același ID de bloc apare de 2 ori, așa că editorul nu poate deosebi blocurile.",
     );
     expect(duplicateIdMessage("ro", 25)).toBe(
-      "25 de apariții ale aceluiași ID de bloc în arbore.",
+      "Același ID de bloc apare de 25 de ori, așa că editorul nu poate deosebi blocurile.",
     );
     expect(
       formatIssueMessage("structure.duplicate-block-id", { count: 2 }, "ro")
         .suggestion,
-    ).toBe("Atribuiți fiecărui bloc un ID unic.");
+    ).toBe("Rugați echipa tehnică să dea fiecărui bloc un ID propriu.");
   });
 
   it("uses an unchanged Turkish noun with counts 1 and 5", () => {
     expect(
       formatIssueMessage("structure.duplicate-block-id", { count: 1 }, "tr")
         .message,
-    ).toBe("Blok kimliği ağaçta 1 kez görünüyor.");
+    ).toBe("Aynı blok kimliği 1 kez kullanılıyor; düzenleyici blokları ayırt edemiyor.");
     expect(duplicateIdMessage("tr", 5)).toBe(
-      "Blok kimliği ağaçta 5 kez görünüyor.",
+      "Aynı blok kimliği 5 kez kullanılıyor; düzenleyici blokları ayırt edemiyor.",
     );
   });
 

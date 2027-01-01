@@ -37,7 +37,7 @@ Wenn ein Problem die Schaltfläche **Zum Block springen** hat, beginnen Sie dort
 
 ## Link auf eine Nummer statt auf einen Namen {#deliverability-ip-address-url}
 
-> *Dieser Link führt zur IP-Adresse 203.0.113.7 statt zu einer Domain. Spamfilter werten solche Links als Spam.*
+> *Dieser Link führt zu einer Nummer (203.0.113.7) statt zu einem Website-Namen, und Spamfilter misstrauen dem.*
 
 **Was es bedeutet.** Der Link führt zu einer Nummer wie 203.0.113.7 statt zu einem Namen wie www.example.com.
 

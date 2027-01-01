@@ -94,9 +94,9 @@ const pl: typeof en = {
     },
     "compat.gmail-clipping": {
       message:
-        "Rozmiar kodu HTML tej wiadomości: {size} KB. Gmail ucina wiadomości powyżej około 102 KB i pokazuje resztę dopiero po kliknięciu; usługi wysyłkowe dodają linki śledzące przed pomiarem rozmiaru.",
+        "Kod HTML tej wiadomości ma {size} KB. Gmail ucina wiadomości, których kod przekracza około 102 KB, a usługi wysyłkowe jeszcze trochę dodają.",
       suggestion:
-        "Zmniejsz rozmiar poniżej {max} KB: skróć treść, przenieś długie sekcje na stronę lub zastąp obrazy Base64 hostowanymi plikami.",
+        "Zmniejsz ją poniżej {max} KB: skróć ją, przenieś długie części na stronę internetową albo zastąp obrazy zapisane w wiadomości przesłanymi.",
     },
   },
 };

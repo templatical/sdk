@@ -3,33 +3,29 @@ import type en from "./en";
 const tr: typeof en = {
   "link.javascript-protocol": {
     message:
-      'URL, rastgele betik çalıştırabilen ve güvenlik için görüntüleme sırasında kaldırılan "{protocol}:" protokolünü kullanıyor.',
-    suggestion: "Gerçek bir bağlantıyla değiştirin veya URL'yi kaldırın.",
+      'Bu bağlantı program kodu içeriyor ("{protocol}:") ve güvenlik için gönderimden önce kaldırılır.',
+    suggestion: "Bir web adresi girin veya bağlantıyı kaldırın.",
   },
   "link.unsupported-protocol": {
     message:
-      'URL, çoğu e-posta istemcisinin desteklemediği "{protocol}" protokolünü kullanıyor.',
-    suggestion: "http, https, mailto, tel veya sms kullanın.",
+      'Çoğu e-posta uygulaması "{protocol}:" ile başlayan bağlantıları açmaz.',
+    suggestion: "Bağlantıyı https:, mailto:, tel: veya sms: ile başlatın.",
   },
   "link.malformed-mailto": {
-    message: "mailto: bağlantısı hatalı.",
-    suggestion:
-      "Sorgu parametrelerinden önce tek bir alıcı adresi yazın (ör. mailto:hello@example.com).",
+    message: "Bu bağlantıdaki e-posta adresi eksik veya yazım hatası içeriyor.",
+    suggestion: "Şöyle yazın: mailto:hello@example.com",
   },
   "link.malformed-tel": {
-    message:
-      "tel: bağlantısında rakam, +, boşluk, tire, parantez veya nokta dışında karakterler var.",
-    suggestion:
-      "Telefon numarasında yalnızca rakam, +, boşluk, tire, parantez veya nokta kullanın.",
+    message: "Bu bağlantıdaki telefon numarası aranamıyor.",
+    suggestion: "Şöyle yazın: tel:+4930123456",
   },
   "link.localhost-or-staging": {
-    message: 'URL ana makinesi "{host}" üretim dışı bir ortama benziyor.',
-    suggestion: "Göndermeden önce üretim URL'siyle değiştirin.",
+    message: "{host}, okurlarınızın açamayacağı bir test sitesine benziyor.",
+    suggestion: "Herkese açık web sitesinin adresini kullanın.",
   },
   "link.relative-url": {
-    message:
-      '"{url}" göreli bir URL. Gönderilmiş e-postanın bunu çözecek bir sayfa adresi yoktur; bağlantı çalışmaz.',
-    suggestion: "Mutlak bir URL kullanın (https://…).",
+    message: '"{url}" adresi eksik; bu yüzden bağlantı e-postada çalışmaz.',
+    suggestion: "https:// ile başlayan tam adresi kullanın.",
   },
 };
 

@@ -49,10 +49,10 @@ describe(RULE, () => {
       severity: "warning",
     });
     expect(issues[0].message).toBe(
-      "These column widths don't match the section's column count, so the layout's split is used.",
+      "There are too many or too few column widths, so the standard widths apply.",
     );
     expect(issues[0].suggestion).toBe(
-      "Give one width per column, or remove the widths.",
+      "Enter one width per column.",
     );
   });
 
@@ -65,10 +65,10 @@ describe(RULE, () => {
     const issues = hits([section]);
     expect(issues).toHaveLength(1);
     expect(issues[0].message).toBe(
-      "These column widths include a value that isn't a finite number above 0, so the layout's split is used.",
+      "One of the column widths isn't a number above 0, so the standard widths apply.",
     );
     expect(issues[0].suggestion).toBe(
-      "Use a positive number for each column, or remove the widths.",
+      "Enter a number above 0 for each column.",
     );
   });
 
@@ -84,10 +84,10 @@ describe(RULE, () => {
       { messageLocale: "de" },
     );
     expect(issues[0].message).toBe(
-      "Diese Spaltenbreiten passen nicht zur Spaltenzahl der Sektion, deshalb gilt die Aufteilung des Layouts.",
+      "Es sind zu viele oder zu wenige Spaltenbreiten angegeben, deshalb gelten die normalen Breiten.",
     );
     expect(issues[0].suggestion).toBe(
-      "Gib eine Breite pro Spalte an oder entferne die Breiten.",
+      "Gib für jede Spalte eine Breite ein.",
     );
   });
 });

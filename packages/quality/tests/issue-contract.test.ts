@@ -18,6 +18,9 @@ const maps = {
   deliverability: { en: deliverabilityEn, de: deliverabilityDe },
 };
 const rewrites = new Set([
+  "structure.empty-section",
+  "structure.empty-column",
+  "structure.nested-background-image",
   "a11y.heading-skip-level",
   "structure.duplicate-block-id",
   "deliverability.low-text",
@@ -36,26 +39,49 @@ const rewrites = new Set([
   "structure.hero-not-applied.image",
   "link.malformed-mailto",
   "link.malformed-tel",
+  "a11y.heading-multiple-h1",
+  "a11y.img-linked-no-context",
+  "a11y.social-icon-missing-alt",
+  "a11y.text-all-caps",
+  "a11y.text-justified",
+  "deliverability.ip-address-url",
+  "link.javascript-protocol",
+  "link.localhost-or-staging",
+  "link.relative-url",
+  "link.unsupported-protocol",
+  "structure.color-alpha",
+  "structure.color-invalid",
+  "structure.color-non-canonical",
+  "structure.column-widths-ignored.count",
+  "structure.column-widths-ignored.value",
+  "structure.hero-not-applied.columns",
+  "structure.hero-not-applied.size",
+  "structure.mobile-override-ignored.hero",
+  "structure.mobile-override-ignored.type",
+  "structure.mobile-override-ignored.value",
+  "structure.social-icon-missing-image",
+  "structure.table-row-span-mismatch",
+  "structure.wrapper-color-over-background-image",
 ]);
 describe("rich issue contract", () => {
   it("keeps complete action sentences in the suggestion field", () => {
     expect(a11yEn["a11y.img-linked-no-context"]).toEqual({
       message:
-        "Linked image alt describes the image but not the link destination.",
-      suggestion: "Include where the link goes (e.g. 'Buy spring sale').",
+        "This linked image's alt text doesn't say where the link goes.",
+      suggestion: "Say what opens, for example \"Shop the spring sale\".",
     });
     expect(a11yDe["a11y.img-linked-no-context"]).toEqual({
-      message: "Verlinktes Bild beschreibt nur das Motiv, nicht das Linkziel.",
-      suggestion: "Nenne das Ziel (z. B. „Frühlingssale ansehen“).",
+      message: "Der Alternativtext dieses verlinkten Bildes sagt nicht, wohin der Link führt.",
+      suggestion: "Nenne, was sich öffnet, zum Beispiel „Frühlingsangebote ansehen“.",
     });
     expect(a11yDe["a11y.heading-skip-level"].suggestion).toBe(
-      "Gehe jeweils nur eine Ebene weiter.",
+      "Gehe immer nur eine Ebene tiefer.",
     );
     expect(structureEn["structure.duplicate-block-id"].suggestion).toBe(
-      "Give each block a unique id.",
+      "Ask your technical team to give each block its own id.",
     );
     expect(structureDe["structure.duplicate-block-id"].suggestion).toBe(
-      "Gib jedem Block eine eindeutige ID.",
+      "Bitte dein technisches Team, jedem Block eine eigene ID zu geben.",
     );
   });
 

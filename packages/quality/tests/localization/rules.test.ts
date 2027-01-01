@@ -114,7 +114,7 @@ describe("localization rules", () => {
         ruleId: "localization.untranslated",
         category: "localization",
         severity: "warning",
-        message: "The field alt has no translation.",
+        message: "This text isn't translated yet (alt).",
         reference:
           "https://docs.templatical.com/help/languages#localization-untranslated",
       },
@@ -123,7 +123,7 @@ describe("localization rules", () => {
         ruleId: "localization.untranslated",
         category: "localization",
         severity: "warning",
-        message: "The field preheaderText has no translation.",
+        message: "This text isn't translated yet (preheaderText).",
         reference:
           "https://docs.templatical.com/help/languages#localization-untranslated",
       },
@@ -160,11 +160,11 @@ describe("localization rules", () => {
         ruleId: "localization.stale",
         category: "localization",
         severity: "warning",
-        message: "The translation of content is out of date.",
+        message: "The original text changed after this was translated (content).",
       },
     ]);
     expect(localization(content, { messageLocale: "de" })[0].message).toBe(
-      "Die Übersetzung von content ist nicht mehr aktuell.",
+      "Der Originaltext wurde nach der Übersetzung geändert (content).",
     );
     expect(localization(content, { contentLocale: "en" })).toEqual([]);
   });
@@ -323,7 +323,7 @@ describe("localization rules", () => {
       {
         blockId: "card",
         ruleId: "localization.untranslated",
-        message: "The field fieldValues.label has no translation.",
+        message: "This text isn't translated yet (fieldValues.label).",
       },
     ]);
   });
@@ -396,13 +396,13 @@ describe("localization rules", () => {
       {
         blockId: "menu",
         ruleId: "localization.stale",
-        message: "The translation of items.item/one.text is out of date.",
+        message: "The original text changed after this was translated (items.item/one.text).",
       },
       {
         blockId: "menu",
         ruleId: "localization.merge-tags-differ",
         message:
-          "The merge tags in items.item/one.text differ from the default language.",
+          "The merge tags in this translation differ from the original (items.item/one.text).",
       },
     ]);
   });

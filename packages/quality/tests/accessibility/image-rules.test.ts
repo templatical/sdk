@@ -284,8 +284,8 @@ describe("a11y.img-linked-no-context", () => {
         category: "a11y",
         severity: "warning",
         message:
-          "Linked image alt describes the image but not the link destination.",
-        suggestion: "Include where the link goes (e.g. 'Buy spring sale').",
+          "This linked image's alt text doesn't say where the link goes.",
+        suggestion: "Say what opens, for example \"Shop the spring sale\".",
         reference:
           "https://docs.templatical.com/help/accessibility#a11y-img-linked-no-context",
         fix: undefined,

@@ -64,7 +64,7 @@ describe("localization messages", () => {
       formatLocalizationMessage("en", "localization.untranslated", {
         field: "alt",
       }).message,
-    ).toBe("The field alt has no translation.");
+    ).toBe("This text isn't translated yet (alt).");
     expect(
       formatLocalizationMessage("de", "localization.stale").message,
     ).toContain("{field}");

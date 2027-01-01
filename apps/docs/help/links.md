@@ -17,7 +17,7 @@ After fixing a link, send yourself a test email and click it.
 
 ## Blocked script link {#link-javascript-protocol}
 
-> *URL uses the "javascript:" protocol, which can execute arbitrary script and is stripped at render time for safety.*
+> *This link contains program code ("javascript:") and is removed for safety before sending.*
 
 **What it means.** The link doesn't lead to a page. It contains program code.
 
@@ -27,7 +27,7 @@ After fixing a link, send yourself a test email and click it.
 
 ## Unsupported kind of link {#link-unsupported-protocol}
 
-> *URL uses the "file" protocol, which most email clients do not support.*
+> *Most email apps don't open links that start with "file:".*
 
 **What it means.** The address starts with something other than a web address, an email address or a phone number. Addresses that start with `file:` point to your own computer.
 
@@ -46,7 +46,7 @@ To share a file, upload it somewhere first and link to its web address.
 
 ## Broken email link {#link-malformed-mailto}
 
-> *mailto: link is malformed.*
+> *The email address in this link is incomplete or has a typing mistake.*
 
 **What it means.** The link should start a new email, but the address in it is incomplete or has a typing mistake.
 
@@ -54,7 +54,7 @@ To share a file, upload it somewhere first and link to its web address.
 
 ## Broken phone link {#link-malformed-tel}
 
-> *tel: link contains characters that are not digits, +, spaces, dashes, parentheses, or dots.*
+> *The phone number in this link can't be dialed.*
 
 **What it means.** The link should start a call, but it contains letters or other characters that can't be dialled, or no number at all.
 
@@ -62,7 +62,7 @@ To share a file, upload it somewhere first and link to its web address.
 
 ## Link to a test website {#link-localhost-or-staging}
 
-> *URL host "staging.example.com" matches a non-production pattern.*
+> *staging.example.com looks like a test website that your readers can't open.*
 
 **What it means.** The link leads to an internal or test version of a website.
 
@@ -72,7 +72,7 @@ To share a file, upload it somewhere first and link to its web address.
 
 ## Incomplete web address {#link-relative-url}
 
-> *URL "/offers" is relative. A sent email has no page address to resolve it against, so the link breaks.*
+> *The address "/offers" is incomplete, so the link won't work in an email.*
 
 **What it means.** Only the end of the address is there, without the name of the website.
 

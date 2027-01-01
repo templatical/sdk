@@ -1,33 +1,30 @@
 const en = {
   "link.javascript-protocol": {
     message:
-      'URL uses the "{protocol}:" protocol, which can execute arbitrary script and is stripped at render time for safety.',
-    suggestion: "Replace it with a real link or remove the URL.",
+      'This link contains program code ("{protocol}:") and is removed for safety before sending.',
+    suggestion: "Enter a web address, or remove the link.",
   },
   "link.unsupported-protocol": {
-    message:
-      'URL uses the "{protocol}" protocol, which most email clients do not support.',
-    suggestion: "Use http, https, mailto, tel, or sms.",
+    message: 'Most email apps don\'t open links that start with "{protocol}:".',
+    suggestion: "Start the link with https:, mailto:, tel: or sms:.",
   },
   "link.malformed-mailto": {
-    message: "mailto: link is malformed.",
-    suggestion:
-      "Put a single recipient address before any query string (e.g. mailto:hello@example.com).",
+    message:
+      "The email address in this link is incomplete or has a typing mistake.",
+    suggestion: "Write it like this: mailto:hello@example.com",
   },
   "link.malformed-tel": {
-    message:
-      "tel: link contains characters that are not digits, +, spaces, dashes, parentheses, or dots.",
-    suggestion:
-      "Use only digits, +, spaces, dashes, parentheses, or dots in the phone number.",
+    message: "The phone number in this link can't be dialed.",
+    suggestion: "Write it like this: tel:+4930123456",
   },
   "link.localhost-or-staging": {
-    message: 'URL host "{host}" matches a non-production pattern.',
-    suggestion: "Replace with the production URL before sending.",
+    message: "{host} looks like a test website that your readers can't open.",
+    suggestion: "Use the address of the public website.",
   },
   "link.relative-url": {
     message:
-      'URL "{url}" is relative. A sent email has no page address to resolve it against, so the link breaks.',
-    suggestion: "Use an absolute URL (https://…).",
+      'The address "{url}" is incomplete, so the link won\'t work in an email.',
+    suggestion: "Use the whole address, starting with https://",
   },
 };
 

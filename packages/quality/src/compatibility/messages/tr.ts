@@ -94,9 +94,9 @@ const tr: typeof en = {
     },
     "compat.gmail-clipping": {
       message:
-        "Bu e-postanın HTML boyutu: {size} KB. Gmail yaklaşık 102 KB üzerindeki iletileri kırpar ve kalanını yalnızca tıklamadan sonra gösterir; gönderim hizmetleri ölçümden önce izleme bağlantıları ekler.",
+        "Bu e-postanın HTML kodu {size} KB. Gmail, kodu yaklaşık 102 KB'yi aşan e-postaları keser; gönderim hizmetleri de biraz daha ekler.",
       suggestion:
-        "Boyutu {max} KB altına indirin: içeriği kısaltın, uzun bölümleri web sayfasına taşıyın veya Base64 görsellerini barındırılan görsellerle değiştirin.",
+        "{max} KB altına indirin: kısaltın, uzun bölümleri bir web sayfasına taşıyın veya e-postanın içine kaydedilmiş görselleri yüklenmiş olanlarla değiştirin.",
     },
   },
 };

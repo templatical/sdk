@@ -55,8 +55,8 @@ describe("link.unsupported-protocol", () => {
         category: "link",
         severity: "warning",
         message:
-          'URL uses the "x" protocol, which most email clients do not support.',
-        suggestion: "Use http, https, mailto, tel, or sms.",
+          "Most email apps don't open links that start with \"x:\".",
+        suggestion: "Start the link with https:, mailto:, tel: or sms:.",
         reference:
           "https://docs.templatical.com/help/links#link-unsupported-protocol",
         fix: undefined,
@@ -79,8 +79,8 @@ describe("link.unsupported-protocol", () => {
         category: "link",
         severity: "warning",
         message:
-          'URL uses the "myapp" protocol, which most email clients do not support.',
-        suggestion: "Use http, https, mailto, tel, or sms.",
+          "Most email apps don't open links that start with \"myapp:\".",
+        suggestion: "Start the link with https:, mailto:, tel: or sms:.",
         reference:
           "https://docs.templatical.com/help/links#link-unsupported-protocol",
         fix: undefined,
@@ -127,7 +127,7 @@ describe("link.unsupported-protocol", () => {
     expect(issues).toHaveLength(3);
     expect(issues[0].severity).toBe("warning");
     const protocols = issues.map((i) => i.message.match(/"([^"]+)"/)?.[1]);
-    expect(protocols).toEqual(["ftp", "file", "myapp"]);
+    expect(protocols).toEqual(["ftp:", "file:", "myapp:"]);
   });
 
   it("fires on anchors inside paragraph content", () => {

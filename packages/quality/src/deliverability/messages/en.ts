@@ -14,8 +14,8 @@ const en = {
   },
   "deliverability.ip-address-url": {
     message:
-      "This link points to the IP address {host} instead of a domain. Spam filters score links like this as spam.",
-    suggestion: "Link to your domain.",
+      "This link leads to a number ({host}) instead of a website name, which spam filters distrust.",
+    suggestion: "Use the address with the website's name.",
   },
   "deliverability.low-text": {
     message: {

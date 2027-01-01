@@ -12,17 +12,17 @@ const de: typeof en = {
     "css-display-flex": {
       feature: "Flex-Layout ({excerpt})",
       suggestion:
-        "Ordne den Inhalt mit einer Sektion und Spalten oder mit einer Tabelle an.",
+        "Ordne den Inhalt mit einem Abschnitt und Spalten oder mit einer Tabelle an.",
     },
     "css-display-grid": {
       feature: "Grid-Layout ({excerpt})",
       suggestion:
-        "Ordne den Inhalt mit einer Sektion und Spalten oder mit einer Tabelle an.",
+        "Ordne den Inhalt mit einem Abschnitt und Spalten oder mit einer Tabelle an.",
     },
     "css-position": {
       feature: "position: {value}",
       suggestion:
-        "Entferne die Positionierung und ordne den Inhalt mit einer Sektion und Spalten oder mit einer Tabelle an.",
+        "Entferne die Positionierung und ordne den Inhalt mit einem Abschnitt und Spalten oder mit einer Tabelle an.",
     },
     "css-variables": {
       feature: "Eine CSS-Variable (var(--…))",
@@ -72,7 +72,7 @@ const de: typeof en = {
     "css-float": {
       feature: "Eine float-Deklaration ({excerpt}, Quelle: {tag})",
       suggestion:
-        "Verwende align auf einer Tabelle oder einem Bild oder eine Sektion mit Spalten.",
+        "Verwende align auf einer Tabelle oder einem Bild oder einen Abschnitt mit Spalten.",
     },
     "css-background-image": {
       feature: "Ein Hintergrundbild ohne Ersatzfarbe",
@@ -98,9 +98,9 @@ const de: typeof en = {
     },
     "compat.gmail-clipping": {
       message:
-        "Das HTML dieser E-Mail ist {size} KB groß. Gmail schneidet Nachrichten ab etwa 102 KB ab und zeigt den Rest erst nach einem Klick; Versanddienste ergänzen Tracking-Links, bevor Gmail misst.",
+        "Der HTML-Code dieser E-Mail ist {size} KB groß. Gmail schneidet E-Mails ab etwa 102 KB Code ab, und Versanddienste fügen noch etwas hinzu.",
       suggestion:
-        "Bleibe unter {max} KB: Kürze den Inhalt, verschiebe lange Abschnitte auf eine Webseite oder ersetze Base64-Bilder durch gehostete Bilder.",
+        "Bringe sie unter {max} KB: Kürze sie, verschiebe lange Teile auf eine Webseite oder ersetze in der E-Mail gespeicherte Bilder durch hochgeladene.",
     },
   },
 };

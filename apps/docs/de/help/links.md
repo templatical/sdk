@@ -17,7 +17,7 @@ Schicken Sie sich nach der Korrektur eine Test-E-Mail und klicken Sie auf den Li
 
 ## Gesperrter Skript-Link {#link-javascript-protocol}
 
-> *Die URL verwendet das Protokoll „javascript:", das beliebigen Skriptcode ausführen kann und aus Sicherheitsgründen beim Rendern entfernt wird.*
+> *Dieser Link enthält Programmcode („javascript:“) und wird vor dem Versand aus Sicherheitsgründen entfernt.*
 
 **Was es bedeutet.** Der Link führt zu keiner Seite. Er enthält Programmcode.
 
@@ -27,7 +27,7 @@ Schicken Sie sich nach der Korrektur eine Test-E-Mail und klicken Sie auf den Li
 
 ## Nicht unterstützte Linkart {#link-unsupported-protocol}
 
-> *Die URL verwendet das Protokoll „file", das von den meisten E-Mail-Clients nicht unterstützt wird.*
+> *Die meisten E-Mail-Programme öffnen keine Links, die mit „file:“ beginnen.*
 
 **Was es bedeutet.** Die Adresse gehört weder zu einer Webseite noch zu einer E-Mail-Adresse oder Telefonnummer. Adressen mit `file:` am Anfang zeigen auf Ihren eigenen Computer.
 
@@ -46,7 +46,7 @@ Möchten Sie eine Datei teilen, laden Sie sie zuerst hoch und verlinken Sie ihre
 
 ## Fehlerhafter E-Mail-Link {#link-malformed-mailto}
 
-> *mailto:-Link ist fehlerhaft.*
+> *Die E-Mail-Adresse in diesem Link ist unvollständig oder enthält einen Tippfehler.*
 
 **Was es bedeutet.** Der Link soll eine neue E-Mail öffnen, aber die Adresse darin ist unvollständig oder enthält einen Tippfehler.
 
@@ -54,7 +54,7 @@ Möchten Sie eine Datei teilen, laden Sie sie zuerst hoch und verlinken Sie ihre
 
 ## Fehlerhafter Telefon-Link {#link-malformed-tel}
 
-> *tel:-Link enthält andere Zeichen als Ziffern, +, Leerzeichen, Bindestriche, Klammern oder Punkte.*
+> *Die Telefonnummer in diesem Link lässt sich nicht wählen.*
 
 **Was es bedeutet.** Der Link soll einen Anruf starten, enthält aber Buchstaben oder andere Zeichen, die man nicht wählen kann, oder gar keine Nummer.
 
@@ -62,7 +62,7 @@ Möchten Sie eine Datei teilen, laden Sie sie zuerst hoch und verlinken Sie ihre
 
 ## Link zu einer Testseite {#link-localhost-or-staging}
 
-> *Der URL-Host „staging.example.com" entspricht einem Nicht-Produktionsmuster.*
+> *staging.example.com sieht nach einer Testseite aus, die sich für die Leser nicht öffnen lässt.*
 
 **Was es bedeutet.** Der Link führt zu einer internen Seite oder zur Testversion einer Website.
 
@@ -72,7 +72,7 @@ Möchten Sie eine Datei teilen, laden Sie sie zuerst hoch und verlinken Sie ihre
 
 ## Unvollständige Webadresse {#link-relative-url}
 
-> *Die URL „/angebote" ist relativ. Eine versendete E-Mail hat keine Seitenadresse, gegen die sie aufgelöst werden kann, daher funktioniert der Link nicht.*
+> *Die Adresse „/angebote“ ist unvollständig, deshalb funktioniert der Link in einer E-Mail nicht.*
 
 **Was es bedeutet.** Es steht nur das Ende der Adresse da, ohne den Namen der Website.
 

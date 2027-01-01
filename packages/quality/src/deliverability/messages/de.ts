@@ -14,8 +14,8 @@ const de: typeof en = {
   },
   "deliverability.ip-address-url": {
     message:
-      "Dieser Link führt zur IP-Adresse {host} statt zu einer Domain. Spamfilter werten solche Links als Spam.",
-    suggestion: "Verlinke auf deine Domain.",
+      "Dieser Link führt zu einer Nummer ({host}) statt zu einem Website-Namen, und Spamfilter misstrauen dem.",
+    suggestion: "Verwende die Adresse mit dem Namen der Website.",
   },
   "deliverability.low-text": {
     message: {
