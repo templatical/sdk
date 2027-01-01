@@ -47,6 +47,7 @@ function createKeyEvent(
     metaKey?: boolean;
     ctrlKey?: boolean;
     shiftKey?: boolean;
+    altKey?: boolean;
     targetTag?: string;
     contentEditable?: boolean;
     /**
@@ -66,6 +67,7 @@ function createKeyEvent(
     metaKey = false,
     ctrlKey = false,
     shiftKey = false,
+    altKey = false,
     targetTag = "DIV",
     contentEditable = false,
     innerTargetTag,
@@ -91,6 +93,7 @@ function createKeyEvent(
     metaKey,
     ctrlKey,
     shiftKey,
+    altKey,
     target,
     composedPath: () => path,
     preventDefault: () => {
@@ -283,6 +286,34 @@ describe("handleEditorKeydown", () => {
       handleEditorKeydown(e, handlers);
 
       expect(handlers.history.redo).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Ctrl+Y: redo", () => {
+    it("calls history.redo", () => {
+      const handlers = createMockHandlers();
+      const e = createKeyEvent("y", { ctrlKey: true });
+
+      handleEditorKeydown(e, handlers);
+
+      expect(handlers.history.redo).toHaveBeenCalledOnce();
+      expect(handlers.history.undo).not.toHaveBeenCalled();
+      expect(e.defaultPrevented).toBe(true);
+    });
+
+    it.each([
+      ["Cmd+Y, a browser shortcut on macOS", { metaKey: true }],
+      ["AltGr+Y, which types a character", { ctrlKey: true, altKey: true }],
+      ["Ctrl+Y in a text editor", { ctrlKey: true, contentEditable: true }],
+      ["a plain Y", {}],
+    ])("leaves %s alone", (_name, options) => {
+      const handlers = createMockHandlers();
+      const e = createKeyEvent("y", options);
+
+      handleEditorKeydown(e, handlers);
+
+      expect(handlers.history.redo).not.toHaveBeenCalled();
+      expect(e.defaultPrevented).toBe(false);
     });
   });
 

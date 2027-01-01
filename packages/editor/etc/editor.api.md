@@ -1055,6 +1055,7 @@ export function getSupportedLocales(): string[];
 export interface HeaderOptions {
     actions?: HTMLElement;
     darkPreviewToggle?: boolean;
+    historyButtons?: boolean;
     previewToggle?: boolean;
     viewportToggle?: boolean;
 }

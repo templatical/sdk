@@ -282,8 +282,15 @@ describe('useEditorCore', () => {
 
       expect(useHistory).not.toHaveBeenCalled();
       expect(useHistoryInterceptor).not.toHaveBeenCalled();
-      expect(captured.core!.history).toBe(history);
-      expect(captured.injected!.history).toBe(history);
+      expect(captured.injected!.history).toBe(captured.core!.history);
+      expect(captured.core!.history.canUndo.value).toBe(true);
+      captured.core!.history.undo();
+      expect(history.undo).toHaveBeenCalledOnce();
+
+      captured.core!.history.pause();
+      expect(captured.core!.history.canUndo.value).toBe(false);
+      captured.core!.history.undo();
+      expect(history.undo).toHaveBeenCalledOnce();
     });
 
     // Neither `toBe(blockDefaults)` nor a plain object any more: the config is

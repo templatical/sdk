@@ -32,6 +32,14 @@ export async function mountCrowdedHeader(
   const style = document.createElement("style");
   style.textContent = css;
   root.appendChild(style);
+  // Component styles sit in the page's head, which a shadow root doesn't see.
+  // The editor adopts them there, so the harness copies them in.
+  if (shadowDom) {
+    for (const element of document.head.querySelectorAll<HTMLStyleElement>(
+      'style[data-vite-dev-id*="/packages/editor/src/components/"]',
+    ))
+      root.appendChild(element.cloneNode(true));
+  }
   const container = document.createElement("div");
   container.className = "tpl";
   container.style.cssText = "position:relative;height:100%";

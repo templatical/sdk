@@ -67,9 +67,7 @@ function setup(
       editor.content.value = next;
     }),
   };
-  const history = { clear: vi.fn() } as never as {
-    clear: ReturnType<typeof vi.fn>;
-  };
+  const history = { clear: vi.fn(), pause: vi.fn(), resume: vi.fn() };
   const conditionPreview = { reset: vi.fn() };
   const autoSave = { pause: vi.fn(), resume: vi.fn() };
   const onError = vi.fn();

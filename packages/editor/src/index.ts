@@ -848,6 +848,12 @@ export interface HeaderOptions {
   actions?: HTMLElement;
   /** `false` hides the dark-mode preview toggle. Defaults to `true`. */
   darkPreviewToggle?: boolean;
+  /**
+   * `false` hides the undo and redo buttons. The keyboard shortcuts keep
+   * working. Defaults to `true`. A compact header narrower than 600px leaves
+   * them out.
+   */
+  historyButtons?: boolean;
   /** `false` hides the Preview toggle. Defaults to `true`. */
   previewToggle?: boolean;
   /** `false` hides the Desktop/Mobile viewport switch. Defaults to `true`. */

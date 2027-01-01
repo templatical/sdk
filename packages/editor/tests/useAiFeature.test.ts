@@ -29,6 +29,7 @@ import { useCollaborationFeature } from "../src/composables/useCollaborationFeat
 import { effectiveAltMaxLength } from "../src/utils/aiFixableRules";
 import { resolveLintOptions } from "../src/utils/resolveLintOptions";
 import { normalizeRemoteOperations } from "../src/utils/normalizeMergeTagMarkup";
+import { pausableHistory } from "../src/utils/pausableHistory";
 
 import { createHttpAiProvider } from "../../ai-kit/src/client";
 import { createMockAiProvider } from "../../ai-kit/src/testing";
@@ -96,10 +97,12 @@ async function openLocal(
         save: false,
       },
     });
-    const history = useHistory({
-      content: editor.content,
-      setContent: editor.setContent,
-    });
+    const history = pausableHistory(
+      useHistory({
+        content: editor.content,
+        setContent: editor.setContent,
+      }),
+    );
     const ai = useAiFeature({
       provider: { ...off, ...provider } as AiProvider,
       editor,
@@ -483,6 +486,29 @@ describe("useAiFeature without collaboration", () => {
     history.undo();
 
     expect(editor.content.value).toEqual(CONTENT);
+  });
+
+  it("records the turn's step after a version preview that hid its first batch", async () => {
+    const { ai, editor, history } = await openLocal({
+      chat: chatting(async (on) => {
+        // What opening and closing a version preview does around a batch.
+        history.pause();
+        await on.onOperations(greet);
+        editor.setContent(safeClone(CONTENT), { markDirty: false });
+        history.resume();
+        await on.onOperations(drop);
+      }),
+    });
+
+    await ai.send("Greet and tidy up");
+    expect(editor.content.value.blocks.map((block) => block.id)).toEqual([
+      "t1",
+    ]);
+    expect(history.canUndo.value).toBe(true);
+
+    history.undo();
+    expect(editor.content.value).toEqual(CONTENT);
+    expect(history.canUndo.value).toBe(false);
   });
 
   it("turns bare merge tags into tags before applying (D8)", async () => {

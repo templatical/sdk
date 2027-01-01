@@ -143,20 +143,6 @@ function keyPaths(file: string): { leaves: Set<string>; objects: Set<string> } {
   return { leaves, objects };
 }
 
-/**
- * Keys no component renders, kept deliberately.
- *
- * `i18n.test.ts` uses these as *fixtures* — `expect(t.history.undo).toBe(
- * "Rückgängig")` proves the German loader works, and needs some key to prove it
- * with. Deleting them would mean editing nine assertions to accommodate the
- * deletion, which is the wrong way round; a reference from a test is still a
- * reference. Undo/redo are keyboard-only today (no button exists to label).
- *
- * Add to this list only with a reason. An entry that is *also* unreferenced by
- * tests is just dead code wearing an exemption.
- */
-const KEPT_WITHOUT_A_READER = ["history.undo", "history.redo"] as const;
-
 interface Analysis {
   leaves: Set<string>;
   used: Set<string>;
@@ -211,27 +197,9 @@ describe("i18n keys agree with the source that reads them", () => {
 
   it("OSS: every key is read by some component", () => {
     const dead = [...OSS.leaves]
-      .filter((k) => !OSS.used.has(k) && !KEPT_WITHOUT_A_READER.includes(k as (typeof KEPT_WITHOUT_A_READER)[number]))
+      .filter((k) => !OSS.used.has(k))
       .sort();
     expect(dead).toEqual([]);
-  });
-
-  /**
-   * The exemptions must stay exemptions. If a component starts rendering one,
-   * the entry is stale and the list should shrink — otherwise it slowly becomes
-   * a place where dead keys go to hide.
-   */
-  it("nothing on the exemption list has since gained a reader", () => {
-    expect(KEPT_WITHOUT_A_READER.filter((k) => OSS.used.has(k))).toEqual(
-      [],
-    );
-  });
-
-  /** An exemption for a key that no longer exists is equally stale. */
-  it("every exempted key still exists in its locale", () => {
-    expect(KEPT_WITHOUT_A_READER.filter((k) => !OSS.leaves.has(k))).toEqual(
-      [],
-    );
   });
 
   /**

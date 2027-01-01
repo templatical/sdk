@@ -46,6 +46,8 @@ export function isEditingText(e: KeyboardEvent): boolean {
  *
  * - Cmd/Ctrl+Z: undo (skipped when editing text — TipTap handles its own undo)
  * - Cmd/Ctrl+Shift+Z: redo (skipped when editing text)
+ * - Ctrl+Y: redo (skipped when editing text). Not Cmd+Y, a browser shortcut on
+ *   macOS
  * - Cmd/Ctrl+S: save
  * - Escape: deselect block
  * - Delete/Backspace: remove selected block (skipped when editing text)
@@ -80,6 +82,15 @@ export function handleEditorKeydown(
     } else {
       handlers.history.undo();
     }
+    return;
+  }
+
+  // Ctrl+Y: redo. AltGr reports as Ctrl+Alt on Windows, so Alt rules it out:
+  // AltGr+Y types a character on some layouts.
+  if (e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "y") {
+    if (isEditingText(e)) return;
+    e.preventDefault();
+    handlers.history.redo();
     return;
   }
 

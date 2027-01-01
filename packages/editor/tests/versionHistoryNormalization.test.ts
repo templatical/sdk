@@ -170,7 +170,7 @@ describe("version history normalizes the content it puts on the canvas", () => {
       useVersionHistoryFeature({
         provider,
         editor: withNormalizedContentWrites(editor, MERGE_TAGS) as never,
-        history: { clear: vi.fn() } as never,
+        history: { clear: vi.fn(), pause: vi.fn(), resume: vi.fn() },
         conditionPreview: { reset: vi.fn() } as never,
         autoSave: { pause: vi.fn(), resume: vi.fn() } as never,
         saveBeforeRestore: null,

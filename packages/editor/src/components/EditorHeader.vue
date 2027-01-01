@@ -28,6 +28,7 @@ import {
 import ViewportToggle from "./ViewportToggle.vue";
 import DarkModeToggle from "./DarkModeToggle.vue";
 import PreviewToggle from "./PreviewToggle.vue";
+import HistoryButtons from "./HistoryButtons.vue";
 import TemplateNameField from "./TemplateNameField.vue";
 import TemplateTimestamp from "./TemplateTimestamp.vue";
 import TemplateSaveStatus from "./TemplateSaveStatus.vue";
@@ -119,6 +120,7 @@ const actions = props.header?.actions;
 const showViewportToggle = props.header?.viewportToggle !== false;
 const showDarkModeToggle = props.header?.darkPreviewToggle !== false;
 const showPreviewToggle = props.header?.previewToggle !== false;
+const showHistoryButtons = props.header?.historyButtons !== false;
 const { compact, fullWidth, statusLabel, invalidateContent } = useHeaderFit(
   containerElement,
   headerElement,
@@ -192,6 +194,10 @@ onBeforeUnmount(() => {
       <div
         class="tpl-header-left tpl:flex tpl:min-w-0 tpl:items-center tpl:gap-2.5"
       >
+        <!-- First, so a template name that changes length never moves them.
+           Always both, unavailable or not: this column's width decides when the
+           header goes compact. -->
+        <HistoryButtons v-if="showHistoryButtons" />
         <div
           v-if="
             templates?.isAvailable.value &&

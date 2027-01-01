@@ -18,8 +18,11 @@ Solange ein Textfeld oder eine TipTap-Fläche fokussiert ist, bleiben Undo/Redo 
 | `Mod+S` | Speichern, wenn ein Templates-Provider speichern kann |
 | `Mod+Z` | Rückgängig. TipTap übernimmt das beim Texteditieren |
 | `Mod+Shift+Z` | Wiederholen. Dieselbe Text-Ausnahme |
+| `Ctrl+Y` | Wiederholen, auf jeder Plattform mit der Control-Taste. Dieselbe Text-Ausnahme |
 | `Escape` | Aktuellen Block abwählen |
 | `Delete` / `Backspace` | Ausgewählten Block entfernen. Beim Tippen ohne Wirkung |
+
+Die Schaltflächen **Rückgängig** und **Wiederholen** im Header tun dasselbe und behalten nach dem letzten Schritt den Fokus: Eine nicht verfügbare Schaltfläche ist `aria-disabled`, nicht `disabled`. Solange eine Version aus dem Versionsverlauf auf dem Canvas liegt, bewirken Rückgängig und Wiederholen nichts; die Schritte sind nach der Vorschau wieder da.
 
 ### Palette
 
