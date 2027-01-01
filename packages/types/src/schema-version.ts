@@ -148,6 +148,12 @@ export function toCurrentTemplate<T>(content: T): T {
  * {@link migrateTemplate} for a bare block list stored at `schemaVersion`,
  * such as a saved block's `content`. Returns the input array itself when
  * `schemaVersion` is current, otherwise a migrated copy.
+ *
+ * Pass `0` or `undefined` for blocks stored before 1.0. Store
+ * {@link CURRENT_SCHEMA_VERSION} next to the result: blocks stored without it
+ * are migrated again on the next read, which escapes their table cells twice.
+ * Throws {@link TemplateSchemaVersionError} for a value that isn't an array, an
+ * invalid `schemaVersion`, or blocks a newer SDK wrote.
  */
 export function migrateBlocks(
   blocks: unknown,

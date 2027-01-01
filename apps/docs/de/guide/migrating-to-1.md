@@ -135,6 +135,8 @@ Diese Exporte liegen jetzt in `@templatical/types/internal`, das Templaticals ei
 
 Diese Exporte entfallen in `@templatical/types` ohne öffentlichen Ersatz: `BACKGROUND_SIZES`, `COUNTDOWN_ALT_LOCALES`, `ExportResult`, `FontFamily`, `HERO_VERTICAL_ALIGNS`, `HeroCandidate`, `HeroNotAppliedReason`, `MobileOverrideIgnoredReason`, `RTL_LANGUAGE_PRIMARY_SUBTAGS`, `ResolvedBackgroundImage`, `ResolvedHero`, `ResolvedMobileOverrides`, `SOCIAL_ICON_TONE_COLORS`, `SyntaxMatch`, `isRtlLanguageTag`, `normalizeFontStack`, `scanMergeTagSpans`. Behalten Sie eine eigene Kopie, wenn Sie sich auf einen davon verlassen haben.
 
+Ab 1.1 exportiert `@templatical/types` `FontFamily`, `formatFontFamilies`, `isGenericFontFamily` und `parseFontFamilies` wieder, dazu [`parseColor`](/de/api/types#farben) und [`migrateBlocks`](/de/backend/saved-blocks#migrate-stored-entries).
+
 `@templatical/renderer` entfernt `DEFAULT_TEXT_FONT_SIZE` ohne Ersatz, und `RenderContext` ist nur noch ein Typ: Sie erhalten einen Kontext in einem `blockRenderers`-Callback.
 
 ### Konstanten mit Typ `string` {#constants-typed-string}

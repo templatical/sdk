@@ -1,5 +1,10 @@
 import { NAMED_COLORS } from "./named-colors";
 
+/**
+ * What {@link parseColor} read. `color` carries the canonical spelling:
+ * lowercase `#rrggbb`, or `rgba(r, g, b, a)` for partial alpha. `invalid`
+ * carries the input unchanged.
+ */
 export type ParsedColor =
   | { kind: "color"; value: string }
   | { kind: "transparent" }
@@ -117,7 +122,16 @@ function result(r: number, g: number, b: number, alpha: number): ParsedColor {
   return { kind: "color", value: `#${hex(r)}${hex(g)}${hex(b)}` };
 }
 
-/** Read CSS RGB and named colours without changing unrecognized values. */
+/**
+ * Read a stored colour into the spelling the editor stores, so two colours can
+ * be compared whatever syntax each was written in. Reads hex (3, 6 or 8
+ * digits), `rgb()` / `rgba()` and CSS named colours. Never throws.
+ *
+ * - `undefined`, `null`, a blank string, `inherit`, `initial`, `unset`,
+ *   `revert` and `none` are `unset`.
+ * - `transparent` and any colour with alpha 0 are `transparent`.
+ * - Everything else, such as `hsl()` or `currentColor`, is `invalid`.
+ */
 export function parseColor(input: unknown): ParsedColor {
   if (input === undefined || input === null) return { kind: "unset" };
   if (typeof input !== "string") return { kind: "invalid", value: input };
