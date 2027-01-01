@@ -1011,7 +1011,7 @@ editor.unmount();
 | `onLocaleChange`     | `(locale: string) => void`                                                                 | No       | Called with the language the canvas shows (`getLocale()`) whenever it changes: selecting a version, falling back to the default, and a new default while the default is shown (Make default, its undo or redo, another session's `setDefaultLocale`, or a loaded or restored template whose default differs). Promoting the version on screen doesn't call it. Active language is view state and is not saved.                                                                                                                                                                                                                                                                                                                                                                           |
 | `uiLocale`           | `string`                                                                                   | No       | Editor UI language (e.g. `'en'`, `'de'`, `'pt-BR'`, `'es'`, `'ca'`, `'fr'`, `'nl'`, `'ja'`, `'da'`, `'pl'`, `'ro'`, `'ru'`, `'tr'`). Defaults to `'en'`. Also seeds a blank template's `settings.locale` unless `templateDefaults.locale` is set. `getLocale` / `setLocale` stay the template's content language. See [Internationalization](/guide/i18n)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `chrome`             | `ChromeOptions`                                                                            | No       | `{ branding?, smallScreenNotice?, mobileOverrides? }`. Each is on unless set to `false`. `branding: false` hides "Powered by Templatical". `smallScreenNotice: false` renders the editor below a ~768px viewport. `mobileOverrides: false` hides the Mobile section and turns off `structure.mobile-override-ignored`. `header` stays its own object. See [Hiding mobile overrides](#mobile-overrides). |
-| `lint`               | `false \| EditorLintOptions`                                                               | No       | Template linter configuration. `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. Unset, linting starts at editor mount. `lint: false` skips the import entirely and hides the sidebar tab and inline badges. See [Quality options](/quality/options)                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `lint`               | `false \| EditorLintOptions`                                                               | No       | Template linter configuration. `@templatical/quality` is an optional dependency of the editor and installs by default. Leaving it out is supported: the editor works without it and hides the Issues tab. Unset, linting starts at editor mount. `lint: false` skips the import entirely and hides the sidebar tab and inline badges. `lint.references` hides or replaces the ["Learn more" links](/quality/options#learn-more-links). See [Quality options](/quality/options)                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `header`             | `HeaderOptions`                                                                            | No       | Host-owned `actions?: HTMLElement` before Test email and Save; `darkPreviewToggle`, `previewToggle` and `viewportToggle` default to `true` and hide their controls when `false`. See [Header actions](#header-actions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ### Container element requirements
@@ -2710,7 +2710,49 @@ bun add @templatical/types
 
 Colour fields use `string`. Store opaque colours as lowercase six-digit hex (`#rrggbb`), and partial alpha as `rgba(r, g, b, a)` with integer channels and at most three alpha decimals. Use `"transparent"` to override an inherited colour with transparency. An unset optional colour is omitted; an unset required colour is stored as `""`. An older stored `""` also reads as unset. The editor core normalizes known colour fields on `updateBlock` and `updateSettings`. Other CSS colour syntax, such as `hsl()` and `currentColor`, is not normalized and may not be understood by lint rules. A value the parser cannot read is rendered as written.
 
-`@templatical/types/internal` exports `parseColor(input)` for the SDK's own packages. It returns `{ kind: "color", value }`, `{ kind: "transparent" }`, `{ kind: "unset" }`, or `{ kind: "invalid", value }`. It reads hex, CSS `rgb()`/`rgba()` and named colours. Use `npx -y @templatical/template-tools validate <file>` to check a stored template and `lintStructure` to find unreadable or non-canonical colour values.
+`parseColor(input: unknown): ParsedColor` (since 1.1) reads a colour into the spelling the editor stores, so two colours can be compared whatever syntax each was written in. It reads hex, CSS `rgb()`/`rgba()` and named colours, and never throws.
+
+| `kind` | Meaning |
+|---|---|
+| `"color"` | `value` is the canonical spelling: `#rrggbb`, or `rgba(r, g, b, a)` for partial alpha |
+| `"transparent"` | `transparent`, or a colour with alpha 0 |
+| `"unset"` | `undefined`, `null`, a blank string, `inherit`, `initial`, `unset`, `revert` or `none` |
+| `"invalid"` | Anything else, such as `hsl()` or `currentColor`; `value` is the input unchanged |
+
+```ts
+import { parseColor } from "@templatical/types";
+
+parseColor("RGB(255, 0, 0)"); // { kind: "color", value: "#ff0000" }
+parseColor("#F00"); // { kind: "color", value: "#ff0000" }
+```
+
+Use `npx -y @templatical/template-tools validate <file>` to check a stored template and `lintStructure` to find unreadable or non-canonical colour values.
+
+## Fonts
+
+A font field holds a CSS `font-family` value. These functions (since 1.1) read and write one, for example to build `customFonts[].fallback` from a stored stack.
+
+| Function | Returns |
+|---|---|
+| `parseFontFamilies(value: unknown): FontFamily[]` | The families in order, or `[]` when the value sets no font: it is blank or a CSS-wide keyword, or the list has an empty entry, a CSS-wide keyword or an unterminated quote |
+| `formatFontFamilies(families: readonly FontFamily[]): string` | The `font-family` value, quoted families in single quotes |
+| `isGenericFontFamily(family: FontFamily): boolean` | `true` for an unquoted generic keyword such as `sans-serif` or `system-ui` |
+
+`FontFamily` is `{ name: string; quoted: boolean }`. Quoting matters for generic keywords: unquoted `serif` is the generic family, quoted `'serif'` names a font. The parser is no validator: it still returns an unquoted name that isn't valid CSS, such as `123`. It resolves backslash escapes in quoted names only.
+
+```ts
+import {
+  formatFontFamilies,
+  isGenericFontFamily,
+  parseFontFamilies,
+} from "@templatical/types";
+
+const families = parseFontFamilies('"Open Sans", Arial, sans-serif');
+// [{ name: "Open Sans", quoted: true }, { name: "Arial", quoted: false }, { name: "sans-serif", quoted: false }]
+
+formatFontFamilies(families.filter((family) => !isGenericFontFamily(family)));
+// "'Open Sans', Arial"
+```
 
 ## Template Structure
 
@@ -6586,10 +6628,10 @@ type SavedBlockPatch = Partial<{
 
 #### Migrating stored entries yourself {#migrate-stored-entries}
 
-You don't have to: `useSavedBlocks` migrates each entry in memory when the list loads, and the next save stores the current version. Migrate the stored rows only when something reads them without the SDK, such as a validator against the 1.0 schema. Back up the rows first, and only once no editor before 1.0 reads them. There is no public `migrateBlocks`; wrap the entry's `Block[]` as template content and keep its version:
+You don't have to: `useSavedBlocks` migrates each entry in memory when the list loads, and the next save stores the current version. Migrate the stored rows only when something reads them without the SDK, such as a validator against the 1.0 schema. Back up the rows first, and only once no editor before 1.0 reads them.:
 
-- **JavaScript:** `migrateTemplate({ schemaVersion: row.schemaVersion, blocks: row.content })` from `@templatical/types` returns `{ content, from, migrated }`; store `content.blocks` and `CURRENT_SCHEMA_VERSION` when `migrated` is `true`.
-- **Any other stack:** write each row as `{ "schemaVersion": <stored version>, "blocks": [ … ] }` to a file, using the row's stored `schemaVersion` and `0` only when the row has none, and run `npx -y @templatical/template-tools@1 migrate entry.json --json`. The CLI takes a file with a `blocks` array; a bare `Block[]` fails with `invalid_input`. Store `data.content.blocks` and `data.to`. Check it: `data.from` is the stored version and `data.migrated` is `true` for an entry stored before 1.0.
+- **JavaScript:** `migrateBlocks(row.content, row.schemaVersion)` from `@templatical/types` (since 1.1) returns the current `Block[]`. Store the result and `CURRENT_SCHEMA_VERSION` together for every row whose stored version is older. It throws `TemplateSchemaVersionError` for blocks a newer SDK wrote and for a stored version of `null`, so pass `0` for a row that has none.
+- **Any other stack:** wrap the entry's `Block[]` as template content and keep its version: write each row as `{ "schemaVersion": <stored version>, "blocks": [ … ] }` to a file, using the row's stored `schemaVersion` and `0` only when the row has none, and run `npx -y @templatical/template-tools@1 migrate entry.json --json`. The CLI takes a file with a `blocks` array; a bare `Block[]` fails with `invalid_input`. Store `data.content.blocks` and `data.to`. Check it: `data.from` is the stored version and `data.migrated` is `true` for an entry stored before 1.0.
 
 The write-back must not race an editor's save. Run it while no editor writes saved blocks, or write each row back only if it is unchanged since you read it (compare its `updatedAt` or revision), storing `content` and `schemaVersion` in one write. Otherwise a save made in between is acknowledged and then overwritten with the older content, and the backup doesn't hold it.
 
@@ -12060,7 +12102,7 @@ A backend that renders the sent email (a `render.toMjml` provider, or `renderToM
 These apply with either approach:
 
 - Read only the block fields the image needs, and clamp them: a target-date range, font-size bounds, a maximum label length, and a measured canvas cap. The example rejects canvases above 1,200 × 160 pixels.
-- Accept every colour spelling a 1.0 editor stores: `#rrggbb`, `rgba(r, g, b, a)` for a partly transparent colour (channels 0–255, alpha rounded to three decimals) and `transparent`. Older templates also hold `#rgb`. An endpoint that accepts only hex answers 400 once an author makes a colour transparent. The SDK has no public colour normaliser; the example's `colors.ts` follows the grammar of the SDK's internal `parseColor` (on `@templatical/types/internal`, not covered by semver, so copy it rather than import it). GIF transparency is one bit, so the example draws a digit background with alpha below 1 with pixels under half alpha transparent.
+- Accept every colour spelling a 1.0 editor stores: `#rrggbb`, `rgba(r, g, b, a)` for a partly transparent colour (channels 0–255, alpha rounded to three decimals) and `transparent`. Older templates also hold `#rgb`. An endpoint that accepts only hex answers 400 once an author makes a colour transparent. In JavaScript, [`parseColor`](/api/types#colours) from `@templatical/types` reads each of them (since 1.1). Elsewhere, follow the grammar in the example's `colors.ts`. GIF transparency is one bit, so the example draws a digit background with alpha below 1 with pixels under half alpha transparent.
 - Never fetch `expiredImageUrl` from the server. Redirect to it, or accept only your own asset host; fetching an address from the request turns the endpoint into an open proxy.
 - Cache images rendered from stored blocks per parameter set, for no longer than the accuracy you need: a countdown that shows seconds and is cached for a minute can open up to 59 seconds behind, and each shorter lifetime costs more renders. Image proxies send many recipients through few IP addresses, so per-IP rate limits can't tell abuse from a large send.
 - Keep image encoding fast and cache responses by URL for a short time. The image depends on request time.
@@ -15343,6 +15385,8 @@ Renamed exports. `@templatical/editor` also exports the types among them: `Socia
 These moved to `@templatical/types/internal`, which serves Templatical's own packages and is not covered by semver: `AppliedHero`, `BACKGROUND_POSITIONS_X`, `BACKGROUND_POSITIONS_Y`, `BORDER_CORNERS`, `BORDER_SIDES`, `BUILT_IN_FONT_STACKS`, `BorderSide`, `CustomBlockFieldType`, `HEADING_LEVEL_FONT_SIZE`, `MOBILE_OVERRIDE_FIELDS`, `PARAGRAPH_LINE_HEIGHT`, `SOCIAL_ICON_GLYPHS`, `SOCIAL_ICON_STYLES`, `SOCIAL_ICON_TONES`, `SocialIconGlyph`, `TITLE_FONT_WEIGHT`, `TITLE_LINE_HEIGHT`, `applyMobileOverrides`, `assertNoSlotInContent`, `assertNoWrapperInContent`, `blockIdsOf`, `builtInPresetOf`, `decodeHtmlEntities`, `deepEqual`, `deepMergeDefaults`, `encodeCssUrl`, `fillEmptyParagraphs`, `findOpenTagEnd`, `firstFontFamily`, `formatFontFamilies`, `getMergeTagSample`, `getTagAttrValue`, `hasMergeTagSamples`, `imageAspectRatio`, `isGenericFontFamily`, `isPluralString`, `isTranslatablePath`, `mobileDesktopField`, `mobileOverrideFields`, `parseFontFamilies`, `quoteFontFamily`, `replaceMergeTagSpans`, `resolveBackgroundImage`, `resolveFontStack`, `resolveHero`, `resolveHtmlLogicMergeTagLabels`, `resolveHtmlMergeTagLabels`, `resolveMobileOverrides`, `resolveParagraphGap`, `resolveSyntax`, `scanCombinedSyntaxMatches`, `scanSyntaxMatches`, `socialIconAssetDir`, `socialIconColors`, `socialIconGlyphScale`, `socialIconHalo`, `substituteHtmlMergeTagSamples`, `substituteTextMergeTagSamples`, `toBorderCss`, `toBorderDeclarations`, `toBorderRadiusCss`, `uniformBorder`, `unwrapHtmlResolvedMergeTags`.
 
 These are removed from `@templatical/types` with no public replacement: `BACKGROUND_SIZES`, `COUNTDOWN_ALT_LOCALES`, `ExportResult`, `FontFamily`, `HERO_VERTICAL_ALIGNS`, `HeroCandidate`, `HeroNotAppliedReason`, `MobileOverrideIgnoredReason`, `RTL_LANGUAGE_PRIMARY_SUBTAGS`, `ResolvedBackgroundImage`, `ResolvedHero`, `ResolvedMobileOverrides`, `SOCIAL_ICON_TONE_COLORS`, `SyntaxMatch`, `isRtlLanguageTag`, `normalizeFontStack`, `scanMergeTagSpans`. Keep your own copy if you relied on one.
+
+Since 1.1, `FontFamily`, `formatFontFamilies`, `isGenericFontFamily` and `parseFontFamilies` are exported from `@templatical/types` again, together with [`parseColor`](/api/types#colours) and [`migrateBlocks`](/backend/saved-blocks#migrate-stored-entries).
 
 `@templatical/renderer` removes `DEFAULT_TEXT_FONT_SIZE` with no replacement, and `RenderContext` is type-only: you receive a context in a `blockRenderers` callback.
 
@@ -20363,7 +20407,7 @@ const editor = init({
 
 The Issues tab and inline canvas badges appear automatically once the quality package is available. When `lint === false` — or when every per-tool key (`a11y`, `structure`, `link`, `deliverability`, `compat`, `localization`) is `false` — the editor never lazy-loads the package: no chunk download, no UI surface.
 
-Each issue has a **Learn more** link for the person who edits the email. It opens the rule's section in the [help pages](/help/), which explain the problem and the fix in plain language, without code.
+By default, each issue has a **Learn more** link for the person who edits the email. It opens the rule's section in the [help pages](/help/), which explain the problem and the fix in plain language, without code. [`lint.references`](./options#learn-more-links) changes or hides the link.
 
 Set any single linter to `false` to drop just that tool's rules:
 
@@ -20669,13 +20713,38 @@ Enabled by default for non-default language versions. Set `localization: false` 
 
 Hidden blocks and their descendants are excluded. The default language produces no localization findings. See [Missing values](/guide/localized-templates#missing-values), [Out-of-date values](/guide/localized-templates#out-of-date-values) and [Merge tags](/guide/localized-templates#merge-tags). `validate --locale` exits 1 on this rule because its severity is `error`. Missing and stale translations stay warnings.
 
+## "Learn more" links {#learn-more-links}
+
+`init({ lint: { references } })` (editor only, since 1.1) controls the "Learn more" link of each issue in the Issues panel, for example to open your own help pages. Its type is `false | ((issue: LintIssue) => string | null)`.
+
+| Value | Link |
+| --- | --- |
+| omitted | The issue's own `reference`, the rule's section in the [help pages](/help/) |
+| `false` | None, on any issue |
+| a function | The URL it returns for that issue; `null` or `""` hides that issue's link |
+
+```ts
+import { init } from "@templatical/editor";
+
+const helpPages: Record<string, string> = {
+  "a11y.img-missing-alt": "https://help.example.com/alt-text",
+};
+
+await init({
+  container: "#editor",
+  lint: { references: (issue) => helpPages[issue.ruleId] ?? null },
+});
+```
+
+The function is synchronous and runs on every render of the panel, so look the URL up instead of fetching it. If it throws, the link is hidden and `onError` receives the error, once per rule. Headless `lint*` functions don't take this option; read or replace `issue.reference` yourself.
+
 ## Disabling lint
 
-Headless callers can set `disabled: true` for a fast empty result. In the editor, pass `init({ container, lint: false })`: the quality package is not imported, and the Issues tab and inline badges do not render. `EditorLintOptions` omits `disabled`, `messageLocale`, `contentLocale`, `customBlocks`, and `mergeTagSyntax`. Setting every category to `false` also skips the quality import.
+Headless callers can set `disabled: true` for a fast empty result. In the editor, pass `init({ container, lint: false })`: the quality package is not imported, and the Issues tab and inline badges do not render. `EditorLintOptions` omits `disabled`, `messageLocale`, `contentLocale`, `customBlocks`, and `mergeTagSyntax`. It adds `references`. Setting every category to `false` also skips the quality import.
 
 ## Check it
 
-Run `pnpm --filter @templatical/quality run test` to check rule overrides and category assignments. In an editor instance with `lint: false`, verify that the Issues tab and inline badges are absent.
+Run `pnpm --filter @templatical/quality run test` to check rule overrides and category assignments. In an editor instance with `lint: false`, verify that the Issues tab and inline badges are absent. With `references: false`, open the Issues tab and verify that no issue has a "Learn more" link.
 
 ---
 

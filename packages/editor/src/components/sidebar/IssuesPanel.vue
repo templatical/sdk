@@ -26,6 +26,7 @@ import {
   TEMPLATE_LINT_KEY,
   AI_FEATURE_KEY,
   EDITOR_KEY,
+  LINT_REFERENCE_KEY,
   SIZE_CHECK_KEY,
   UI_LOCALE_KEY,
   LOCALE_CHIP_OPENERS_KEY,
@@ -119,6 +120,10 @@ const lint = inject(TEMPLATE_LINT_KEY, null);
 const editor = inject(EDITOR_KEY, null);
 const sizeCheck = inject(SIZE_CHECK_KEY, null);
 const locale = inject(UI_LOCALE_KEY, "en");
+const referenceFor = inject(LINT_REFERENCE_KEY, null);
+function issueLink(issue: LintIssue): string | null {
+  return referenceFor ? referenceFor(issue) : issue.reference;
+}
 const scrollToBlock = useScrollToBlock();
 const chipOpeners = inject(LOCALE_CHIP_OPENERS_KEY, null);
 
@@ -585,13 +590,19 @@ function applyFix(issue: LintIssue): void {
               {{ issue.ruleId }}
             </p>
             <div class="tpl:flex tpl:flex-wrap tpl:items-center tpl:gap-1.5">
-              <a
-                :href="issue.reference"
-                target="_blank"
-                rel="noopener"
-                class="tpl:inline-block tpl:text-xs tpl:text-[var(--tpl-primary)] tpl:underline tpl:underline-offset-2 tpl:focus-visible:outline-2 tpl:focus-visible:outline-[var(--tpl-primary)]"
-                >{{ t.issues.learnMore }}</a
-              >
+              <!-- One call per render: a host function may answer differently
+                   the next time. -->
+              <template v-for="url in [issueLink(issue)]" :key="url ?? ''">
+                <a
+                  v-if="url"
+                  :href="url"
+                  data-testid="issue-learn-more"
+                  target="_blank"
+                  rel="noopener"
+                  class="tpl:inline-block tpl:text-xs tpl:text-[var(--tpl-primary)] tpl:underline tpl:underline-offset-2 tpl:focus-visible:outline-2 tpl:focus-visible:outline-[var(--tpl-primary)]"
+                  >{{ t.issues.learnMore }}</a
+                >
+              </template>
               <button
                 v-if="issue.blockId"
                 type="button"

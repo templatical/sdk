@@ -137,7 +137,7 @@ const editor = init({
 
 The Issues tab and inline canvas badges appear automatically once the quality package is available. When `lint === false` — or when every per-tool key (`a11y`, `structure`, `link`, `deliverability`, `compat`, `localization`) is `false` — the editor never lazy-loads the package: no chunk download, no UI surface.
 
-Each issue has a **Learn more** link for the person who edits the email. It opens the rule's section in the [help pages](/help/), which explain the problem and the fix in plain language, without code.
+By default, each issue has a **Learn more** link for the person who edits the email. It opens the rule's section in the [help pages](/help/), which explain the problem and the fix in plain language, without code. [`lint.references`](./options#learn-more-links) changes or hides the link.
 
 Set any single linter to `false` to drop just that tool's rules:
 

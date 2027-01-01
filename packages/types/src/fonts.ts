@@ -12,8 +12,12 @@
 
 import type { CustomFont } from "./config";
 
+/** One family of a CSS `font-family` value. */
 export interface FontFamily {
-  /** The family name, quotes removed and backslash escapes resolved. */
+  /**
+   * The family name without its quotes. Backslash escapes are resolved in a
+   * quoted name only; in an unquoted one they have no special meaning.
+   */
   name: string;
   /**
    * Whether the source quoted it. Quoting matters for generic keywords:
@@ -73,10 +77,11 @@ function isSpace(char: string): boolean {
 
 /**
  * The families in a `font-family` value, or `[]` when it sets no font. That
- * covers blank, a CSS-wide keyword, and any list a browser would reject (an
- * empty entry, a CSS-wide keyword among other families, an unterminated
- * quote), because a browser drops an invalid declaration and renders no font
- * from it. A trailing `!important` is ignored.
+ * covers blank, a CSS-wide keyword, and a list with an empty entry, a CSS-wide
+ * keyword among other families or an unterminated quote, because a browser
+ * drops such a declaration and renders no font from it. It is no
+ * validator: an unquoted name that isn't valid CSS, such as `123`, is still
+ * returned. A trailing `!important` is ignored.
  */
 export function parseFontFamilies(value: unknown): FontFamily[] {
   if (typeof value !== "string") return [];

@@ -126,7 +126,7 @@ const editor = init({
 
 Der Tab „Probleme“ und die Canvas-Badges erscheinen automatisch, sobald das Quality-Paket verfügbar ist. Bei `lint === false` — oder wenn jeder Linter-Key (`a11y`, `structure`, `link`, `deliverability`, `compat`, `localization`) auf `false` steht — lädt der Editor das Paket gar nicht erst nach: kein Chunk-Download, keine UI.
 
-Jedes Issue hat einen Link **Mehr erfahren** für die Person, die die E-Mail bearbeitet. Er öffnet den Abschnitt der Regel in den [Hilfeseiten](/de/help/), die das Problem und die Lösung in einfacher Sprache und ohne Code erklären.
+Standardmäßig hat jedes Issue einen Link **Mehr erfahren** für die Person, die die E-Mail bearbeitet. Er öffnet den Abschnitt der Regel in den [Hilfeseiten](/de/help/), die das Problem und die Lösung in einfacher Sprache und ohne Code erklären. [`lint.references`](./options#learn-more-links) ändert oder verbirgt den Link.
 
 Setzen Sie einen einzelnen Linter auf `false`, um nur dessen Regeln auszuschalten:
 

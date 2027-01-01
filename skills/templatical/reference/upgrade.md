@@ -129,8 +129,9 @@ changes: `schemaVersion`, a table cell's `content` read as plain text,
   their URLs, so the endpoint keeps accepting the old key next to the new one;
 - colour validation on those URLs and endpoints. A 1.0 editor stores an edited
   colour as `#rrggbb`, `rgba(r, g, b, a)` or `transparent`, so an endpoint
-  that accepts only hex answers 400 for a transparent colour. The SDK has no
-  public colour normaliser: propose copying the grammar of `parseColor`
+  that accepts only hex answers 400 for a transparent colour. When the
+  target is 1.1 or newer and the code is JavaScript or TypeScript, propose `parseColor` from
+  `@templatical/types`. Otherwise propose copying its grammar
   (`packages/types/src/color.ts` at the target's tag), as the countdown
   example's `colors.ts` does.
 
@@ -145,7 +146,11 @@ backend renderer, a countdown image endpoint, search indexing, reports,
 exports). You can only search the codebase you run in: name each one they list
 in the report as not checked.
 
-When the code imports an export the target moved to an `@templatical/*/internal`
+`parseFontFamilies`, `formatFontFamilies`, `isGenericFontFamily`, `parseColor`
+and `migrateBlocks` are public on `@templatical/types` from 1.1, whatever the
+1.0 entries say: for that target or a newer one, keep or propose that import.
+
+When the code imports any other export the target moved to an `@templatical/*/internal`
 entry, or removed, and the entry names no public replacement, propose copying
 the function into the consumer's own code and tell the user to raise it
 upstream as an issue on `templatical/sdk`. Never import from

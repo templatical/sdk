@@ -1,5 +1,5 @@
 ---
-description: LintOptions uses the rule-prefix categories (a11y, structure, link, deliverability, compat, localization), one full-ID rules map, and messageLocale for diagnostic language; the editor accepts false or EditorLintOptions.
+description: LintOptions uses the rule-prefix categories (a11y, structure, link, deliverability, compat, localization), one full-ID rules map, and messageLocale for diagnostic language; the editor accepts false or EditorLintOptions, whose references option controls the Learn more links.
 ---
 
 # Options
@@ -107,10 +107,35 @@ Enabled by default for non-default language versions. Set `localization: false` 
 
 Hidden blocks and their descendants are excluded. The default language produces no localization findings. See [Missing values](/guide/localized-templates#missing-values), [Out-of-date values](/guide/localized-templates#out-of-date-values) and [Merge tags](/guide/localized-templates#merge-tags). `validate --locale` exits 1 on this rule because its severity is `error`. Missing and stale translations stay warnings.
 
+## "Learn more" links {#learn-more-links}
+
+`init({ lint: { references } })` (editor only, since 1.1) controls the "Learn more" link of each issue in the Issues panel, for example to open your own help pages. Its type is `false | ((issue: LintIssue) => string | null)`.
+
+| Value | Link |
+| --- | --- |
+| omitted | The issue's own `reference`, the rule's section in the [help pages](/help/) |
+| `false` | None, on any issue |
+| a function | The URL it returns for that issue; `null` or `""` hides that issue's link |
+
+```ts
+import { init } from "@templatical/editor";
+
+const helpPages: Record<string, string> = {
+  "a11y.img-missing-alt": "https://help.example.com/alt-text",
+};
+
+await init({
+  container: "#editor",
+  lint: { references: (issue) => helpPages[issue.ruleId] ?? null },
+});
+```
+
+The function is synchronous and runs on every render of the panel, so look the URL up instead of fetching it. If it throws, the link is hidden and `onError` receives the error, once per rule. Headless `lint*` functions don't take this option; read or replace `issue.reference` yourself.
+
 ## Disabling lint
 
-Headless callers can set `disabled: true` for a fast empty result. In the editor, pass `init({ container, lint: false })`: the quality package is not imported, and the Issues tab and inline badges do not render. `EditorLintOptions` omits `disabled`, `messageLocale`, `contentLocale`, `customBlocks`, and `mergeTagSyntax`. Setting every category to `false` also skips the quality import.
+Headless callers can set `disabled: true` for a fast empty result. In the editor, pass `init({ container, lint: false })`: the quality package is not imported, and the Issues tab and inline badges do not render. `EditorLintOptions` omits `disabled`, `messageLocale`, `contentLocale`, `customBlocks`, and `mergeTagSyntax`. It adds `references`. Setting every category to `false` also skips the quality import.
 
 ## Check it
 
-Run `pnpm --filter @templatical/quality run test` to check rule overrides and category assignments. In an editor instance with `lint: false`, verify that the Issues tab and inline badges are absent.
+Run `pnpm --filter @templatical/quality run test` to check rule overrides and category assignments. In an editor instance with `lint: false`, verify that the Issues tab and inline badges are absent. With `references: false`, open the Issues tab and verify that no issue has a "Learn more" link.

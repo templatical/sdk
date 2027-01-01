@@ -37,6 +37,18 @@ describe("resolveLintOptions", () => {
     });
   });
 
+  it("keeps references away from the linter", () => {
+    expect(
+      resolveLintOptions({
+        uiLocale: "en",
+        lint: { references: false, rules: { "a11y.img-missing-alt": "off" } },
+      }),
+    ).toEqual({
+      messageLocale: "en",
+      rules: { "a11y.img-missing-alt": "off" },
+    });
+  });
+
   it("preserves per-category false", () => {
     expect(
       resolveLintOptions({

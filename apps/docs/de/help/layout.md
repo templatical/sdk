@@ -85,7 +85,7 @@ Einige Probleme lassen sich im Editor nicht beheben. Sie sind entstanden, als di
 
 ### Hero als normaler Abschnitt {#structure-hero-not-applied}
 
-**Was es bedeutet.** Für diesen Abschnitt ist Hero eingeschaltet. Ein Hero zeigt Ihren Inhalt auf einem großen Bild, aber etwas dafür fehlt. Deshalb erscheint ein normaler Abschnitt.
+**Was es bedeutet.** Dieser Abschnitt ist als Hero eingestellt: ein großes Bild mit Ihrem Inhalt darauf, so hoch wie das Bild oder wie von Ihnen festgelegt. Etwas dafür fehlt, deshalb erscheint ein normaler Abschnitt.
 
 **So beheben Sie es.** Das Problem nennt, was fehlt:
 
@@ -93,7 +93,7 @@ Einige Probleme lassen sich im Editor nicht beheben. Sie sind entstanden, als di
 - **Er hat kein Hintergrundbild.** Fügen Sie unter **Hintergrund** eines hinzu.
 - **Die Größe des Bildes ist nicht bekannt.** Stellen Sie **Höhe** auf **Fest** und geben Sie eine Höhe ein.
 
-Brauchen Sie keinen Hero, schalten Sie **Hero** aus.
+Brauchen Sie keinen Hero, stellen Sie **Höhe** auf **Wie Inhalt**. Diese Einstellung sehen Sie nur, solange der Abschnitt eine Spalte hat. Ein Abschnitt, der mehrere Spalten behalten soll, kann so bleiben: Die Empfänger sehen einen normalen Abschnitt, nur diese Meldung bleibt.
 
 ## Farben
 
@@ -134,7 +134,7 @@ Brauchen Sie keinen Hero, schalten Sie **Hero** aus.
 **So beheben Sie es.** Das Problem nennt die Einstellung:
 
 - **Der Wert ist nicht verwendbar.** Geben Sie ihn in den Einstellungen des Blocks für Smartphones neu ein.
-- **Es ist der Innenabstand eines Hero-Abschnitts.** Ein Hero behält überall denselben Innenabstand. Setzen Sie den Innenabstand für Smartphones zurück, oder schalten Sie **Hero** aus.
+- **Es ist der Innenabstand eines Hero-Abschnitts.** Ein Hero behält überall denselben Innenabstand. Entfernen Sie die Smartphone-Einstellung mit der Zurücksetzen-Schaltfläche unter **Mobil**.
 - **Die Einstellung passt nicht zu dieser Art von Block.** Das können Sie im Editor nicht ändern. Es schadet nicht, und Ihr technisches Team kann sie entfernen.
 
 ## Symbole und Tabellen

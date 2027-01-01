@@ -140,7 +140,7 @@ Die meisten dieser Probleme nennen die betroffenen E-Mail-Programme. Nutzt sie n
 
 **Warum es wichtig ist.** Manche E-Mail-Programme zeigen solche Bilder nicht, und sie machen die E-Mail sehr groß.
 
-**So beheben Sie es.** Laden Sie das Bild hoch und verwenden Sie dieses, oder geben Sie seine Webadresse unter **Bild-URL** ein.
+**So beheben Sie es.** Ersetzen Sie es durch ein hochgeladenes Bild oder dessen Webadresse, und zwar in der Einstellung, zu der das Bild gehört: **Bild-URL** bei einem Bild, **Eigenes Vorschaubild** bei einem Video oder das Bild unter **Hintergrund** bei einem Abschnitt.
 
 **Mehr dazu:** [Welche E-Mail-Programme es unterstützen, bei Can I email](https://www.caniemail.com/features/image-base64/) (technisch, Englisch)
 

@@ -85,7 +85,7 @@ A few of them can't be fixed in the editor. They point to a problem in how the e
 
 ### Hero section shown as a normal section {#structure-hero-not-applied}
 
-**What it means.** Hero is turned on for this section. A hero shows your content on top of a large image, but something it needs is missing, so readers see a normal section.
+**What it means.** This section is set up as a hero: a large image with your content on top, as high as the image or a height you chose. Something a hero needs is missing, so readers see a normal section.
 
 **How to fix it.** The issue says what is missing:
 
@@ -93,7 +93,7 @@ A few of them can't be fixed in the editor. They point to a problem in how the e
 - **It has no background image.** Add one under **Background**.
 - **The size of the image isn't known.** Set **Height** to **Fixed** and enter a height.
 
-If you don't need a hero, turn **Hero** off.
+If you don't need a hero, set **Height** to **Fit content**. You see this setting only while the section has one column. A section that should keep several columns can stay as it is: readers see a normal section, and only this message remains.
 
 ## Colours
 
@@ -134,7 +134,7 @@ If you don't need a hero, turn **Hero** off.
 **How to fix it.** The issue says which setting it is:
 
 - **The value can't be used.** Enter it again in the block's settings for phones.
-- **It is the padding of a hero section.** A hero keeps the same padding everywhere. Reset the padding for phones, or turn **Hero** off.
+- **It is the padding of a hero section.** A hero keeps the same padding everywhere. Remove the phone setting with the reset button under **Mobile**.
 - **The setting doesn't fit this kind of block.** You can't change this in the editor. It does no harm, and your technical team can remove it.
 
 ## Icons and tables
