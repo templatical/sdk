@@ -1,5 +1,32 @@
 # @templatical/editor
 
+## 1.1.0
+
+### Minor Changes
+
+- 6bce2c0: "Learn more" in the Issues tab now opens help pages written for the person who edits the email. They cover every lint rule in plain English and German, with what the issue means, why it matters and how to fix it.
+
+  `LintIssue.reference` points at those pages, `https://docs.templatical.com/help/<page>#<rule-id>` with a hyphen for the dot in the rule id, and at their `/de/` version when `messageLocale` is German. It used to point at the rule catalogs or at a third-party site such as w3.org. Code that compares `reference` with a fixed address needs the new one; `ruleId` is the stable way to recognise a rule.
+
+- ac3256b: The editor's header has **Undo** and **Redo** buttons, first on the left. They appear by default; `init({ header: { historyButtons: false } })` hides them, and the keyboard shortcuts keep working. The header switches to its compact layout a little earlier to make room, and a compact header narrower than 600px leaves the buttons out. `Ctrl+Y` now redoes as well.
+
+  Undo and redo no longer act while a version from the version history is on the canvas. Before, undo replaced the previewed version with an old step of the template, and leaving the preview kept that version as a redo step. An edit made on the previewed version was also recorded as an undo step of the template.
+
+- 6913069: `init({ lint: { references } })` controls the "Learn more" links in the Issues panel. `false` hides them, and a function returns your own help URL for each issue, or `null` to hide that issue's link. Without the option each link opens the issue's own `reference`, as before. The editor also exports the `LintIssue` type and the types it uses.
+
+### Patch Changes
+
+- 59d3ed4: With collaboration, content edits made while `load()` or `create()` waits for its provider are no longer lost. They are sent to the template that is still open. Loading that same template again keeps them, and `create()` without content carries them into the new template. Before, the answer replaced them without a notice, and another session's batch or an undo in that time took them off the canvas.
+
+  `useEditor()` returns a new `isReplacing` ref: true while `load()` or `create()` applies its provider's answer.
+
+- c3e79f9: Lint messages are easier to understand for the person who edits the email, in every bundled language. For example, "A link in this block has an empty or '#' href." is now "A link in this block leads nowhere." Field names, numbers and addresses stay in the text; HTML details such as the empty `href` are left out, and the rule id still identifies the problem. The messages also use the editor's own labels now, such as "Abschnitt" in German. Rule ids and severities are unchanged.
+- dd646cd: With collaboration, `load()` of the template that is already open no longer puts back older content when a change was confirmed while the request ran. The canvas showed the older content, and `revision` went back with it, until the next change arrived.
+- Updated dependencies [6bce2c0]
+- Updated dependencies [c3e79f9]
+  - @templatical/quality@1.1.0
+  - @templatical/renderer@1.1.0
+
 ## 1.0.3
 
 ### Patch Changes

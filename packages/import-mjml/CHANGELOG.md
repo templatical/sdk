@@ -1,5 +1,12 @@
 # @templatical/import-mjml
 
+## 1.1.0
+
+### Patch Changes
+
+- Updated dependencies [7f7dde9]
+  - @templatical/types@1.1.0
+
 ## 1.0.3
 
 ### Patch Changes
