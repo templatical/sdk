@@ -25,7 +25,7 @@ Einige Probleme lassen sich im Editor nicht beheben. Sie sind entstanden, als di
 
 **Warum es wichtig ist.** In der E-Mail entsteht eine leere Lücke.
 
-**So beheben Sie es.** Fügen Sie dem Abschnitt etwas hinzu, oder wählen Sie **Beheben**, um ihn zu entfernen.
+**So beheben Sie es.** Fügen Sie dem Abschnitt etwas hinzu, oder wählen Sie **Beheben**, um ihn zu entfernen. Während Sie an einer Übersetzung arbeiten, fehlt **Beheben** hier: Wechseln Sie in die Standardsprache, um den Abschnitt zu entfernen.
 
 ### Leere Spalte {#structure-empty-column}
 
@@ -53,13 +53,13 @@ Einige Probleme lassen sich im Editor nicht beheben. Sie sind entstanden, als di
 
 **Was es bedeutet.** Für den Abschnitt ist eine andere Zahl von Spalten eingestellt, als er enthält. Durch normales Bearbeiten passiert das nicht. Meist kommt es von einem Import.
 
-**So beheben Sie es.** Wählen Sie in den Einstellungen des Abschnitts die Zahl der **Spalten** neu. Bleibt das Problem, bauen Sie den Abschnitt neu und sagen Sie Ihrem technischen Team Bescheid.
+**So beheben Sie es.** Wählen Sie in den Einstellungen des Abschnitts eine andere Zahl von **Spalten** und danach die gewünschte. Bei weniger Spalten wandert der Inhalt der entfernten in die letzte Spalte. Prüfen Sie den Abschnitt deshalb danach. Bleibt das Problem, bauen Sie den Abschnitt neu und sagen Sie Ihrem technischen Team Bescheid.
 
 ### Nicht verwendete Spaltenbreiten {#structure-column-widths-ignored}
 
 **Was es bedeutet.** Der Abschnitt hat eigene Spaltenbreiten, die sich nicht verwenden lassen: Es sind zu viele oder zu wenige, oder eine davon ist keine gültige Zahl. Die E-Mail nutzt stattdessen die normalen Breiten.
 
-**So beheben Sie es.** Wählen Sie die Zahl der **Spalten** neu. Brauchen Sie besondere Breiten, geben Sie sie unter **Spaltenbreiten** für jede Spalte ein.
+**So beheben Sie es.** Geben Sie unter **Spaltenbreiten** eine neue Breite ein. Der Editor setzt dann alle Breiten des Abschnitts. Um zu den normalen Breiten zurückzukehren, wählen Sie eine andere Zahl von **Spalten** und danach die gewünschte.
 
 ## Hintergründe und Hero-Abschnitte
 

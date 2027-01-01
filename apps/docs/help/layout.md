@@ -25,7 +25,7 @@ A few of them can't be fixed in the editor. They point to a problem in how the e
 
 **Why it matters.** Readers see an empty gap.
 
-**How to fix it.** Add something to the section, or select **Fix** to remove it.
+**How to fix it.** Add something to the section, or select **Fix** to remove it. While you work on a translation, **Fix** isn't offered here: switch to the default language to remove the section.
 
 ### Empty column {#structure-empty-column}
 
@@ -53,13 +53,13 @@ A few of them can't be fixed in the editor. They point to a problem in how the e
 
 **What it means.** The section is set to one number of columns but contains a different number. This doesn't happen through normal editing. It usually comes from an import.
 
-**How to fix it.** Choose the number of **Columns** again in the section's settings. If the issue stays, build the section again and tell your technical team.
+**How to fix it.** In the section's settings, choose a different number of **Columns**, then the number you want. With fewer columns, the content of the removed ones moves into the last column, so check the section afterwards. If the issue stays, build the section again and tell your technical team.
 
 ### Unused column widths {#structure-column-widths-ignored}
 
 **What it means.** The section has its own column widths, but they can't be used: there are too many or too few of them, or one isn't a valid number. The email uses the standard widths instead.
 
-**How to fix it.** Choose the number of **Columns** again. If you need special widths, enter them for each column under **Column widths**.
+**How to fix it.** Enter a new width under **Column widths**. The editor then sets all widths of the section. To go back to the standard widths, choose a different number of **Columns**, then the number you want.
 
 ## Backgrounds and hero sections
 
