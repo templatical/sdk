@@ -31,7 +31,49 @@ bun add @templatical/types
 
 Farbfelder verwenden `string`. Speichere deckende Farben als kleingeschriebenes sechsstelliges Hex (`#rrggbb`) und teilweise transparente Farben als `rgba(r, g, b, a)` mit ganzzahligen Kanälen und höchstens drei Nachkommastellen für Alpha. `"transparent"` überschreibt eine geerbte Farbe mit Transparenz. Eine nicht gesetzte optionale Farbe wird weggelassen; eine nicht gesetzte erforderliche Farbe wird als `""` gespeichert. Ein älterer gespeicherter Wert `""` wird ebenfalls als nicht gesetzt gelesen. Der Editor-Kern normalisiert bekannte Farbfelder bei `updateBlock` und `updateSettings`. Andere CSS-Farbschreibweisen wie `hsl()` und `currentColor` werden nicht normalisiert und können von Lint-Regeln nicht gelesen werden. Ein nicht lesbarer Wert wird unverändert gerendert.
 
-`@templatical/types/internal` exportiert `parseColor(input)` für SDK-interne Pakete. Das Ergebnis ist `{ kind: "color", value }`, `{ kind: "transparent" }`, `{ kind: "unset" }` oder `{ kind: "invalid", value }`. Der Parser liest Hex, CSS `rgb()`/`rgba()` und benannte Farben. Prüfe ein gespeichertes Template mit `npx -y @templatical/template-tools validate <file>` und finde nicht lesbare oder nicht kanonische Farbwerte mit `lintStructure`.
+`parseColor(input: unknown): ParsedColor` (ab 1.1) liest eine Farbe in die Schreibweise, die der Editor speichert. So lassen sich zwei Farben vergleichen, unabhängig von ihrer ursprünglichen Syntax. Die Funktion liest Hex, CSS `rgb()`/`rgba()` und benannte Farben und wirft nie einen Fehler.
+
+| `kind` | Bedeutung |
+|---|---|
+| `"color"` | `value` ist die kanonische Schreibweise: `#rrggbb`, oder `rgba(r, g, b, a)` bei teilweiser Transparenz |
+| `"transparent"` | `transparent` oder eine Farbe mit Alpha 0 |
+| `"unset"` | `undefined`, `null`, ein leerer String, `inherit`, `initial`, `unset`, `revert` oder `none` |
+| `"invalid"` | Alles andere, etwa `hsl()` oder `currentColor`; `value` ist die unveränderte Eingabe |
+
+```ts
+import { parseColor } from "@templatical/types";
+
+parseColor("RGB(255, 0, 0)"); // { kind: "color", value: "#ff0000" }
+parseColor("#F00"); // { kind: "color", value: "#ff0000" }
+```
+
+Prüfen Sie ein gespeichertes Template mit `npx -y @templatical/template-tools validate <file>` und finden Sie nicht lesbare oder nicht kanonische Farbwerte mit `lintStructure`.
+
+## Schriften
+
+Ein Schriftfeld enthält einen CSS-Wert für `font-family`. Diese Funktionen (ab 1.1) lesen und schreiben ihn, zum Beispiel um `customFonts[].fallback` aus einem gespeicherten Stack zu bilden.
+
+| Funktion | Rückgabe |
+|---|---|
+| `parseFontFamilies(value: unknown): FontFamily[]` | Die Familien in ihrer Reihenfolge, oder `[]`, wenn der Wert keine Schrift setzt oder ein Browser die Liste ablehnen würde |
+| `formatFontFamilies(families: readonly FontFamily[]): string` | Der `font-family`-Wert, Familien mit Anführungszeichen in einfachen |
+| `isGenericFontFamily(family: FontFamily): boolean` | `true` für ein generisches Schlüsselwort ohne Anführungszeichen wie `sans-serif` oder `system-ui` |
+
+`FontFamily` ist `{ name: string; quoted: boolean }`. Anführungszeichen sind bei generischen Schlüsselwörtern wichtig: `serif` ohne Anführungszeichen ist die generische Familie, `'serif'` benennt eine Schrift.
+
+```ts
+import {
+  formatFontFamilies,
+  isGenericFontFamily,
+  parseFontFamilies,
+} from "@templatical/types";
+
+const families = parseFontFamilies('"Open Sans", Arial, sans-serif');
+// [{ name: "Open Sans", quoted: true }, { name: "Arial", quoted: false }, { name: "sans-serif", quoted: false }]
+
+formatFontFamilies(families.filter((family) => !isGenericFontFamily(family)));
+// "'Open Sans', Arial"
+```
 
 ## Template-Struktur
 

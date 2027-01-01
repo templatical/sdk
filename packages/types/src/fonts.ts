@@ -12,6 +12,7 @@
 
 import type { CustomFont } from "./config";
 
+/** One family of a CSS `font-family` value. */
 export interface FontFamily {
   /** The family name, quotes removed and backslash escapes resolved. */
   name: string;

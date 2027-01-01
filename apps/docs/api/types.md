@@ -31,7 +31,49 @@ bun add @templatical/types
 
 Colour fields use `string`. Store opaque colours as lowercase six-digit hex (`#rrggbb`), and partial alpha as `rgba(r, g, b, a)` with integer channels and at most three alpha decimals. Use `"transparent"` to override an inherited colour with transparency. An unset optional colour is omitted; an unset required colour is stored as `""`. An older stored `""` also reads as unset. The editor core normalizes known colour fields on `updateBlock` and `updateSettings`. Other CSS colour syntax, such as `hsl()` and `currentColor`, is not normalized and may not be understood by lint rules. A value the parser cannot read is rendered as written.
 
-`@templatical/types/internal` exports `parseColor(input)` for the SDK's own packages. It returns `{ kind: "color", value }`, `{ kind: "transparent" }`, `{ kind: "unset" }`, or `{ kind: "invalid", value }`. It reads hex, CSS `rgb()`/`rgba()` and named colours. Use `npx -y @templatical/template-tools validate <file>` to check a stored template and `lintStructure` to find unreadable or non-canonical colour values.
+`parseColor(input: unknown): ParsedColor` (since 1.1) reads a colour into the spelling the editor stores, so two colours can be compared whatever syntax each was written in. It reads hex, CSS `rgb()`/`rgba()` and named colours, and never throws.
+
+| `kind` | Meaning |
+|---|---|
+| `"color"` | `value` is the canonical spelling: `#rrggbb`, or `rgba(r, g, b, a)` for partial alpha |
+| `"transparent"` | `transparent`, or a colour with alpha 0 |
+| `"unset"` | `undefined`, `null`, a blank string, `inherit`, `initial`, `unset`, `revert` or `none` |
+| `"invalid"` | Anything else, such as `hsl()` or `currentColor`; `value` is the input unchanged |
+
+```ts
+import { parseColor } from "@templatical/types";
+
+parseColor("RGB(255, 0, 0)"); // { kind: "color", value: "#ff0000" }
+parseColor("#F00"); // { kind: "color", value: "#ff0000" }
+```
+
+Use `npx -y @templatical/template-tools validate <file>` to check a stored template and `lintStructure` to find unreadable or non-canonical colour values.
+
+## Fonts
+
+A font field holds a CSS `font-family` value. These functions (since 1.1) read and write one, for example to build `customFonts[].fallback` from a stored stack.
+
+| Function | Returns |
+|---|---|
+| `parseFontFamilies(value: unknown): FontFamily[]` | The families in order, or `[]` when the value sets no font or a browser would reject the list |
+| `formatFontFamilies(families: readonly FontFamily[]): string` | The `font-family` value, quoted families in single quotes |
+| `isGenericFontFamily(family: FontFamily): boolean` | `true` for an unquoted generic keyword such as `sans-serif` or `system-ui` |
+
+`FontFamily` is `{ name: string; quoted: boolean }`. Quoting matters for generic keywords: unquoted `serif` is the generic family, quoted `'serif'` names a font.
+
+```ts
+import {
+  formatFontFamilies,
+  isGenericFontFamily,
+  parseFontFamilies,
+} from "@templatical/types";
+
+const families = parseFontFamilies('"Open Sans", Arial, sans-serif');
+// [{ name: "Open Sans", quoted: true }, { name: "Arial", quoted: false }, { name: "sans-serif", quoted: false }]
+
+formatFontFamilies(families.filter((family) => !isGenericFontFamily(family)));
+// "'Open Sans', Arial"
+```
 
 ## Template Structure
 
