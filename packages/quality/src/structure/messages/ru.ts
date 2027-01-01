@@ -56,12 +56,13 @@ const ru: typeof en = {
   "structure.hero-not-applied.columns": {
     message:
       "Главному экрану нужна одна колонка, поэтому он выглядит как обычная секция.",
-    suggestion: "Оставьте одну колонку или выключите главный экран.",
+    suggestion: "Если нужен главный экран, оставьте одну колонку.",
   },
   "structure.hero-not-applied.image": {
     message:
       "Главному экрану нужно фоновое изображение, поэтому он выглядит как обычная секция.",
-    suggestion: "Добавьте фоновое изображение или выключите главный экран.",
+    suggestion:
+      "Добавьте фоновое изображение или выберите высоту «По содержимому».",
   },
   "structure.hero-not-applied.size": {
     message:
@@ -92,7 +93,7 @@ const ru: typeof en = {
   "structure.mobile-override-ignored.hero": {
     message:
       "Главный экран сохраняет на телефонах тот же внутренний отступ, поэтому эта настройка не действует.",
-    suggestion: "Сбросьте отступ для телефонов или выключите главный экран.",
+    suggestion: "Сбросьте отступ для телефонов.",
   },
   "structure.social-icon-missing-image": {
     message:

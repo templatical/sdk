@@ -56,12 +56,12 @@ const pl: typeof en = {
   "structure.hero-not-applied.columns": {
     message:
       "Sekcja główna wymaga jednej kolumny, dlatego wygląda jak zwykła sekcja.",
-    suggestion: "Ustaw jedną kolumnę albo wyłącz sekcję główną.",
+    suggestion: "Jeśli chcesz mieć sekcję główną, ustaw jedną kolumnę.",
   },
   "structure.hero-not-applied.image": {
     message:
       "Sekcja główna wymaga obrazu tła, dlatego wygląda jak zwykła sekcja.",
-    suggestion: "Dodaj obraz tła albo wyłącz sekcję główną.",
+    suggestion: "Dodaj obraz tła albo ustaw wysokość na „Dopasuj do treści”.",
   },
   "structure.hero-not-applied.size": {
     message:
@@ -92,7 +92,7 @@ const pl: typeof en = {
   "structure.mobile-override-ignored.hero": {
     message:
       "Sekcja główna zachowuje na telefonach ten sam odstęp wewnętrzny, więc to ustawienie nie działa.",
-    suggestion: "Zresetuj odstęp dla telefonów albo wyłącz sekcję główną.",
+    suggestion: "Zresetuj odstęp dla telefonów.",
   },
   "structure.social-icon-missing-image": {
     message:

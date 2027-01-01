@@ -54,12 +54,13 @@ const ro: typeof en = {
   "structure.hero-not-applied.columns": {
     message:
       "Un hero are nevoie de o singură coloană, așa că apare ca o secțiune obișnuită.",
-    suggestion: "Treceți la o coloană sau dezactivați Hero.",
+    suggestion: "Dacă doriți un hero, treceți la o singură coloană.",
   },
   "structure.hero-not-applied.image": {
     message:
       "Un hero are nevoie de o imagine de fundal, așa că apare ca o secțiune obișnuită.",
-    suggestion: "Adăugați o imagine de fundal sau dezactivați Hero.",
+    suggestion:
+      "Adăugați o imagine de fundal sau setați înălțimea la „Potriviți la conținut”.",
   },
   "structure.hero-not-applied.size": {
     message:
@@ -90,7 +91,7 @@ const ro: typeof en = {
   "structure.mobile-override-ignored.hero": {
     message:
       "Un hero păstrează aceeași spațiere pe telefoane, așa că această setare nu are efect.",
-    suggestion: "Resetați spațierea pentru telefoane sau dezactivați Hero.",
+    suggestion: "Resetați spațierea pentru telefoane.",
   },
   "structure.social-icon-missing-image": {
     message:

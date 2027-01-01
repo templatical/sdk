@@ -53,12 +53,12 @@ const en = {
   },
   "structure.hero-not-applied.columns": {
     message: "A hero needs a single column, so this shows as a normal section.",
-    suggestion: "Switch to one column, or turn Hero off.",
+    suggestion: "If you want a hero, switch to one column.",
   },
   "structure.hero-not-applied.image": {
     message:
       "A hero needs a background image, so this shows as a normal section.",
-    suggestion: "Add a background image, or turn Hero off.",
+    suggestion: "Add a background image, or set the height to “Fit content”.",
   },
   "structure.hero-not-applied.size": {
     message:
@@ -88,7 +88,7 @@ const en = {
   "structure.mobile-override-ignored.hero": {
     message:
       "A hero keeps the same padding on phones, so this phone setting has no effect.",
-    suggestion: "Reset the padding for phones, or turn Hero off.",
+    suggestion: "Reset the padding for phones.",
   },
   "structure.social-icon-missing-image": {
     message:

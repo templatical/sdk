@@ -55,12 +55,13 @@ const de: typeof en = {
   "structure.hero-not-applied.columns": {
     message:
       "Ein Hero braucht eine einzige Spalte, deshalb erscheint hier ein normaler Abschnitt.",
-    suggestion: "Stelle eine Spalte ein oder schalte Hero aus.",
+    suggestion: "Wenn du einen Hero möchtest, stelle eine Spalte ein.",
   },
   "structure.hero-not-applied.image": {
     message:
       "Ein Hero braucht ein Hintergrundbild, deshalb erscheint hier ein normaler Abschnitt.",
-    suggestion: "Füge ein Hintergrundbild hinzu oder schalte Hero aus.",
+    suggestion:
+      "Füge ein Hintergrundbild hinzu oder stelle die Höhe auf „Wie Inhalt“.",
   },
   "structure.hero-not-applied.size": {
     message:
@@ -91,8 +92,7 @@ const de: typeof en = {
   "structure.mobile-override-ignored.hero": {
     message:
       "Ein Hero behält auf Smartphones denselben Innenabstand, deshalb wirkt diese Einstellung nicht.",
-    suggestion:
-      "Setze den Innenabstand für Smartphones zurück oder schalte Hero aus.",
+    suggestion: "Setze den Innenabstand für Smartphones zurück.",
   },
   "structure.social-icon-missing-image": {
     message:

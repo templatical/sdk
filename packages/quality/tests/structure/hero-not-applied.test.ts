@@ -62,7 +62,7 @@ describe(RULE, () => {
       "A hero needs a single column, so this shows as a normal section.",
     );
     expect(issues[0].suggestion).toBe(
-      "Switch to one column, or turn Hero off.",
+      "If you want a hero, switch to one column.",
     );
   });
 
@@ -72,7 +72,7 @@ describe(RULE, () => {
       "A hero needs a background image, so this shows as a normal section.",
     );
     expect(issues[0].suggestion).toBe(
-      "Add a background image, or turn Hero off.",
+      "Add a background image, or set the height to “Fit content”.",
     );
   });
 
@@ -99,7 +99,7 @@ describe(RULE, () => {
       "Ein Hero braucht ein Hintergrundbild, deshalb erscheint hier ein normaler Abschnitt.",
     );
     expect(issues[0].suggestion).toBe(
-      "Füge ein Hintergrundbild hinzu oder schalte Hero aus.",
+      "Füge ein Hintergrundbild hinzu oder stelle die Höhe auf „Wie Inhalt“.",
     );
   });
 

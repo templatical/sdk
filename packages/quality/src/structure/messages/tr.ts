@@ -54,12 +54,13 @@ const tr: typeof en = {
   "structure.hero-not-applied.columns": {
     message:
       "Hero tek sütun gerektirir; bu yüzden normal bir bölüm olarak görünüyor.",
-    suggestion: "Tek sütuna geçin veya Hero'yu kapatın.",
+    suggestion: "Hero istiyorsanız tek sütuna geçin.",
   },
   "structure.hero-not-applied.image": {
     message:
       "Hero arka plan görseli gerektirir; bu yüzden normal bir bölüm olarak görünüyor.",
-    suggestion: "Arka plan görseli ekleyin veya Hero'yu kapatın.",
+    suggestion:
+      "Arka plan görseli ekleyin veya yüksekliği “İçeriği sığdır” olarak ayarlayın.",
   },
   "structure.hero-not-applied.size": {
     message:
@@ -90,7 +91,7 @@ const tr: typeof en = {
   "structure.mobile-override-ignored.hero": {
     message:
       "Hero telefonlarda aynı iç boşluğu korur; bu yüzden bu ayarın etkisi olmaz.",
-    suggestion: "Telefonlar için iç boşluğu sıfırlayın veya Hero'yu kapatın.",
+    suggestion: "Telefonlar için iç boşluğu sıfırlayın.",
   },
   "structure.social-icon-missing-image": {
     message:
