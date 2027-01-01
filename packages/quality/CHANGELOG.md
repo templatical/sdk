@@ -1,5 +1,19 @@
 # @templatical/quality
 
+## 1.1.0
+
+### Minor Changes
+
+- 6bce2c0: "Learn more" in the Issues tab now opens help pages written for the person who edits the email. They cover every lint rule in plain English and German, with what the issue means, why it matters and how to fix it.
+
+  `LintIssue.reference` points at those pages, `https://docs.templatical.com/help/<page>#<rule-id>` with a hyphen for the dot in the rule id, and at their `/de/` version when `messageLocale` is German. It used to point at the rule catalogs or at a third-party site such as w3.org. Code that compares `reference` with a fixed address needs the new one; `ruleId` is the stable way to recognise a rule.
+
+### Patch Changes
+
+- c3e79f9: Lint messages are easier to understand for the person who edits the email, in every bundled language. For example, "A link in this block has an empty or '#' href." is now "A link in this block leads nowhere." Field names, numbers and addresses stay in the text; HTML details such as the empty `href` are left out, and the rule id still identifies the problem. The messages also use the editor's own labels now, such as "Abschnitt" in German. Rule ids and severities are unchanged.
+- Updated dependencies [7f7dde9]
+  - @templatical/types@1.1.0
+
 ## 1.0.3
 
 ### Patch Changes

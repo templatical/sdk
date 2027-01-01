@@ -1,5 +1,19 @@
 # @templatical/core
 
+## 1.1.0
+
+### Minor Changes
+
+- 59d3ed4: With collaboration, content edits made while `load()` or `create()` waits for its provider are no longer lost. They are sent to the template that is still open. Loading that same template again keeps them, and `create()` without content carries them into the new template. Before, the answer replaced them without a notice, and another session's batch or an undo in that time took them off the canvas.
+
+  `useEditor()` returns a new `isReplacing` ref: true while `load()` or `create()` applies its provider's answer.
+
+### Patch Changes
+
+- dd646cd: With collaboration, `load()` of the template that is already open no longer puts back older content when a change was confirmed while the request ran. The canvas showed the older content, and `revision` went back with it, until the next change arrived.
+- Updated dependencies [7f7dde9]
+  - @templatical/types@1.1.0
+
 ## 1.0.3
 
 ### Patch Changes

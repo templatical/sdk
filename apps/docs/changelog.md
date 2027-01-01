@@ -23,6 +23,52 @@ Releases before 1.0 are in the [0.x archive](/changelog/v0).
 
 ::: v-pre
 
+## 1.1.0
+
+<time datetime="2027-01-01">2027-01-01</time>
+
+### Features
+
+**With collaboration, content edits made while `load()` or `create()` waits for its provider are no longer lost. They are sent to the template that is still open. Loading that same template again keeps them, and `create()` without content carries them into the new template. Before, the answer replaced them without a notice, and another session's batch or an undo in that time took them off the canvas.**
+
+`@templatical/core` · `@templatical/editor`
+
+`useEditor()` returns a new `isReplacing` ref: true while `load()` or `create()` applies its provider's answer.
+
+**`init({ lint: { references } })` controls the "Learn more" links in the Issues panel. `false` hides them, and a function returns your own help URL for each issue, or `null` to hide that issue's link. Without the option each link opens the issue's own `reference`, as before. The editor also exports the `LintIssue` type and the types it uses.**
+
+`@templatical/editor`
+
+**"Learn more" in the Issues tab now opens help pages written for the person who edits the email. They cover every lint rule in plain English and German, with what the issue means, why it matters and how to fix it.**
+
+`@templatical/editor` · `@templatical/quality`
+
+`LintIssue.reference` points at those pages, `https://docs.templatical.com/help/<page>#<rule-id>` with a hyphen for the dot in the rule id, and at their `/de/` version when `messageLocale` is German. It used to point at the rule catalogs or at a third-party site such as w3.org. Code that compares `reference` with a fixed address needs the new one; `ruleId` is the stable way to recognise a rule.
+
+**`@templatical/types` exports five helpers that were internal in 1.0, with the types they use:**
+
+`@templatical/types`
+
+- `parseColor(input)` reads hex, `rgb()`/`rgba()` and named colours into the spelling the editor stores, and tells an unset, transparent and unreadable value apart (`ParsedColor`).
+- `migrateBlocks(blocks, schemaVersion)` brings a stored `Block[]`, such as a saved block's `content`, to the current version. Store `CURRENT_SCHEMA_VERSION` with the result.
+- `parseFontFamilies(value)`, `formatFontFamilies(families)` and `isGenericFontFamily(family)` read and write a CSS `font-family` value (`FontFamily`).
+
+**The editor's header has **Undo** and **Redo** buttons, first on the left. They appear by default; `init({ header: { historyButtons: false } })` hides them, and the keyboard shortcuts keep working. The header switches to its compact layout a little earlier to make room, and a compact header narrower than 600px leaves the buttons out. `Ctrl+Y` now redoes as well.**
+
+`@templatical/editor`
+
+Undo and redo no longer act while a version from the version history is on the canvas. Before, undo replaced the previewed version with an old step of the template, and leaving the preview kept that version as a redo step. An edit made on the previewed version was also recorded as an undo step of the template.
+
+### Fixes and improvements
+
+**Lint messages are easier to understand for the person who edits the email, in every bundled language. For example, "A link in this block has an empty or '#' href." is now "A link in this block leads nowhere." Field names, numbers and addresses stay in the text; HTML details such as the empty `href` are left out, and the rule id still identifies the problem. The messages also use the editor's own labels now, such as "Abschnitt" in German. Rule ids and severities are unchanged.**
+
+`@templatical/editor` · `@templatical/quality`
+
+**With collaboration, `load()` of the template that is already open no longer puts back older content when a change was confirmed while the request ran. The canvas showed the older content, and `revision` went back with it, until the next change arrived.**
+
+`@templatical/core` · `@templatical/editor`
+
 ## 1.0.3
 
 <time datetime="2026-12-30">2026-12-30</time>
